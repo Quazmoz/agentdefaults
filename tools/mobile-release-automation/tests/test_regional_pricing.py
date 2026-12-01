@@ -246,6 +246,14 @@ class RegionalPricingTest(unittest.TestCase):
                 client=self.live.client,
             )
 
+    def test_v2_keeps_v1_factors_and_never_targets_major_markets(self) -> None:
+        v1 = regional_pricing.POLICIES["purchasing-power-v1"]
+        v2 = regional_pricing.POLICIES["purchasing-power-v2"]
+        self.assertEqual({region: v2[region] for region in v1}, v1)
+        major = set("US GB CA AU DE FR IT ES JP KR SG HK TW IL AE SA RU BY AR".split())
+        self.assertFalse(major & set(v2))
+        self.assertTrue(all(0.35 <= float(f) <= 0.80 for f in v2.values()))
+
 
 if __name__ == "__main__":
     unittest.main()

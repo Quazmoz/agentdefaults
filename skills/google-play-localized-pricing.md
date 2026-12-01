@@ -29,6 +29,12 @@ US and GB are reference/protected markets and are not changed by this policy.
 
 The factors are product policy, not foreign-exchange calculations. Google still determines the actual local currency amount and country-specific pricing pattern.
 
+### `purchasing-power-v2` (all non-major markets)
+
+`purchasing-power-v2` keeps v1's ten factors verbatim and adds every other non-major Play region (110 regions in all). New factors come from the World Bank household price-level index (`PA.NUS.PRVT.PLI`, US=100): `PLI/100 + 0.10` (v1's mean offset), rounded to 0.05, floored at 0.35 (v1's deepest). The table and its exclusions live in `tools/mobile-release-automation/mra/regional_pricing.py`.
+
+Never targeted by v2: major markets (US, GB, CA, AU, NZ, IE, Western/Northern Europe including IT and ES, JP, KR, SG, HK, TW, MO, IL, GCC), regions whose factor would exceed 0.80, RU/BY (Play billing paused), and regions whose PLI is missing or older than 2023 (for example AR). The same lower-only, plan-id, drift and read-back rules apply. Select it with `--policy purchasing-power-v2`. Refresh the table from new World Bank data only as a reviewed code change.
+
 ## Workflow
 
 1. Resolve the exact MRA profile, package, product ID, and purchase-option ID from live Play state.
