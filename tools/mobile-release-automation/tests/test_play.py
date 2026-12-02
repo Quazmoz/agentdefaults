@@ -57,7 +57,8 @@ class PublishBundleTest(unittest.TestCase):
         self.assertEqual(upload["params"], {"uploadType": "media"})
         self.assertEqual(upload["headers"]["Content-Type"], "application/octet-stream")
 
-        self.assertTrue(any(":commit" in url for url in session.urls("POST")))
+        commit = next(call for call in session.calls if call["url"].endswith(":commit"))
+        self.assertEqual(commit["params"], {"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"})
         self.assertFalse(any("DELETE" == call["method"] for call in session.calls))
 
     def test_dry_run_validates_discards_and_never_commits(self) -> None:

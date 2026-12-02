@@ -548,6 +548,8 @@ def publish_bundles(
     with play.edit(
         commit=not dry_run,
         changes_not_sent_for_review=changes_not_sent_for_review,
+        # Fail instead of cancelling a submission already in review.
+        changes_in_review_behavior=None if changes_not_sent_for_review else "ERROR_IF_IN_REVIEW",
     ) as edit_id:
         uploaded: list[dict[str, Any]] = []
         version_codes: list[int] = []
@@ -639,6 +641,8 @@ def publish_track_bundles(
     with play.edit(
         commit=not dry_run,
         changes_not_sent_for_review=changes_not_sent_for_review,
+        # Fail instead of cancelling a submission already in review.
+        changes_in_review_behavior=None if changes_not_sent_for_review else "ERROR_IF_IN_REVIEW",
     ) as edit_id:
         all_version_codes: list[int] = []
         releases: dict[str, dict[str, Any]] = {}
@@ -740,7 +744,7 @@ def promote(
         "to_track": to_track,
         "dry_run": dry_run,
     }
-    with play.edit(commit=not dry_run) as edit_id:
+    with play.edit(commit=not dry_run, changes_in_review_behavior="ERROR_IF_IN_REVIEW") as edit_id:
         codes = list(version_codes or [])
         if not codes:
             source = play.get_track(edit_id, from_track)
