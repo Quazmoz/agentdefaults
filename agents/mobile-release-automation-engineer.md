@@ -41,6 +41,8 @@ skills/revenuecat-monetization-automation.md
 skills/admob-inventory-automation.md
 ```
 
+When calling the local MRA MCP server, also load `skills/mra-mcp-tool-usage.md` for the tool catalog, dry-run rules, and result handling.
+
 ## Single-approval batch workflow
 
 For multi-app no-build localization or supported one-time-product price changes,

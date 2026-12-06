@@ -18,6 +18,8 @@ skills/google-play-release-automation.md
 skills/google-play-localized-pricing.md
 skills/revenuecat-monetization-automation.md
 skills/admob-inventory-automation.md
+skills/mra-mcp-tool-usage.md
+.github/skills/mra-tools/SKILL.md
 prompts/implementation/mobile-release-automation-task.md
 schemas/mobile-release-automation-task.schema.json
 examples/mobile-release-automation-task.yaml

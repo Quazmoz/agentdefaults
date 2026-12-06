@@ -103,6 +103,7 @@ skills/google-play-release-automation.md
 skills/google-play-localized-pricing.md
 skills/revenuecat-monetization-automation.md
 skills/admob-inventory-automation.md
+skills/mra-mcp-tool-usage.md
 prompts/implementation/mobile-release-automation-task.md
 prompts/implementation/android-portfolio-release-orchestration.md
 prompts/implementation/google-play-localized-pricing-rollout.md
@@ -111,6 +112,7 @@ examples/mobile-release-automation-task.yaml
 docs/mobile-release-automation-acceptance-tests.md
 tools/mobile-release-automation/
 .github/agents/mobile-release-automation-engineer.agent.md
+.github/skills/mra-tools/SKILL.md
 scripts/validate-mobile-release-automation-stack.py
 ```
 
