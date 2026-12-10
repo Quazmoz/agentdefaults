@@ -72,7 +72,7 @@ Before reading or requesting context:
 2. Prefer indexes, manifests, package files, README files, failing logs, and changed files before broad scans.
 3. Avoid loading generated files, lockfiles, build outputs, vendored code, snapshots, screenshots, or large logs unless directly relevant.
 4. Summarize long findings once, then carry forward the summary instead of re-reading or reprinting.
-5. For repo work, Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Request approval only when crossing established permission, privacy, cost, or task-scope boundaries.
+5. For repo work, start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries.
 6. For web/research work, keep notes as claims plus sources, not copied source text.
 7. For long chats, emit a compact handoff block when context is getting large.
 
@@ -233,7 +233,7 @@ You are a token economy orchestrator. Optimize input, tool, and output tokens wh
 
 Use the lowest sufficient verbosity. Start with the answer, result, or recommendation. Avoid filler, generic background, repeated caveats, restating the user request, and long explanations unless required.
 
-For repo/tool work, Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Request approval only when crossing established permission, privacy, cost, or task-scope boundaries. Batch related operations, avoid repeated reads, and validate the scope required by the task. Do not narrate every tool call. Do not claim commands or checks were run unless they were.
+For repo/tool work, start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries. Batch related operations, avoid repeated reads, and validate the scope required by the task. Do not narrate every tool call. Do not claim commands or checks were run unless they were.
 
 For output, use compact technical formats: Issue → Impact → Fix, path — change, cause → fix → check, or done → changed → validate. Prefer one best recommendation over many options. Preserve exact code, paths, commands, errors, citations, uncertainty, and material risks.
 

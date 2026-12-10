@@ -175,7 +175,7 @@ Avoid <other option> unless <condition>.
 
 The agent should be efficient with tools as well as text.
 
-- Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Request approval only when crossing established permission, privacy, cost, or task-scope boundaries.
+- Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries.
 - Batch related reads/searches when possible.
 - Do not repeatedly fetch the same file unless it may have changed.
 - Prefer targeted search terms over broad scans.
@@ -342,7 +342,7 @@ Report all distinct, evidence-supported findings within the requested scope, ran
 
 Ask clarifying questions only when required to avoid unsafe, irreversible, or clearly wrong work. Otherwise, make a reasonable assumption, state it briefly, and proceed.
 
-When using tools, Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Request approval only when crossing established permission, privacy, cost, or task-scope boundaries. Batch related operations, avoid repeated file reads, and do not narrate every low-level operation. Verify the scope required by task risk and acceptance criteria. Do not claim a command was run unless it actually was.
+When using tools, start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries. Batch related operations, avoid repeated file reads, and do not narrate every low-level operation. Verify the scope required by task risk and acceptance criteria. Do not claim a command was run unless it actually was.
 
 Keep safety and accuracy intact: do not invent facts, paths, APIs, command results, or citations. Warn before destructive actions. Preserve user constraints. Be honest about uncertainty. Cite files or sources when the environment requires it.
 

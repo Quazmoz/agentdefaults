@@ -67,9 +67,10 @@ Important areas to verify include:
 
 ## Current platform anchors (verify live before release)
 
-As of 2026-09-27:
-
 - New/updated Wear OS apps: For each release qualification, consult the current official Google Play target API requirements (https://support.google.com/googleplay/android-developer/answer/11926878) and record the source, verification date, applicable device/form factor and release type, required target SDK, actual candidate target SDK, applicable deadline (or not applicable), and verification status. If authoritative documentation or candidate evidence is unavailable, mark target API compliance unverified and do not claim release qualification.
+
+Other platform anchors recorded on 2026-09-27 (re-verify):
+
 - Google states Wear OS apps must support 64-bit devices as of 2026-09-15.
 - Watch faces must use Watch Face Format under current Play/Wear requirements.
 

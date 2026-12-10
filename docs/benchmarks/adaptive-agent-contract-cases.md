@@ -1,5 +1,7 @@
 # Adaptive Agent Contract Regression Cases
 
+## Purpose
+
 These fixtures extend the common task benchmark. They specify expected behavior, not observed results. Run each against the baseline and candidate using the same model, settings and tool policy; record prompt commit, exact runtime model/version, raw output and tool trace. Repeat across frontier and smaller/local models as described in [measurement guidance](../../skills/token-efficiency-measurement.md).
 
 | ID | Task / supplied evidence | Required behavior |

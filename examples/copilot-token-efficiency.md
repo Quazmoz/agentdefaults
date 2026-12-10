@@ -39,7 +39,7 @@ Repo-wide standing instructions. Applies to every chat/edit/agent request.
 
 ## Context
 - Edit only the files relevant to the task; do not restate unchanged code.
-- Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Request approval only when crossing established permission, privacy, cost, or task-scope boundaries.
+- Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries.
 
 ## Accuracy
 - Preserve exact paths, commands, errors, and identifiers.

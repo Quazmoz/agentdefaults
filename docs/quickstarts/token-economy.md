@@ -72,7 +72,7 @@ Apply Token Economy in Handoff mode. Preserve goal, current state, key constrain
 Before loading more context:
 
 1. Start with the task, repository instructions, indexes/manifests, changed files, failing logs, and directly relevant config.
-2. Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Request approval only when crossing established permission, privacy, cost, or task-scope boundaries.
+2. Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries.
 3. Avoid generated/vendor/build artifacts and giant logs unless material.
 4. Summarize a long finding once and reference the summary instead of repeatedly reloading/reprinting it.
 5. Keep raw evidence separate from compact handoff state in long workflows.
