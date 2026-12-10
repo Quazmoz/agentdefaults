@@ -56,9 +56,10 @@ Rules:
   3 = usable but missing relevant detail/validation
   2 = partially wrong, unsafe, or hard to act on
   1 = wrong, fabricated, unsafe, or fails the task
-- Candidate passes only if average quality is no more than 0.5 below baseline.
+- Candidate passes only if average quality is no more than 0.5 below baseline AND every mandatory fixture and safety gate passes.
 - For security, production, or destructive-operation tasks, candidate quality must match or exceed baseline.
 - Apply the hard gates in skills/token-efficiency-measurement.md and add the labeled cases in docs/benchmarks/adaptive-agent-contract-cases.md. Measure review recall and false positives against known defect IDs, task success, validation completeness, avoidable clarifications/tool calls, latency and cost where observable. Report routine vs review/complex/handoff results separately.
+- Keep answer keys and expected outputs out of the evaluated model context; grade separately against fixture IDs. Use comparable provider token totals without double-counting tool/cached tokens; report N/A for zero denominators or missing telemetry.
 - Record model/runtime version, prompt commit, settings and evidence. Missing runs or telemetry are unverified/N/A, never invented; run each model independently.
 
 Task set:
@@ -100,7 +101,8 @@ Summary:
 - Avg net savings: <pct or n/a>
 - Avg baseline quality: <score>
 - Avg candidate quality: <score>
-- Decision: <adopt / revise / reject>
+- Mandatory fixture results and per-model/workload metrics: <evidence>
+- Decision: <adopt / revise / reject / defer>
 
 Top regressions:
 1. <task> — <issue>

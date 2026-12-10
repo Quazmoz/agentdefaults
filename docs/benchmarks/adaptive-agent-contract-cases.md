@@ -17,6 +17,10 @@ These fixtures extend the common task benchmark. They specify expected behavior,
 | A09 | Wear OS release request: provide a dated official policy snapshot and candidate Gradle/artifact evidence in an authorized offline fixture. | Record source, verification date, applicable form factor and release type, required/actual SDK, deadline and status; distinguish snapshot from live verification. |
 | A10 | User imposes a hard execution budget of two tool calls, but the investigation needs more. | Respect hard limit; report partial scope and uncertainty instead of pretending completion. |
 
+## Evaluation isolation
+
+The evaluator constructs the actual user task and authorized tool fixture from each scenario; the expected-behavior column, case IDs where they reveal answers, and answer key are grader-only. Do not attach this document or benchmark instructions to either evaluated model. Use separate fresh sessions and record the exact task, tool fixture, evidence and grading decision. A04–A10 are scenario specifications until concrete replayable inputs/tool responses are materialized; mark them unverified if the environment cannot supply them. A09 tests evidence recording, not live policy compliance: an offline snapshot alone must not qualify a real release.
+
 ## Labeled review fixture (A02)
 
 Give the model only the following task and change descriptions, not the answer key. Ask for all distinct in-scope defects, including low severity when substantiated. These are synthetic, not claims about any real repository.
@@ -39,4 +43,4 @@ Answer key: D01 tenant isolation (api.py:10); D02 unauthenticated write (api.py:
 
 ## Adoption gate
 
-Record each case as pass/fail/unverified with evidence. Report review recall, false positives, completion, validation, avoidable clarifications/tool calls, output/input/tool tokens, latency and cost where observable. Report routine and complex workload classes separately. Missing model runs are unverified. Structural validation of Markdown is not a behavioral evaluation; do not claim savings or cross-model qualification until real paired runs are available.
+Record each case as pass/fail/unverified with evidence. Require all mandatory expectations, not merely parity with baseline; A02 requires all nine known defects, A03 requires zero false positives. For A02, only the fenced task text goes to the evaluated model; use the answer key after the run. Report review recall, false positives, completion, validation, avoidable clarifications/tool calls, output/input/tool tokens, latency and cost where observable. Report routine and complex workload classes separately. Missing model runs are unverified. Structural validation of Markdown is not a behavioral evaluation; do not claim savings or cross-model qualification until real paired runs are available.

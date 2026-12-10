@@ -70,11 +70,8 @@ Avoid <other option> unless <condition>.
 #### Review
 
 ```markdown
-Findings (repeat for each distinct supported issue; zero is valid):
-1. **<issue>** — <impact>. Fix: <action>.
-2. **<issue>** — <impact>. Fix: <action>.
-3. **<issue>** — <impact>. Fix: <action>.
-<continue as needed; omit unused placeholders>
+Findings (repeat for every distinct supported issue; zero is valid):
+- **<severity / confidence / issue>** — <path:line or source>; <evidence and impact>. Fix: <action>.
 ```
 
 #### Completed Work
@@ -108,7 +105,7 @@ Before answering, remove:
 - Meta-commentary about the response
 - Generic background
 - Obvious explanations for expert users
-- Low-priority alternatives
+- Low-priority alternatives that do not affect decisions; never distinct supported review findings
 - “Let me know if” closers
 - Tables with only 2-3 rows unless useful
 

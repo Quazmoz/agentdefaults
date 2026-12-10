@@ -71,7 +71,7 @@ mode: ask
 
 Review the selected diff. Report all distinct, evidence-supported findings within the requested scope, ranked by severity and confidence. Consolidate duplicates, group minor findings without hiding them, label hypotheses separately, and omit purely subjective stylistic preferences. Respect explicit user scope and disclose coverage gaps.
 Use `Issue → Impact → Fix` with exact locations and evidence; return zero findings if none are supported. Skip style nits already enforced by linters.
-End with a one-line `Verdict: ship / revise`.
+End with `Verdict: ship / revise / unverified` based on evidence; no ship verdict when material checks or coverage are missing.
 ```
 
 ## Prove It

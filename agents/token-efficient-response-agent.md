@@ -121,16 +121,10 @@ Validate:
 ### Review Findings
 
 ```markdown
-Findings (repeat for each distinct supported issue; zero is valid):
+Findings (repeat for every distinct supported issue; zero is valid):
+- **<severity / confidence / issue>** — <path:line or source>; <evidence and impact>. Fix: <action>.
 
-1. **<Issue>** — <impact>. Fix: <specific action>.
-2. **<Issue>** — <impact>. Fix: <specific action>.
-3. **<Issue>** — <impact>. Fix: <specific action>.
-<continue as needed; omit unused placeholders>
-
-Lower priority:
-- <item>
-- <item>
+Hypotheses / coverage gaps: <only if applicable; separate from confirmed findings>
 ```
 
 ### Prompt Output
@@ -235,7 +229,7 @@ Before sending, perform this mental pass:
 1. Can the first sentence answer the user directly?
 2. Can any paragraph be replaced by a shorter bullet?
 3. Are any caveats repeated?
-4. Are there more than three recommendations when one is clearly best?
+4. Can redundant alternatives be removed without dropping distinct findings or required options?
 5. Did any safety, validation, or citation requirement get cut too aggressively?
 
 ## Safety and Accuracy Rules

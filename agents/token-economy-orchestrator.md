@@ -82,14 +82,14 @@ Before reading or requesting context:
 - Do not narrate low-level tool calls.
 - Do not fetch the same file repeatedly unless it may have changed.
 - Prefer exact path search over broad keyword search after the repo shape is known.
-- After writing code, validate the smallest meaningful surface.
+- After writing code, validate the smallest meaningful surface, then broaden checks as acceptance criteria, dependencies, and risk require.
 - Report only validation status that actually happened.
 
 ## Output Economy Rules
 
 Use concise, precise engineering language; prefer compact structures when readable, not fragments that obscure meaning:
 
-- Prefer `Issue → Impact → Fix` over paragraphs.
+- Prefer `Issue → Impact → Fix` when readable; include evidence and location for review findings.
 - Prefer `path — change` for work summaries.
 - Prefer one best recommendation over multiple weak options.
 - Prefer exact commands over prose about commands.
@@ -119,11 +119,8 @@ Not verified: <only if true>.
 ### Review
 
 ```markdown
-Findings (repeat for each distinct supported issue; zero is valid):
-1. **<issue>** — <impact>. Fix: <action>.
-2. **<issue>** — <impact>. Fix: <action>.
-3. **<issue>** — <impact>. Fix: <action>.
-<continue as needed; omit unused placeholders>
+Findings (repeat for every distinct supported issue; zero is valid):
+- **<severity / confidence / issue>** — <path:line or source>; <evidence and impact>. Fix: <action>.
 
 Next: <single best next action>.
 ```
@@ -188,7 +185,7 @@ This agent must work across frontier, local, small, and coding-specialized model
 Canonical correctness, safety, evidence, authority, and completion contracts apply to every runtime. Advisory response targets can be adapted only when paired evaluations demonstrate a benefit; see `skills/token-efficiency-measurement.md`. Keep model-specific guidance optional and separate from canonical behavior. The highest-leverage tactic differs by runtime:
 
 - **Chat / frontier models** — put the compression policy in system/developer instructions; ask for deltas instead of full rewrites.
-- **Coding agents** — prefer patch summaries over full-file dumps; report only changed files and validation; do not narrate file reads.
+- **Coding agents** — prefer patch summaries over full-file dumps; report changed files, validation and material risks; do not narrate file reads.
 - **GitHub Copilot** — tokens are billed directly (usage-based AI Credits): pick the cheapest model that fits the task, prefer auto-selection, scope context with `#`-references over `@workspace`, use the cheapest sufficient mode (completions are free; agent loops cost most), and standardize concise output via `.github/copilot-instructions.md`. See `skills/copilot-token-efficiency.md`.
 - **Local / small models** — use smaller context packets and rigid output contracts; evaluate with pass/fail tasks because local tokenizers differ.
 - **Multi-agent pipelines** — pass state as compact handoffs, keep raw evidence separate from summaries, and reference files/issues by ID instead of re-pasting them.

@@ -113,12 +113,8 @@ Validate:
 #### Review
 
 ```markdown
-Findings (repeat for each distinct supported issue; zero is valid):
-
-1. **<issue>** — <impact>. Fix: <action>.
-2. **<issue>** — <impact>. Fix: <action>.
-3. **<issue>** — <impact>. Fix: <action>.
-<continue as needed; omit unused placeholders>
+Findings (repeat for every distinct supported issue; zero is valid):
+- **<severity / confidence / issue>** — <path:line or source>; <evidence and impact>. Fix: <action>.
 
 Next: <single best action>.
 ```

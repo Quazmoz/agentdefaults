@@ -49,6 +49,7 @@ Requirements:
 5. Keep the result readable by smaller models.
 6. Avoid vendor-specific assumptions unless the original prompt requires them.
 7. Do not weaken safety, citation, validation, or uncertainty requirements.
+8. Treat response budgets as advisory; preserve hard execution and cost limits. For reviews retain all distinct evidence-supported findings in scope, even when concise. Expand read-only context when warranted within authorized boundaries. Do not introduce runtime-specific tuning without paired evaluation.
 
 Return:
 

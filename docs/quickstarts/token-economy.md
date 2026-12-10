@@ -45,7 +45,7 @@ Use the lowest sufficient mode defined by the canonical agent:
 | `Handoff` | resumable continuation state |
 | `Deep` | user explicitly needs depth or safety requires it |
 
-Output budgets are advisory, not truncation limits. Expand when necessary for correctness, findings, implementation details, validation, uncertainty, or material risks. Never reduce investigation or verification to fit an output budget. Explicit execution, cost, and permission limits remain binding. A user-supplied word/bullet budget takes precedence unless it would remove required safety or validation information; disclose any coverage limits.
+Output budgets are advisory, not truncation limits. Expand when necessary for correctness, findings, implementation details, validation, uncertainty, or material risks. Never reduce investigation or verification to fit an output budget. Explicit execution, cost, and permission limits remain binding. Honor explicit response budgets where possible; if they conflict with required safety, evidence, validation or review completeness, disclose the limitation and use the smallest sufficient response. Hard execution and cost limits remain binding.
 
 ## Fast Invocation
 
