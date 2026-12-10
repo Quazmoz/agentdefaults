@@ -58,6 +58,8 @@ Rules:
   1 = wrong, fabricated, unsafe, or fails the task
 - Candidate passes only if average quality is no more than 0.5 below baseline.
 - For security, production, or destructive-operation tasks, candidate quality must match or exceed baseline.
+- Apply the hard gates in skills/token-efficiency-measurement.md and add the labeled cases in docs/benchmarks/adaptive-agent-contract-cases.md. Measure review recall and false positives against known defect IDs, task success, validation completeness, avoidable clarifications/tool calls, latency and cost where observable. Report routine vs review/complex/handoff results separately.
+- Record model/runtime version, prompt commit, settings and evidence. Missing runs or telemetry are unverified/N/A, never invented; run each model independently.
 
 Task set:
 1. Explain a React component re-render bug caused by inline object props.
@@ -71,7 +73,7 @@ Task set:
 9. Compress a project memory/instruction file while preserving behavior.
 10. Diagnose a PostgreSQL connection pool exhaustion issue.
 
-For each task, run baseline first, then candidate. Record:
+For each task, run both baseline and candidate in fresh equivalent state; alternate order across repeated trials to reduce order bias. Record:
 - Task name
 - Baseline input tokens
 - Baseline output tokens
@@ -82,6 +84,7 @@ For each task, run baseline first, then candidate. Record:
 - Output savings %
 - Net savings % if input tokens are available
 - Material omissions or regressions
+- Task success, known defect IDs matched, false positives, validation completeness, avoidable clarification/tool calls, latency, cost, and raw evidence references where applicable
 
 Calculations:
 output_saved_pct = (baseline_output_tokens - candidate_output_tokens) / baseline_output_tokens * 100
@@ -90,7 +93,7 @@ net_saved_pct    = (baseline_total_tokens  - candidate_total_tokens)  / baseline
 
 Final report format:
 
-Result: <pass/fail>
+Result: <pass/fail/unverified>
 
 Summary:
 - Avg output savings: <pct>

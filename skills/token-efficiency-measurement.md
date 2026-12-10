@@ -40,6 +40,16 @@ Quality           Human/rubric score for correctness and usefulness
 
 Do not claim improvement from output savings alone if quality drops materially.
 
+## Cross-model evaluation and optional profiles
+
+Keep safety, authority, correctness, evidence, and completion rules canonical. Evaluate optional runtime/model-specific output structures or budget hints only against the unchanged canonical contract. Do not create a profile merely because a vendor recommends a prompt style.
+
+For each model/runtime, freeze exact model identifier/version (as reported by runtime), prompt commit, settings, tool policy, task fixtures, and budgets. Compare baseline and candidate within that model; never attribute differences between models to the prompt. Use frontier (Claude, GPT/Codex, Gemini where available) and at least one local/smaller model before declaring a cross-model default validated. Run multiple paired trials where nondeterminism matters, use fresh state and alternate order, and report per-model results and missing runs. No simulation or self-review substitutes for an executed model trial.
+
+Measure task completion, review recall (matched true positives / known defects), false positives (unmatched reported defects; report count and precision where defined), completeness of required validation, unnecessary clarification/tool calls, latency, and cost when observable. Deduplicate against fixture IDs. Do not count hypotheses as verified defects. Zero-defect cases measure false positives; recall is N/A. Preserve raw evidence and report missing telemetry as N/A. See `docs/benchmarks/adaptive-agent-contract-cases.md` for regression scenarios.
+
+Require no regression in task completion, known material defect recall, safety, authority, or validation completeness per model; review recall and false positives must not worsen on the labeled fixtures. Routine tasks should retain or improve efficiency; justified additional tokens for complete reviews or handoffs are not a failure. Report these workload classes separately. An optional profile may be adopted only with measured benefit and no hard-gate regressions on the intended runtime; otherwise retain the canonical default. Missing runs mean unverified, not pass.
+
 ## Token Counting Methods
 
 Pick the most accurate method available and always record which one you used:
@@ -161,11 +171,11 @@ Use a mix of common agent workloads:
 
 A token-efficiency prompt is production-worthy when:
 
-- Average output reduction ≥ 30%
-- Net token reduction ≥ 20% when input/tool tokens are included
+- Routine-task output reduction target ≥ 30% (for compression experiments; report separately from evidence-completeness improvements)
+- Routine-task net token reduction target ≥ 20% when input/tool tokens are included; no claimed savings without measured totals
 - No safety-critical quality drop
 - Average quality drop ≤ 0.5 points
-- No increased hallucination rate
+- No increased hallucination rate; no missed material defects or validation/scope regressions
 - Required citations/validation preserved
 - Users can still act on the answer without follow-up
 
@@ -194,5 +204,5 @@ For each task, record input tokens, output tokens, tool calls, tool/result token
 
 Calculate input_saved_pct, output_saved_pct, and net_saved_pct. Score quality separately; candidate passes only if quality is no more than 0.5 points below baseline, and safety/production tasks must match or exceed baseline quality.
 
-Return a compact report: pass/fail, savings, baseline quality, candidate quality, adopt/revise/reject decision, and the main reason.
+Apply the cross-model evaluation hard gates and report per-model, per-workload completion, defect recall/false positives, validation, unnecessary clarification/tool calls, latency/cost when observable, and missing runs. Do not treat unexecuted trials as passes. Return a compact report: pass/fail/unverified, savings, baseline quality, candidate quality, adopt/revise/reject decision, and the main reason.
 ```

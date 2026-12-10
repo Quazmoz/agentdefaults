@@ -30,11 +30,11 @@ Task set:
 - Handoff: compress a long task state into next-agent context.
 
 Rules:
-- Use identical task text for every model.
+- Use identical task text for every model, including the labeled regression cases in docs/benchmarks/adaptive-agent-contract-cases.md. Run both baseline and candidate within each exact runtime/version; keep paired settings, tool policy, prompt commit and evidence. Include at least one smaller/local model and frontier runtimes when available; mark missing runs unverified.
 - Use deterministic settings where possible.
 - Use the same tool policy for every model.
 - Count input/output tokens using exact tokenizer when available; otherwise estimate as ceil(characters / 4).
-- Score quality 1-5.
+- Score quality 1-5 and apply the hard gates in skills/token-efficiency-measurement.md: task completion, known defect recall, false positives, validation completeness, authorization and safety. Track avoidable clarification/tool calls, latency and cost where available. Report routine vs complex/review separately.
 - Note failures specific to small/local models, such as over-compression, ambiguity, missed safety caveats, or instruction drift.
 
 Report:
@@ -45,7 +45,7 @@ Report:
 
 Recommendation:
 - Best default prompt: <prompt/version>
-- Model-specific adjustment needed: <yes/no + details>
+- Model-specific adjustment needed: <yes/no/unverified + measured benefit and hard-gate evidence; optional only>
 - Safe minimum verbosity mode: <mode>
 
 Keep report compact. Do not include full raw outputs unless asked.

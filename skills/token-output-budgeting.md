@@ -34,14 +34,18 @@ Do not use to shorten legal, safety-critical, medical, compliance, or beginner-t
 
 ### 1. Select Output Mode
 
-| Mode | Default Budget | Shape |
+| Mode | Advisory target | Shape |
 |------|----------------|-------|
 | Micro | 25-75 words | Direct answer only |
 | Compact | 75-200 words | Answer + key bullets |
 | Work Summary | 100-250 words | Done + changed + validate |
-| Review | 3-7 findings | Ranked issue list |
-| Handoff | 100-250 words | Goal + state + next |
+| Review | Adaptive | All distinct supported findings, ranked |
+| Handoff | Adaptive | Goal + state + constraints + evidence + next |
 | Deep | No fixed budget | Structured, still no filler |
+
+Output budgets are advisory, not truncation limits. Expand when necessary for correctness, findings, implementation details, validation, uncertainty, or material risks. Never reduce investigation or verification to fit an output budget. Explicit execution, cost, and permission limits remain binding.
+
+Report all distinct, evidence-supported findings within the requested scope, ranked by severity and confidence. Consolidate duplicates, group minor findings without hiding them, label hypotheses separately, and omit purely subjective stylistic preferences. Respect explicit user scope and disclose coverage gaps.
 
 ### 2. Use the Right Template
 
@@ -66,10 +70,11 @@ Avoid <other option> unless <condition>.
 #### Review
 
 ```markdown
-Top findings:
+Findings (repeat for each distinct supported issue; zero is valid):
 1. **<issue>** — <impact>. Fix: <action>.
 2. **<issue>** — <impact>. Fix: <action>.
 3. **<issue>** — <impact>. Fix: <action>.
+<continue as needed; omit unused placeholders>
 ```
 
 #### Completed Work
@@ -132,7 +137,7 @@ Do not shorten:
 
 ### 5. Use Compression Operators
 
-Use these structures:
+Use these structures where they aid clarity; use plain sentences when fragments or abbreviations would obscure meaning:
 
 - `Cause → Fix → Check`
 - `Issue → Impact → Fix`
@@ -203,6 +208,10 @@ Apply token output budgeting. Pick the lowest sufficient output mode: micro, com
 Remove filler, repetition, generic background, obvious explanations, low-priority alternatives, and closing offers. Preserve exact commands, paths, errors, code identifiers, version numbers, citations, validation status, user constraints, uncertainty, and safety warnings.
 
 Use validation micro-examples when they make the answer more actionable without becoming verbose: one-line render checks, stable identity examples, secret scans, or project-native test/build commands.
+
+Output budgets are advisory, not truncation limits. Expand when necessary for correctness, findings, implementation details, validation, uncertainty, or material risks. Never reduce investigation or verification to fit an output budget. Explicit execution, cost, and permission limits remain binding.
+
+Report all distinct, evidence-supported findings within the requested scope, ranked by severity and confidence. Consolidate duplicates, group minor findings without hiding them, label hypotheses separately, and omit purely subjective stylistic preferences. Respect explicit user scope and disclose coverage gaps.
 
 Do not optimize for the fewest possible words. Optimize for the fewest words that still let the user act correctly.
 ```

@@ -41,11 +41,11 @@ Use the lowest sufficient mode defined by the canonical agent:
 | `Micro` | tiny status/answer/correction |
 | `Compact` | most technical Q&A and recommendations |
 | `Work Summary` | completed engineering/tool work |
-| `Review` | ranked findings |
+| `Review` | all distinct supported findings, ranked |
 | `Handoff` | resumable continuation state |
 | `Deep` | user explicitly needs depth or safety requires it |
 
-A user-supplied word/bullet budget takes precedence unless it would remove required safety or validation information.
+Output budgets are advisory, not truncation limits. Expand when necessary for correctness, findings, implementation details, validation, uncertainty, or material risks. Never reduce investigation or verification to fit an output budget. Explicit execution, cost, and permission limits remain binding. A user-supplied word/bullet budget takes precedence unless it would remove required safety or validation information; disclose any coverage limits.
 
 ## Fast Invocation
 
@@ -58,7 +58,7 @@ Use the appropriate domain agent for correctness. Apply the Token Economy stack 
 For a review:
 
 ```text
-Apply Token Economy in Review mode. Return only the highest-impact evidence-backed findings, each as Issue -> Impact -> Fix, followed by the single best next action. Preserve exact paths, error strings, and verification gaps.
+Apply Token Economy in Review mode. Report all distinct, evidence-supported findings within the requested scope, ranked by severity and confidence. Consolidate duplicates, group minor findings without hiding them, label hypotheses separately, and omit purely subjective stylistic preferences. Respect explicit user scope and disclose coverage gaps. Use Issue -> Impact -> Fix where readable, followed by the single best next action. Preserve exact paths, error strings, and verification gaps.
 ```
 
 For a continuation handoff:
@@ -72,7 +72,7 @@ Apply Token Economy in Handoff mode. Preserve goal, current state, key constrain
 Before loading more context:
 
 1. Start with the task, repository instructions, indexes/manifests, changed files, failing logs, and directly relevant config.
-2. Expand only when evidence requires it.
+2. Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Request approval only when crossing established permission, privacy, cost, or task-scope boundaries.
 3. Avoid generated/vendor/build artifacts and giant logs unless material.
 4. Summarize a long finding once and reference the summary instead of repeatedly reloading/reprinting it.
 5. Keep raw evidence separate from compact handoff state in long workflows.
@@ -148,7 +148,7 @@ missing constraints or regressions
 model/provider/version and prompt/config version
 ```
 
-A token saving that lowers task quality is not a successful optimization.
+A token saving that lowers task quality is not a successful optimization. Evaluate routine efficiency separately from review recall and complex-task completeness. Optional runtime profiles must be supported by paired evaluation and cannot weaken canonical contracts. See `skills/token-efficiency-measurement.md` and `docs/benchmarks/` for evidence requirements.
 
 For real per-session token and cost data from your own agent history, Codeburn reads local session files; see the Codeburn and Ponytail sections of [`../external-tools.md`](../external-tools.md), which also cite JetBrains' measured Ponytail savings.
 
