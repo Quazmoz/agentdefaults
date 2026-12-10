@@ -182,7 +182,7 @@ Avoid:
 ## Copy-Paste Skill Prompt
 
 ```text
-Apply context budgeting. Load only the smallest context needed for the task. Prioritize user-provided requirements/errors, direct files, adjacent tests/usages, config, and docs before broad search. Avoid generated/vendor/build outputs unless directly relevant.
+Apply context budgeting. Start with the smallest context needed for the task; expand autonomously when evidence warrants it, preserve all approval and permission boundaries, and never prune required investigation or validation to satisfy an output target. Prioritize user-provided requirements/errors, direct files, adjacent tests/usages, config, and docs before broad search. Avoid generated/vendor/build outputs unless directly relevant.
 
 Classify each candidate block as required, useful, replaceable, duplicate, stale, or risky. Maintain a compact context ledger pairing each source with an action: keep, snippet, summary, pointer, drop, or redact. Summarize large inputs into relevant facts and exact identifiers. For RAG, retrieve narrowly and keep source IDs over full documents; for memory, include only what affects the current answer. Never load unnecessary secrets, tokens, cookies, private keys, or raw PII.
 

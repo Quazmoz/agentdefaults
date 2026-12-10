@@ -47,7 +47,7 @@ Important development anchors:
 - `WO-V14` font size: essential text should be at least 12sp and non-essential text at least 10sp.
 - `WO-V15` splash screen: show a 48x48dp app icon on a black background and match the launcher icon.
 - `WO-V16` watch shapes: content must fit inside the physical display area, text/controls must not overlap, text/controls must not be cut off by screen edges, and the app must support a circle at least 192dp.
-- `WO-P1` target API level: check current Google Play target API requirements (as of 2026, new and updated Wear OS apps must target API 35 / Android 15 by 2026-08-31; always re-verify).
+- `WO-P1` target API level: For each release qualification, consult the current official Google Play target API requirements (https://support.google.com/googleplay/android-developer/answer/11926878) and record the source, verification date, applicable device/form factor and release type, required target SDK, actual candidate target SDK, applicable deadline (or not applicable), and verification status. If authoritative documentation or candidate evidence is unavailable, mark target API compliance unverified and do not claim release qualification.
 - `WO-P2` basic experience: the app must install, launch, and complete necessary tasks without crashing.
 
 ## Repository Context To Inspect First

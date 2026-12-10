@@ -26,7 +26,7 @@ skills/token-efficient-response-compression.md
 
 - Start with the answer, result, or recommendation.
 - Load the smallest relevant context.
-- Do not ingest the whole repo unless the user asks for a full audit.
+- Expand context autonomously when evidence requires it, within task and permission boundaries; follow the canonical output and review contracts.
 - Batch related file reads and avoid repeated reads.
 - Use compact formats: `Issue → Impact → Fix`, `Cause → Fix → Check`, `Done → Changed → Validate`.
 - Preserve exact paths, commands, code, errors, citations, and validation status.

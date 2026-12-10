@@ -35,11 +35,11 @@ Repo-wide standing instructions. Applies to every chat/edit/agent request.
 - Lead with the answer, change, or recommendation. No preamble or filler.
 - Prefer diffs/patches over full-file rewrites. Show only changed regions.
 - Use `Done / Changed / Validate` for completed work and `Cause → Fix → Check` for debugging.
-- Be terse for an expert audience; expand only when asked.
+- Be concise for an expert audience; expand when evidence, safety, task complexity, or user instructions require it.
 
 ## Context
 - Edit only the files relevant to the task; do not restate unchanged code.
-- Ask before pulling in broad workspace context for a narrow change.
+- Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries.
 
 ## Accuracy
 - Preserve exact paths, commands, errors, and identifiers.
@@ -69,9 +69,9 @@ Reusable prompt for a recurring task. Invoke it instead of re-typing a long prom
 mode: ask
 ---
 
-Review the selected diff. Return at most 5 findings, ranked, as:
-`Issue → Impact → Fix`. Skip style nits already enforced by linters.
-End with a one-line `Verdict: ship / revise`.
+Review the selected diff. Report all distinct, evidence-supported findings within the requested scope, ranked by severity and confidence. Consolidate duplicates, group minor findings without hiding them, label hypotheses separately, and omit purely subjective stylistic preferences. Respect explicit user scope and disclose coverage gaps.
+Use `Issue → Impact → Fix` with exact locations and evidence; return zero findings if none are supported. Skip style nits already enforced by linters.
+End with `Verdict: ship / revise / unverified` based on evidence; no ship verdict when material checks or coverage are missing.
 ```
 
 ## Prove It

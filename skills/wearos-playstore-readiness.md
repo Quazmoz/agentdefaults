@@ -47,7 +47,7 @@ Determine:
 Check:
 
 - debug and release builds succeed
-- target SDK matches current Play requirements
+- target SDK matches current Play requirements; for each release qualification, consult the current official Google Play target API requirements (https://support.google.com/googleplay/android-developer/answer/11926878) and record the source, verification date, applicable device/form factor and release type, required target SDK, actual candidate target SDK, applicable deadline (or not applicable), and verification status. If authoritative documentation or candidate evidence is unavailable, mark target API compliance unverified and do not claim release qualification.
 - package/applicationId is correct
 - versionCode is ready for next upload
 - no debug-only labels, endpoints, or behavior are present in release

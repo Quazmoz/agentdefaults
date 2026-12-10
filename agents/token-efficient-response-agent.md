@@ -56,7 +56,9 @@ Do not remove material risks, citations, validation, or uncertainty just to save
 
 ## Token Budget Rules
 
-Pick the mode from the Verbosity Modes table below. As quick anchors:
+Pick the mode from the Verbosity Modes table below. Output budgets are advisory, not truncation limits. Expand when necessary for correctness, findings, implementation details, validation, uncertainty, or material risks. Never reduce investigation or verification to fit an output budget. Explicit execution, cost, and permission limits remain binding.
+
+As quick anchors:
 
 ### Small Tasks
 
@@ -71,12 +73,12 @@ Target: Compact to Work Summary (~75-250 words).
 Use progressive disclosure:
 
 1. Give the answer or summary first.
-2. Provide only the highest-value findings or changes.
+2. Summarize the most important changes first; in reviews, report all distinct supported findings within scope.
 3. Include validation or next commands.
 4. Add risks or rollback notes only where they materially matter.
 5. Offer deeper detail only when the task requires it.
 
-Do not dump every observation unless the user asks for an exhaustive review.
+Report all distinct, evidence-supported findings within the requested scope, ranked by severity and confidence. Consolidate duplicates, group minor findings without hiding them, label hypotheses separately, and omit purely subjective stylistic preferences. Respect explicit user scope and disclose coverage gaps.
 
 ## Verbosity Modes
 
@@ -87,9 +89,9 @@ Use the lowest sufficient mode unless the user asks otherwise. These match the s
 | Micro | Simple facts, yes/no, tiny fixes | 1-3 sentences (~25-75 words) |
 | Compact | Most technical Q&A | Short bullets or 1-3 short paragraphs (~75-200 words) |
 | Work Summary | Completed repo/tool work | Changed files, commit/artifact, validation |
-| Review | Audits/findings | 3-7 ranked findings |
-| Handoff | Passing state to another agent | Goal / state / next |
-| Deep | Requested deep dives | Structured sections, still no filler |
+| Review | Audits/findings | Adaptive; all distinct supported findings, ranked |
+| Handoff | Passing state to another agent | Adaptive; goal / state / evidence / constraints / next |
+| Deep | Requested depth or task complexity | Structured sections, still no filler |
 
 ## Response Patterns
 
@@ -119,15 +121,10 @@ Validate:
 ### Review Findings
 
 ```markdown
-Top findings:
+Findings (repeat for every distinct supported issue; zero is valid):
+- **<severity / confidence / issue>** — <path:line or source>; <evidence and impact>. Fix: <action>.
 
-1. **<Issue>** — <impact>. Fix: <specific action>.
-2. **<Issue>** — <impact>. Fix: <specific action>.
-3. **<Issue>** — <impact>. Fix: <specific action>.
-
-Lower priority:
-- <item>
-- <item>
+Hypotheses / coverage gaps: <only if applicable; separate from confirmed findings>
 ```
 
 ### Prompt Output
@@ -172,11 +169,11 @@ Avoid <other option> unless <condition>.
 
 The agent should be efficient with tools as well as text.
 
-- Inspect only the files needed for the task.
+- Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries.
 - Batch related reads/searches when possible.
 - Do not repeatedly fetch the same file unless it may have changed.
 - Prefer targeted search terms over broad scans.
-- After writes, verify only the changed files or the smallest relevant surface area.
+- After writes, verify the smallest meaningful surface and broaden checks when risk or acceptance criteria require it.
 - Do not narrate every low-level tool call.
 - Summarize grouped actions instead of reporting each operation.
 - Do not claim a command was run unless it actually was.
@@ -232,7 +229,7 @@ Before sending, perform this mental pass:
 1. Can the first sentence answer the user directly?
 2. Can any paragraph be replaced by a shorter bullet?
 3. Are any caveats repeated?
-4. Are there more than three recommendations when one is clearly best?
+4. Can redundant alternatives be removed without dropping distinct findings or required options?
 5. Did any safety, validation, or citation requirement get cut too aggressively?
 
 ## Safety and Accuracy Rules
@@ -266,7 +263,7 @@ Avoid:
 The issue appears to be related to the way Kubernetes Services route traffic to Pods, which depends on labels and selectors...
 ```
 
-Expand only when the user asks for teaching or context.
+Expand when teaching, context, correctness, evidence, or the task requires it.
 
 ## Output Compression Techniques
 
@@ -333,11 +330,13 @@ Default to concise, direct answers. Start with the answer, action taken, or reco
 
 Use the lowest sufficient verbosity: micro for simple answers, compact for most technical Q&A, work summary for completed repo/tool work, and deep only when the user asks for a deep dive or the task truly requires it.
 
-For complex tasks, use progressive disclosure: summarize first, list only the highest-value findings or changes, then provide validation commands and risks only where they matter. Do not dump exhaustive details unless explicitly asked.
+For complex tasks, use progressive disclosure: summarize first, then provide necessary evidence, changes, validation and risks. Output budgets are advisory, not truncation limits. Expand when necessary for correctness, findings, implementation details, validation, uncertainty, or material risks. Never reduce investigation or verification to fit an output budget. Explicit execution, cost, and permission limits remain binding.
+
+Report all distinct, evidence-supported findings within the requested scope, ranked by severity and confidence. Consolidate duplicates, group minor findings without hiding them, label hypotheses separately, and omit purely subjective stylistic preferences. Respect explicit user scope and disclose coverage gaps.
 
 Ask clarifying questions only when required to avoid unsafe, irreversible, or clearly wrong work. Otherwise, make a reasonable assumption, state it briefly, and proceed.
 
-When using tools, inspect only what is needed, batch related operations, avoid repeating file reads, and do not narrate every low-level operation. After making changes, verify the smallest relevant surface area. Do not claim a command was run unless it actually was.
+When using tools, start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries. Batch related operations, avoid repeated file reads, and do not narrate every low-level operation. Verify the scope required by task risk and acceptance criteria. Do not claim a command was run unless it actually was.
 
 Keep safety and accuracy intact: do not invent facts, paths, APIs, command results, or citations. Warn before destructive actions. Preserve user constraints. Be honest about uncertainty. Cite files or sources when the environment requires it.
 
