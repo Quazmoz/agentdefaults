@@ -2,188 +2,193 @@
 
 ## Purpose
 
-Capture Google Play screenshots of an app's real UI on Android emulators. Every step is one command. The tool `playshot.py` starts the right emulator, cleans the status bar, and checks Play's size and format rules, so the model never has to work out pixels, serial numbers or Play limits.
+Capture Google Play screenshots of an app's real UI on Android emulators, for every listing language, using `playshot.py`. You capture the first language by hand. The tool records what you did, and one `run` command replays it for every other language on several emulators at once. You never navigate a screen in a language you cannot read.
 
 Written for small local models. Use it with [`../agents/play-store-screenshot-agent.md`](../agents/play-store-screenshot-agent.md).
 
 ## Words Used Below
 
-Replace these placeholders in every command. Write full paths; shell variables do not carry over between commands.
+Replace these in every command. Write full paths; shell variables do not carry over between commands.
 
 | Word | Replace with |
 |---|---|
 | `PLAYSHOT` | `python3 /full/path/to/agentdefaults/tools/android-play-screenshots/playshot.py` |
 | `CAPTURE` | `python3 /full/path/to/agentdefaults/tools/android-foldable-capture/capture.py` (foldables only) |
-| `SECTION` | `phone`, `tablet`, `wear` or `tv` |
+| `TARGET` | an emulator name from the table below, such as `wear` or `wear-2` |
 | `PKG` | app package, from the `READY` line of the `app` command |
-| `OUT` | output folder from the operator, outside the app repository |
-| `LOCALE` | Play language code: `en-US`, `de-DE`, `fr-FR`, `es-419`, `pt-BR`, ... |
+| `OUT` | output folder from the operator |
+| `APK` | full path to the APK |
 
-Read only the first word of each result:
+## Read The First Word
 
-- `READY` or `PASS`: go on.
-- `WARN`: note it in the report and go on.
-- `REVIEW`: a human must look at the images before upload. Report it.
-- `FAIL`: read the rest of the line and fix that one thing. If the same command fails twice, stop and report.
+Every `PLAYSHOT` result line starts with one word:
 
-`PLAYSHOT adb ...` prints adb's own output instead. It failed only if it prints `FAIL`.
+| Word | Do this |
+|---|---|
+| `READY`, `PASS`, `SCREEN`, `MORE` | Go on. |
+| `WARN` | Note it for the report and go on. |
+| `REVIEW` | A human must look at the images. Put it in the report. |
+| `FAIL` | Fix the one thing the message names, then go on. Never send the same command twice in a row. |
+| `STOP` | Do exactly what the message says. It means you were going round in circles. Never repeat the command you just sent. |
+
+`PLAYSHOT adb ...` prints adb's own output. It failed only if it prints `FAIL`.
+
+## Emulators
+
+| Target | Kind | Serial | Image |
+|---|---|---|---|
+| `phone`, `phone-2` | phone (`medium_phone`) | 5570, 5560 | 1080x2400 |
+| `tablet` | tablet (`medium_tablet`) | 5572 | 2560x1600; fills the 7-inch and 10-inch slots |
+| `wear`, `wear-2`, `wear-3`, `wear-4` | watch (`wearos_large_round`) | 5574, 5562, 5564, 5566 | 454x454 |
+| `tv` | TV (`tv_1080p`) | 5576 | 1920x1080 |
+| `foldable_1_1`, `foldable_4_3` | foldables, see step 9 | 5578, 5580 | checked by `CAPTURE` |
+
+Serials are `emulator-` plus the number. Run at most 4 emulators at once, and at most 2 of them phones or tablets.
 
 ## Play Rules
 
-`playshot.py` enforces the size, format and count rules. You only check content by eye.
+`playshot.py` checks size, format and count. You check content.
 
-| Section | Emulator | Image | Count per locale |
-|---|---|---|---|
-| `phone` | `medium_phone`, `emulator-5570` | 1080x2400 | 2-8; 4 or more for Play promotion |
-| `tablet` | `medium_tablet`, `emulator-5572` | 2560x1600; one set fills the 7-inch and 10-inch slots | 4-8 |
-| `wear` | `wearos_large_round`, `emulator-5574` | 454x454, exactly square | 1-8 |
-| `tv` | `tv_1080p`, `emulator-5576` | 1920x1080 | 1-8 |
-| foldable | `foldable_1_1` (`emulator-5578`) and `foldable_4_3` (`emulator-5580`) | `CAPTURE` checks these; see step 8 | 3-8, at least one each of 1:1, 4:3 and 10:16 |
+| Section | Count per language |
+|---|---|
+| phone | 2-8; 4 or more for Play promotion |
+| tablet | 4-8 |
+| wear | 1-8; add the Tile if the app has one |
+| tv | 1-8 |
+| foldable | 3-8, at least one each of 1:1, 4:3 and 10:16 |
 
-Every image must be a 24-bit PNG with no transparency and at most 8 MB. The tool converts and checks this.
+Content rules:
 
-Content rules. Check each image yourself:
-
-1. Show the real app screen. Do not add text, frames, arrows or graphics. Do not edit the PNG.
-2. Nothing covers the app: no system dialog, keyboard, toast, notification, error, or loading spinner.
-3. The screen has content. Avoid empty lists and "no data yet" screens unless the operator asked for them.
-4. No text is cut off by the screen edge. On a round watch, scroll until no line runs into the edge.
-5. No personal data: no real names, emails, phone numbers, addresses, or account details.
+1. Real app screens only. No added text, frames or graphics. Never edit a PNG.
+2. Nothing covers the app: no system dialog, keyboard, toast, notification, error or spinner.
+3. The screen has content, not an empty list, unless the operator asked for it.
+4. No text is cut off at the screen edge. On a round watch, scroll until no line touches the edge.
+5. No real names, emails, phone numbers, addresses or accounts.
 6. The first image shows the app's main value, not its settings.
 
 ## Steps
 
-### 1. Pick sections
+### 1. Gather inputs
 
-Use the sections the operator named. If none were named, run these in the app repository:
+- **Sections:** use the ones the operator named. If none were named, run `grep -rl "android.hardware.type.watch" --include=AndroidManifest.xml .` in the app repository. A match means `wear`; otherwise use `phone`. Add `tablet`, `tv` or foldables only when asked.
+- **Languages:** use the operator's list. If there is none, list the app's language folders with `ls */src/main/res | grep values-` and turn each into a Play code with this table. Always include `en-US`.
 
-```sh
-grep -rl "android.hardware.type.watch" --include=AndroidManifest.xml .
-grep -rl "android.software.leanback" --include=AndroidManifest.xml .
-```
+| Folder | Play code | Folder | Play code | Folder | Play code |
+|---|---|---|---|---|---|
+| `values` | `en-US` | `values-ja` | `ja-JP` | `values-tr` | `tr-TR` |
+| `values-ar` | `ar` | `values-ko` | `ko-KR` | `values-uk` | `uk` |
+| `values-de` | `de-DE` | `values-nl` | `nl-NL` | `values-zh-rCN` | `zh-CN` |
+| `values-es` | `es-ES` | `values-pl` | `pl-PL` | `values-zh-rTW` | `zh-TW` |
+| `values-fr` | `fr-FR` | `values-pt-rBR` | `pt-BR` | `values-it` | `it-IT` |
 
-- A match for the first: add `wear`.
-- A match for the second: add `tv`.
-- A phone module (usually `app/`) without the watch feature: add `phone`.
-- Add `tablet` or foldable only when the operator asks.
+- **Latest code:** only if the operator asked, run `git pull --ff-only` in the app repository first. If it fails, stop and report the line.
+- **APK:** use the operator's path. If none was given, run `./gradlew :app:assembleDebug` in the app repository; the APK is `app/build/outputs/apk/debug/app-debug.apk`. If the module is not `app`, find it with `ls */build.gradle*`. If the build fails, stop and report the last 20 lines.
 
-### 2. Start the emulator
+### 2. Start the emulators
 
-```sh
-PLAYSHOT avd SECTION
-```
-
-Expect `READY SECTION avd=... serial=emulator-NNNN`. The first start can take up to 7 minutes. If it fails with "No installed system image", stop and report that line. Do not install SDK packages.
-
-### 3. Get the APK
-
-Use the APK path the operator gave. If none was given, build a debug APK in the app repository:
+Start one emulator per section, plus extra ones of the same kind to share the languages:
 
 ```sh
-./gradlew :app:assembleDebug
+PLAYSHOT avd wear wear-2 wear-3
 ```
 
-The APK is `app/build/outputs/apk/debug/app-debug.apk`. If the module is not `app`, list modules with `ls */build.gradle*` and use that name. If the build fails, stop and report the last 20 lines.
+They boot together. Expect one `READY` line for each. The first start can take 7 minutes. If a `FAIL` says a system image is missing or another emulator is open, stop and report that line.
 
-### 4. Open the app
+### 3. Capture the first language by hand
+
+Use the first target of each section, in `en-US`:
 
 ```sh
-PLAYSHOT app SECTION --apk /full/path/app-debug.apk --locale LOCALE --theme light
+PLAYSHOT app wear --apk APK --locale en-US --theme light
 ```
 
-Expect `READY SECTION package=PKG versionCode=N ...`. Copy `PKG` from that line. Use `--theme dark` only when the operator asks for dark screenshots.
+Expect `READY wear package=PKG ...`. Copy `PKG`. From here on the tool records every step that works.
 
-If a permission dialog appears, tap its allow button once:
+For each screen in order:
 
-```sh
-PLAYSHOT tap SECTION "Allow"
-```
+1. Look: `PLAYSHOT ui wear`. Each line is a label and its position. `MORE` means the screen scrolls.
+2. Move with one step at a time:
 
-If the app asks you to sign in, pay, or enter real data, stop and report. Do not make up accounts.
-
-### 5. Go to a screen
-
-See what is on screen. Each line is a label and its tap position:
-
-```sh
-PLAYSHOT ui SECTION
-```
-
-| Action | Command |
+| Step | Command |
 |---|---|
-| Tap a label | `PLAYSHOT tap SECTION "Label"` |
-| Tap a position | `PLAYSHOT adb SECTION shell input tap X Y` |
-| Back | `PLAYSHOT adb SECTION shell input keyevent BACK` |
-| Scroll down, phone | `PLAYSHOT adb phone shell input swipe 540 1800 540 700 300` |
-| Scroll down, tablet | `PLAYSHOT adb tablet shell input swipe 1280 1200 1280 500 300` |
-| Scroll down, watch | `PLAYSHOT adb wear shell input swipe 227 380 227 80 300` |
-| Move on TV | `PLAYSHOT adb tv shell input keyevent DPAD_DOWN` (or `DPAD_UP`, `DPAD_LEFT`, `DPAD_RIGHT`, `DPAD_CENTER` to select) |
-| Open a deep link the operator gave | `PLAYSHOT adb SECTION shell am start -W -a android.intent.action.VIEW -d "LINK" PKG` |
+| Tap a label (it scrolls to find it) | `PLAYSHOT do wear tap Hold reading` |
+| Tap a position | `PLAYSHOT do wear tapxy 227 300` |
+| Scroll to see what is below | `PLAYSHOT do wear swipe up` |
+| Back | `PLAYSHOT do wear back` |
+| Restart the app | `PLAYSHOT do wear open` |
+| TV remote | `PLAYSHOT do tv key DPAD_DOWN` (or `DPAD_UP`, `DPAD_LEFT`, `DPAD_RIGHT`, `DPAD_CENTER`) |
+| Deep link the operator gave | `PLAYSHOT do wear link LINK` |
+| Wait for the screen to settle | `PLAYSHOT do wear wait 2` |
 
-Run `ui` again after each action to confirm the screen changed. If `ui` prints no labels, the screen is drawn without text labels. Tap by position only if you can see the image; otherwise stop and report.
+3. Capture: `PLAYSHOT shot wear PKG 01-live-meter --out OUT`. Name shots `01-name`, `02-name`, ... in the order Play should show them.
+4. If you can view images, open the PNG and check the content rules. To redo a shot from this job, reach the screen again and add `--replace`.
 
-### 6. Capture
-
-```sh
-PLAYSHOT shot SECTION PKG 01-home --out OUT
-```
-
-Expect `PASS OUT/LOCALE/SECTION/01-home.png WIDTHxHEIGHT versionCode=N`.
-
-- Name each shot with two digits, a dash and a short name: `01-home`, `02-history`, `03-settings`. Play shows them in name order.
-- If you can view images, open the PNG and check the content rules. If one fails, fix the screen and run the same `shot` command with `--replace`.
-- Use `--replace` only for a shot you took in this run. Never replace files that were there before you started.
-
-### 7. Wear Tile (watch apps with a Tile)
-
-Play recommends a Tile screenshot when the app has one. Find the Tile service in the watch manifest:
+Watch apps with a Tile also get a Tile shot. Find the Tile class with `grep -rn -B6 "BIND_TILE_PROVIDER" --include=AndroidManifest.xml .`. Take the `android:name` of that `<service>`. If it starts with a dot, put the module's `namespace` from `build.gradle` or `build.gradle.kts` in front, giving for example `com.example.app.tile.MyTileService`. Then:
 
 ```sh
-grep -n -B6 "androidx.wear.tiles.action.BIND_TILE_PROVIDER" --include=AndroidManifest.xml -r .
+PLAYSHOT shot wear PKG 07-tile --out OUT --tile com.example.app.tile.MyTileService
 ```
 
-Take the `android:name` of that `<service>`. If it starts with a dot, such as `.tile.MyTileService`, put the module's `namespace` (from its `build.gradle` or `build.gradle.kts`) in front: `com.example.app.tile.MyTileService`. That is `TILECLASS`. Then show the Tile and capture it:
+If a permission dialog blocks a shot, run `PLAYSHOT do wear tap Allow` once.
+
+If the app asks you to sign in, pay, or enter real data, skip that screen.
+
+### 4. Save the flow
 
 ```sh
-PLAYSHOT adb wear shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component PKG/TILECLASS
-PLAYSHOT adb wear shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0
-PLAYSHOT ui wear
-PLAYSHOT shot wear PKG 05-tile --out OUT --tile
+PLAYSHOT flow wear --save OUT/wear.flow
 ```
 
-`ui` must show the Tile's own text before you run `shot`. Use `--tile` only for this shot.
+Expect `PASS saved ...: N steps, M screenshots`. The flow is a text file of the steps that worked, which the operator can reuse for the next release.
 
-### 8. Foldables (only when the operator asks)
+### 5. Run every other language
+
+One command does all of them, spread across the emulators:
 
 ```sh
-PLAYSHOT avd foldable_1_1
-PLAYSHOT app foldable_1_1 --apk /full/path/app-debug.apk --locale LOCALE --theme light
-CAPTURE --serial emulator-5578 posture inner-1x1
-CAPTURE --serial emulator-5578 capture inner-1x1 PKG 01-home --source-sha SHA --variant debug --locale LOCALE --theme light --output OUT/LOCALE/foldable
+PLAYSHOT run OUT/wear.flow --targets wear wear-2 wear-3 --locales ar de-DE es-ES fr-FR it-IT ja-JP --out OUT
 ```
 
-`SHA` is the output of `git -C /full/path/to/app/repo rev-parse HEAD`. `CAPTURE` prints the saved path on success and a message on failure. Then do the same with `foldable_4_3` on `emulator-5580`, once with posture and category `inner-4x3` and once with `outer-10x16`. Navigate with `PLAYSHOT ui foldable_1_1` and `PLAYSHOT tap foldable_1_1 "Label"` (use `foldable_4_3` on the second emulator). `PLAYSHOT check` does not count foldable sets. Confirm yourself that `OUT/LOCALE/foldable` has 3-8 images with at least one in each of `inner-1x1`, `inner-4x3` and `outer-10x16`.
+- For phone and watch at the same time, pass both flows and all the targets: `PLAYSHOT run OUT/phone.flow OUT/wear.flow --targets phone wear wear-2 --locales ...`.
+- A label from the first language is translated with the app's own strings, so `tap Hold reading` also works in French.
+- A language that fails is retried once on its own. The last line says which languages finished.
+- If a language fails twice, do not try to fix it by hand in that language. Put it under Not captured with its `FAIL` line, unless the failing line is wrong in every language. In that case fix the first language (step 3), save the flow again, and rerun only the failed languages with `--replace`.
 
-### 9. Repeat
-
-- Another screen: steps 5 and 6.
-- Another locale: run step 4 with `--package PKG` instead of `--apk`, and the new `--locale`. Then steps 5 and 6. Use the same names (`01-home`, ...) so each locale's set has the same order.
-- Another section: steps 2 to 6.
-
-### 10. Check and finish
+### 6. Check
 
 ```sh
 PLAYSHOT check OUT
 ```
 
-- Fix every `FAIL`. "has N images" means capture more screens. "mixes versionCodes" means recapture that set from one APK.
-- Stop every emulator you started: `PLAYSHOT stop SECTION`.
-- Report in the agent's output format. Include every `PASS`, `WARN` and `REVIEW` line from `check`.
+Fix every `FAIL`: "has N images" means capture more screens; "mixes versionCodes" means rerun that language from one APK. Report every `WARN` and the `REVIEW` line.
+
+### 7. Stop the emulators you started
+
+```sh
+PLAYSHOT stop wear wear-2 wear-3
+```
+
+Name only the targets you started. The tool never stops an emulator running a different device.
+
+### 8. Commit (only when the operator asked)
+
+If the operator asked for the screenshots in the app repository, `OUT` should be the folder they named there, such as `play-store/screenshots`. After `check` passes, stage only `OUT`: `git add OUT`. Commit with a message that says the images still need visual review, then push to the branch the operator named. Never stage other files.
+
+### 9. Foldables (only when the operator asks)
+
+```sh
+PLAYSHOT avd foldable_1_1
+PLAYSHOT app foldable_1_1 --apk APK --locale LOCALE --theme light
+CAPTURE --serial emulator-5578 posture inner-1x1
+CAPTURE --serial emulator-5578 capture inner-1x1 PKG 01-home --source-sha SHA --variant debug --locale LOCALE --theme light --output OUT/LOCALE/foldable
+```
+
+`SHA` is the output of `git -C /full/path/to/app/repo rev-parse HEAD`. `CAPTURE` prints the saved path, or a message on failure. Repeat on `foldable_4_3` (`emulator-5580`) with `inner-4x3` and `outer-10x16`. Navigate with `PLAYSHOT ui foldable_1_1` and `PLAYSHOT do foldable_1_1 tap Label`. `run` and `check` do not cover foldables.
 
 ## Not Covered
 
-Chromebook, Android Automotive and Android XR screenshots, watch faces, feature graphics, and app icons. Report these as not captured.
+Chromebook, Android Automotive, Android XR, watch faces, feature graphics and app icons. Report these as not captured.
 
 ## Sources
 
-Play Console Help, "Add preview assets to showcase your app" (answer 9866151), and Android Developers, "Capture app screenshots for Google Play". Both were read on 2026-12-11. `playshot.py` encodes the rules and cites the same pages. When Play changes a rule, update `RULES` in `playshot.py` and this table together.
+Play Console Help, "Add preview assets to showcase your app" (answer 9866151), and Android Developers, "Capture app screenshots for Google Play", both read on 2026-12-11. `RULES` in `playshot.py` encodes them. Update both together when Play changes a rule.

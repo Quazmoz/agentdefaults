@@ -8,8 +8,21 @@ import unittest
 import zlib
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import playshot
+
+AAPT2 = '''Package name=com.example
+    resource 0x7f0e0027 string/action_hold_reading
+      () "Hold reading"
+      (fr) "Figer la mesure"
+      (pt-rBR) "Fixar leitura"
+      (b+es+419) "Fijar lectura"
+    resource 0x7f0e0028 string/quote
+      () "Say \\"hi\\""
+    resource 0x7f0f0001 plurals/ignored
+      () "Hold reading"
+'''
 
 
 def png(width, height, color=2):
@@ -34,21 +47,30 @@ class PlayRulesTest(unittest.TestCase):
 
     def test_check(self):
         with tempfile.TemporaryDirectory() as out:
-            group = Path(out, "de-DE", "wear")
-            group.mkdir(parents=True)
-            for name, data in (("01-home", png(454, 454)), ("02-list", png(454, 454, color=6))):
+            def add(locale, name, data):
+                group = Path(out, locale, "wear")
+                group.mkdir(parents=True, exist_ok=True)
                 group.joinpath(f"{name}.png").write_bytes(data)
                 group.joinpath(f"{name}.json").write_text(json.dumps(
                     {"versionCode": "7", "visual_review": "pending", "sha256": hashlib.sha256(data).hexdigest()}))
+
+            add("de-DE", "01-home", png(454, 454))
+            add("de-DE", "02-list", png(454, 454, color=6))
             report = io.StringIO()
             with contextlib.redirect_stdout(report):
                 self.assertEqual(1, playshot.cmd_check(SimpleNamespace(out=Path(out))))
             self.assertIn("FAIL de-DE/wear 02-list.png: must be a 24-bit RGB PNG", report.getvalue())
-            group.joinpath("02-list.png").unlink()
-            group.joinpath("02-list.json").unlink()
-            with contextlib.redirect_stdout(io.StringIO()):
+            Path(out, "de-DE/wear/02-list.png").unlink()
+            Path(out, "de-DE/wear/02-list.json").unlink()
+            add("fr-FR", "01-home", png(454, 454))
+            add("fr-FR", "02-list", png(454, 454))
+            Path(out, "fr-FR/wear/fr-FR").mkdir()
+            report = io.StringIO()
+            with contextlib.redirect_stdout(report):
                 self.assertEqual(0, playshot.cmd_check(SimpleNamespace(out=Path(out))))
-            group.joinpath("01-home.png").write_bytes(png(454, 454) + b"edited")
+            self.assertIn("WARN de-DE/wear is missing 02-list", report.getvalue())
+            self.assertIn("WARN fr-FR/wear has fr-FR", report.getvalue())
+            Path(out, "de-DE/wear/01-home.png").write_bytes(png(454, 454) + b"edited")
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(1, playshot.cmd_check(SimpleNamespace(out=Path(out))))
 
@@ -61,10 +83,71 @@ class PlayRulesTest(unittest.TestCase):
             image = playshot.system_image(Path(root), ("android-wear-signed", "android-wear"))
             self.assertTrue(image.startswith("system-images;android-36.1;android-wear-signed;"))
 
-    def test_tap_match(self):
+
+class NavigationTest(unittest.TestCase):
+    def test_choose(self):
         found = [("Settings", 1, 2), ("Battery settings", 3, 4), ("Battery", 5, 6)]
-        self.assertEqual([("Battery", 5, 6)], playshot.match(found, "battery"))
-        self.assertEqual(2, len(playshot.match(found, "sett")))
+        self.assertEqual(("Battery", 5, 6), playshot.choose(found, "battery"))
+        self.assertEqual(("Battery settings", 3, 4), playshot.choose(found, "battery sett"))
+        self.assertIsNone(playshot.choose(found, "Wi-Fi"))
+        with self.assertRaises(ValueError):
+            playshot.choose(found, "sett")
+
+    def test_strings_translate_default_labels(self):
+        table = playshot.parse_strings(AAPT2)
+        self.assertEqual({"action_hold_reading", "quote"}, set(table))
+        self.assertEqual('Say "hi"', table["quote"][""])
+        self.assertEqual(["Figer la mesure", "hold reading"], playshot.translations(table, "hold reading", "fr-FR"))
+        self.assertEqual(["Fixar leitura", "Hold reading"], playshot.translations(table, "Hold reading", "pt-BR"))
+        self.assertEqual(["Fijar lectura", "Hold reading"], playshot.translations(table, "Hold reading", "es-419"))
+        self.assertEqual(["Hold reading"], playshot.translations(table, "Hold reading", "en-US"))
+        self.assertEqual(["Not a string"], playshot.translations(table, "Not a string", "fr-FR"))
+        self.assertEqual("Hold reading", playshot.meanings(table, "fr-FR")["figer la mesure"])
+
+    def test_flow_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "wear.flow")
+            path.write_text("# comment\nsection wear\npackage com.example\nshot 01-home\ntap Hold reading\n"
+                            "tileshot 02-tile com.example.Tile\n")
+            flow = playshot.read_flow(path)
+            self.assertEqual([(4, "shot 01-home"), (5, "tap Hold reading"), (6, "tileshot 02-tile com.example.Tile")],
+                             flow["steps"])
+            for bad in ("section wear\npackage x\nshot 01-a\nshot 01-a\n", "section wear\nshot 01-a\n",
+                        "section watch\npackage x\nshot 01-a\n", "section wear\npackage x\nclick OK\nshot 01-a\n"):
+                path.write_text(bad)
+                with self.assertRaises(ValueError):
+                    playshot.read_flow(path)
+
+
+class LoopGuardTest(unittest.TestCase):
+    def test_budget_stops_a_looping_model(self):
+        with tempfile.TemporaryDirectory() as state, mock.patch.object(playshot, "STATE", Path(state)):
+            for _ in range(15):
+                playshot.spend("emulator-1", "wear")
+            with self.assertRaises(playshot.Stop):
+                playshot.spend("emulator-1", "wear")  # 15 commands without a screenshot: give up this screen
+            playshot.spend("emulator-1", "wear")  # the next screen gets a fresh budget
+            playshot.budget("emulator-1", "progress")
+            for _ in range(4):
+                playshot.budget("emulator-1", "fails")
+            with self.assertRaises(playshot.Stop):
+                playshot.spend("emulator-1", "wear")
+            for _ in range(4):
+                playshot.budget("emulator-1", "fails")
+            with self.assertRaisesRegex(playshot.Stop, "report blocked now"):
+                playshot.spend("emulator-1", "wear")
+            with self.assertRaisesRegex(playshot.Stop, "Stop now"):
+                playshot.spend("emulator-1", "wear")  # every later command too
+
+    def test_repeating_the_command_that_stopped_is_refused(self):
+        with tempfile.TemporaryDirectory() as state, mock.patch.object(playshot, "STATE", Path(state)):
+            for _ in range(4):
+                playshot.budget("emulator-1", "fails")
+            with self.assertRaises(playshot.Stop):
+                playshot.spend("emulator-1", "wear", "do wear tap Hold reading")
+            with self.assertRaisesRegex(playshot.Stop, "already gave up"):
+                playshot.spend("emulator-1", "wear", "do wear tap Hold reading")
+            playshot.spend("emulator-1", "wear", "do wear swipe up")  # a different step is allowed
 
 
 if __name__ == "__main__":

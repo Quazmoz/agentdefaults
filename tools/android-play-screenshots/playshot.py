@@ -1,8 +1,26 @@
 #!/usr/bin/env python3
 """Start Play-ready Android emulators and capture Play Store screenshots that pass Play's rules.
 
-Written for small local models: one command per step, a fixed emulator serial
-per section, and output whose first word is READY, PASS, WARN, REVIEW or FAIL.
+Built for small local models. Every result line starts with READY, PASS, WARN,
+REVIEW, FAIL or STOP. Capture the first locale by hand (app, ui, do, shot); the
+tool records each step that worked. Save the recording with `flow`, then `run`
+replays it for every other locale, on one or more emulators at once.
+
+`tap` takes a label in the app's default language and translates it with the
+app's own strings, scrolling to find it. `do`, `ui`, `shot` and `adb` print STOP
+when an emulator goes 15 commands or 4 failures without a new screenshot.
+
+Flow file, one step per line (# starts a comment):
+  section wear                                     phone, tablet, wear or tv
+  apk /full/path/app-debug.apk                     or: package com.example.app
+  tap Hold reading                                 tap a label (default-language text)
+  tapxy 227 300 | swipe up | swipe down | swipe left | swipe right
+  back | home | key DPAD_DOWN | link https://example.com/x | wait 2
+  expect Label                                     fail unless Label is on screen
+  open                                             restart the app (also: do TARGET open)
+  shot 01-home                                     capture
+  tileshot 07-tile com.example.tile.MyTileService  show and capture a Wear Tile
+
 Foldable screenshots use ../android-foldable-capture/capture.py on the
 foldable_1_1 and foldable_4_3 emulators that `avd` starts here.
 
@@ -11,30 +29,43 @@ google/play/requirements/screenshots-android-cli, both read 2026-12-11.
 """
 
 import argparse
+import functools
 import hashlib
 import json
 import os
 import platform
+import queue
 import re
 import shutil
 import struct
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 
-# Section: AVD name (= official device profile), console port, system-image tags by preference.
-# Ports stay at or below 5584 so adb finds the emulator without extra setup.
-EMULATORS = {
-    "phone": ("medium_phone", 5570, ("google_apis_playstore", "google_apis")),
-    "tablet": ("medium_tablet", 5572, ("google_apis_playstore", "google_apis")),
-    "wear": ("wearos_large_round", 5574, ("android-wear-signed", "android-wear")),
-    "tv": ("tv_1080p", 5576, ("google-tv", "android-tv")),
-    "foldable_1_1": ("foldable_1_1", 5578, ("google_apis_playstore", "google_apis")),
-    "foldable_4_3": ("foldable_4_3", 5580, ("google_apis_playstore", "google_apis")),
+# Section: AVD name (= official device profile), system-image tags by preference.
+SECTIONS = {
+    "phone": ("medium_phone", ("google_apis_playstore", "google_apis")),
+    "tablet": ("medium_tablet", ("google_apis_playstore", "google_apis")),
+    "wear": ("wearos_large_round", ("android-wear-signed", "android-wear")),
+    "tv": ("tv_1080p", ("google-tv", "android-tv")),
+    "foldable_1_1": ("foldable_1_1", ("google_apis_playstore", "google_apis")),
+    "foldable_4_3": ("foldable_4_3", ("google_apis_playstore", "google_apis")),
+}
+# Target: section, console port. Ports stay at or below 5584 so adb finds the emulator without
+# extra setup, and 5554-5558 stay free for Android Studio. Every instance runs -read-only,
+# which is what lets several of them share one AVD.
+TARGETS = {
+    "phone": ("phone", 5570), "phone-2": ("phone", 5560),
+    "tablet": ("tablet", 5572),
+    "wear": ("wear", 5574), "wear-2": ("wear", 5562), "wear-3": ("wear", 5564), "wear-4": ("wear", 5566),
+    "tv": ("tv", 5576),
+    "foldable_1_1": ("foldable_1_1", 5578), "foldable_4_3": ("foldable_4_3", 5580),
 }
 # Section: shortest side min px, longest side max px, max long/short ratio (None: Play states none), count min, max.
 RULES = {
@@ -48,6 +79,23 @@ DEMO = ("settings put global sysui_demo_allowed 1; "
         + "; ".join(f"am broadcast -a com.android.systemui.demo -e command {extras} >/dev/null" for extras in (
             "exit", "enter", "clock -e hhmm 1200", "battery -e level 100 -e plugged false",
             "notifications -e visible false")))
+TILE_HOST = "com.google.android.wearable.sysui"  # Wear draws Tiles and the watch face in this window.
+NAME = re.compile(r"\d\d-[a-z0-9]+(?:-[a-z0-9]+)*")
+BUDGET = {"steps": 15, "fails": 4, "stops": 3}
+STEPS = ("tap", "tapxy", "swipe", "back", "home", "key", "link", "wait", "expect", "open")
+FLOW_ONLY = ("shot", "tileshot")
+ERRORS = (OSError, ValueError, RuntimeError, ET.ParseError, subprocess.SubprocessError)
+STATE = Path(tempfile.gettempdir())
+PRINT = threading.Lock()
+
+
+class Stop(Exception):
+    """A budget ran out: the caller must stop retrying."""
+
+
+def say(*parts):
+    with PRINT:
+        print(*parts, flush=True)
 
 
 def run(*args, timeout=60, stdin=None):
@@ -78,10 +126,27 @@ def sdk():
     raise ValueError("Android SDK not found. Ask the operator to install it or set ANDROID_HOME.")
 
 
-def device(section):
-    serial = f"emulator-{EMULATORS[section][1]}"
+def device(target):
+    serial = f"emulator-{TARGETS[target][1]}"
     adb = str(sdk() / "platform-tools/adb")
     return (lambda *args, **kwargs: run(adb, "-s", serial, *args, **kwargs)), serial
+
+
+def attached():
+    lines = run(sdk() / "platform-tools/adb", "devices").decode().splitlines()[1:]
+    return dict(line.split()[:2] for line in lines if len(line.split()) >= 2)
+
+
+def avd_name(adb):
+    return adb("emu", "avd", "name").decode().splitlines()[0].strip()
+
+
+def require(target):
+    adb, serial = device(target)
+    name = SECTIONS[TARGETS[target][0]][0]
+    if attached().get(serial) != "device" or avd_name(adb) != name:
+        raise ValueError(f"{target} ({name} on {serial}) is not running. Run: avd {target}")
+    return adb, serial
 
 
 def system_image(root, tags):
@@ -98,13 +163,21 @@ def system_image(root, tags):
     return "system-images;" + ";".join(max(found)[-1].parts[-3:])
 
 
-def avd_name(adb):
-    return adb("emu", "avd", "name").decode().splitlines()[0].strip()
-
-
 def focused(adb):
     match = re.search(r"mCurrentFocus=Window\{\S+ u\d+ ([\w.]+)/", adb("shell", "dumpsys", "window", "displays").decode())
     return match[1] if match else None
+
+
+def front(adb):
+    """The focused app, after answering any "isn't responding" dialog with Wait; busy emulators show them."""
+    for _ in range(3):
+        window = re.search(r"mCurrentFocus=Window\{\S+ u\d+ ([^}]*)\}", adb("shell", "dumpsys", "window", "displays").decode())
+        if not window or "Not Responding" not in window[1]:
+            break
+        wait = choose(screen(adb)[0], "Wait")
+        adb("shell", "input", *(("tap", str(wait[1]), str(wait[2])) if wait else ("keyevent", "BACK")))
+        time.sleep(2)
+    return focused(adb)
 
 
 def version(adb, package):
@@ -112,6 +185,13 @@ def version(adb, package):
     if info.keys() != {"versionName", "versionCode"}:
         raise ValueError(f"{package} is not installed. Pass --apk.")
     return info
+
+
+def app_locale(adb, package):
+    found = re.findall(r"\[([^\],\s]+)", adb("shell", "cmd", "locale", "get-app-locales", package).decode())
+    if not found:
+        raise ValueError("App locale is not set. Run the app command with --locale first.")
+    return found[0]
 
 
 def png_header(data):
@@ -135,136 +215,222 @@ def problems(section, width, height, rgb, size):
     return found
 
 
-def labels(adb):
+# --- The app's own strings, so labels written in the default language work in every locale.
+
+def aapt2():
+    tools = sorted((sdk() / "build-tools").glob("*/aapt2"), key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)])
+    if not tools:
+        raise ValueError("aapt2 not found in the SDK build-tools")
+    return tools[-1]
+
+
+def parse_strings(text):
+    """`aapt2 dump resources` output -> {string name: {config: text}}; config "" is the default language."""
+    table, name = {}, None
+    for line in text.splitlines():
+        head = re.match(r"\s*resource 0x[0-9a-f]+ (\w+)/(\S+)", line)
+        if head:
+            name = head[2] if head[1] == "string" else None
+            if name:
+                table[name] = {}
+            continue
+        value = re.match(r'\s+\(([^)]*)\) "(.*)"$', line)
+        if name and value:
+            table[name][value[1]] = value[2].replace('\\"', '"').replace("\\'", "'").replace("\\n", "\n")
+    return table
+
+
+@functools.lru_cache(maxsize=None)
+def load_table(path):
+    return json.loads(Path(path).read_text())
+
+
+def device_strings(adb, package):
+    """String table of the APK installed on the emulator, cached by the APK's hash."""
+    paths = [line[8:] for line in adb("shell", "pm", "path", package).decode().split() if line.startswith("package:")]
+    apk = next((path for path in paths if path.endswith("/base.apk")), paths[0] if paths else None)
+    if not apk:
+        raise ValueError(f"{package} is not installed")
+    cache = STATE / f"playshot-strings-{adb('shell', 'sha256sum', apk).decode().split()[0][:24]}.json"
+    if not cache.exists():
+        with tempfile.TemporaryDirectory(dir=STATE) as stage:
+            local = Path(stage) / "app.apk"
+            adb("pull", apk, local, timeout=300)
+            table = parse_strings(run(aapt2(), "dump", "resources", local, timeout=300).decode(errors="replace"))
+            (Path(stage) / "table.json").write_text(json.dumps(table, ensure_ascii=False))
+            (Path(stage) / "table.json").replace(cache)
+    return load_table(str(cache))
+
+
+def configs(locale):
+    lang, _, region = locale.partition("-")
+    return [f"{lang}-r{region}", f"b+{lang}+{region}", lang] if region else [lang]
+
+
+def pick(values, locale):
+    return next((values[config] for config in configs(locale) if config in values), values.get(""))
+
+
+def translations(table, label, locale):
+    """The label in the app's current language first, then as written."""
+    want = label.strip().casefold()
+    found = [pick(values, locale) for values in table.values() if values.get("", "").strip().casefold() == want]
+    return list(dict.fromkeys([text for text in found if text] + [label]))
+
+
+def meanings(table, locale):
+    """Text in the app's current language -> the same string in the default language."""
+    return {pick(values, locale).strip().casefold(): values[""]
+            for values in table.values() if values.get("") and pick(values, locale)}
+
+
+def table_for(ctx):
+    if ctx.table is None:
+        try:
+            ctx.table = device_strings(ctx.adb, ctx.package)
+        except ERRORS:
+            ctx.table = {}
+    return ctx.table
+
+
+# --- Reading and driving the screen.
+
+def screen(adb):
+    """On-screen labels with tap centres, and whether anything on screen scrolls."""
     dump = "/data/local/tmp/playshot-ui.xml"
     try:
         root = ET.fromstring(adb("shell", f"rm -f {dump}; uiautomator dump {dump} >/dev/null; cat {dump}", timeout=30))
     except (ValueError, ET.ParseError):
-        raise ValueError("Could not read the screen; it may still be moving. Wait 2 seconds and run ui again.")
+        raise ValueError("Could not read the screen; it may still be moving. Run do TARGET wait 2, then try again.")
+    found = []
     for node in root.iter("node"):
         label = (node.get("text") or node.get("content-desc") or "").strip()
         bounds = re.findall(r"\d+", node.get("bounds", ""))
         if label and len(bounds) == 4:
             left, top, right, bottom = map(int, bounds)
-            yield label, (left + right) // 2, (top + bottom) // 2
+            found.append((label, (left + right) // 2, (top + bottom) // 2))
+    return found, any(node.get("scrollable") == "true" for node in root.iter("node"))
 
 
-def match(found, text):
-    want = text.casefold()
-    return [hit for hit in found if hit[0].casefold() == want] or [hit for hit in found if want in hit[0].casefold()]
+def listing(found, meaning=None):
+    rows = []
+    for label, x, y in found:
+        english = (meaning or {}).get(label.strip().casefold())
+        same = not english or english.strip().casefold() == label.strip().casefold()
+        rows.append(f"{json.dumps(label, ensure_ascii=False)} {x} {y}" + ("" if same else f" = {json.dumps(english, ensure_ascii=False)}"))
+    return "\n".join(rows)
 
 
-def cmd_avd(args):
-    root = sdk()
-    name, port, tags = EMULATORS[args.section]
-    adb, serial = device(args.section)
-    emulator = root / "emulator/emulator"
-    if name not in run(emulator, "-list-avds").decode().split():
-        run(root / "cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", name, "-d", name,
-            "-k", system_image(root, tags), stdin=b"no\n", timeout=180)
-    process = None
-    if serial in run(root / "platform-tools/adb", "devices").decode().split():
-        if avd_name(adb) != name:
-            raise ValueError(f"{serial} is running {avd_name(adb)}, not {name}. Ask the operator to stop it.")
-    else:
-        log = open(Path(tempfile.gettempdir()) / f"playshot-{name}.log", "wb")
-        process = subprocess.Popen([emulator, "-avd", name, "-port", str(port), "-no-snapshot-save", "-no-audio"],
-                                   stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-
-    def booted():
-        if process and process.poll() is not None:
-            raise RuntimeError(f"Emulator exited. Log: {log.name}")
-        return adb("shell", "getprop", "sys.boot_completed", timeout=10).strip() == b"1"
-
-    poll(booted, f"{name} to boot", 420)
-    adb("shell", "wm user-rotation lock 0; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; " + DEMO)
-    print(f"READY {args.section} avd={name} serial={serial}")
+def choose(found, text):
+    """The on-screen label that matches text: exact first, else a single partial match."""
+    want = text.strip().casefold()
+    exact = [hit for hit in found if hit[0].casefold() == want]
+    if exact:
+        return exact[0]
+    partial = [hit for hit in found if want in hit[0].casefold()]
+    if len(partial) > 1:
+        raise ValueError(f"{text!r} matches {len(partial)} labels. Use the whole label:\n{listing(partial)}")
+    return partial[0] if partial else None
 
 
-def cmd_app(args):
-    adb, _ = device(args.section)
-    package = args.package
-    if args.apk:
-        aapt2 = sorted((sdk() / "build-tools").glob("*/aapt2"), key=lambda p: [int(n) for n in re.findall(r"\d+", p.parent.name)])
-        if not aapt2:
-            raise ValueError("aapt2 not found in the SDK build-tools")
-        from_apk = run(aapt2[-1], "dump", "packagename", args.apk).decode().strip()
-        if package and package != from_apk:
-            raise ValueError(f"The APK is {from_apk}, not {package}")
-        package = from_apk
-        if "Success" not in adb("install", "-r", "--no-incremental", args.apk, timeout=300).decode():
-            raise ValueError(f"Install of {args.apk} failed")
-    if not package:
-        raise ValueError("Pass --apk or --package")
-    info = version(adb, package)
-    adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", args.locale)
-    adb("shell", "cmd", "uimode", "night", "yes" if args.theme == "dark" else "no")
+def size(adb):
+    width, height = re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size").decode())[-1]
+    return int(width), int(height)
+
+
+def drag(adb, x1, y1, x2, y2):
+    """Drag and hold before lifting, so lists move a fixed distance with no fling: replays land the same way."""
+    moves = [f"input motionevent MOVE {int(x1 + (x2 - x1) * i / 6)} {int(y1 + (y2 - y1) * i / 6)}" for i in range(1, 7)]
+    adb("shell", "; ".join([f"input motionevent DOWN {int(x1)} {int(y1)}", *moves, "sleep 0.4",
+                            f"input motionevent UP {int(x2)} {int(y2)}"]))
+
+
+def swipe(ctx, direction):
+    w, h = size(ctx.adb)
+    moves = {"up": (w / 2, h * .8, w / 2, h * .2), "down": (w / 2, h * .2, w / 2, h * .8),
+             "left": (w * .85, h / 2, w * .15, h / 2), "right": (w * .15, h / 2, w * .85, h / 2)}
+    if direction not in moves:
+        raise ValueError("swipe needs up, down, left or right")
+    drag(ctx.adb, *moves[direction])
+
+
+def find(ctx, label, scroll=True):
+    if not label:
+        raise ValueError("Give the label to look for, e.g. tap Settings")
+    table = table_for(ctx)
+    names = translations(table, label, ctx.locale)
+    tries = 5 if scroll and ctx.section != "tv" else 1
+    w, h = size(ctx.adb)
+    for attempt in range(tries):
+        if attempt:
+            swipe(ctx, "up")
+            time.sleep(1)
+        found, _ = screen(ctx.adb)
+        for name in names:
+            hit = choose(found, name)
+            if hit and attempt and not h * .2 < hit[2] < h * .8:
+                # The scroll left it at an edge, where a pinned bar or a round screen can cover it: centre it first.
+                drag(ctx.adb, w / 2, h / 2 - (h / 2 - hit[2]) / 2, w / 2, h / 2 + (h / 2 - hit[2]) / 2)
+                time.sleep(1)
+                found, _ = screen(ctx.adb)
+                hit = choose(found, name)
+            if hit:
+                return hit
+    shown = " or ".join(json.dumps(name, ensure_ascii=False) for name in names)
+    raise ValueError(f"No {shown} on screen" + (f" after {tries - 1} scrolls" if tries > 1 else "")
+                     + f". On screen now:\n{listing(found, meanings(table, ctx.locale))}")
+
+
+def launch(adb, section, package):
     adb("shell", "am", "force-stop", package)
-    category = "LEANBACK_LAUNCHER" if args.section == "tv" else "LAUNCHER"
+    category = "LEANBACK_LAUNCHER" if section == "tv" else "LAUNCHER"
     component = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
                     "-c", f"android.intent.category.{category}", package).decode().strip().splitlines()[-1]
     if not component.startswith(package + "/"):
         raise ValueError(f"{package} has no {category} activity to open")
-    adb("shell", "am", "start", "-W", "-n", component, timeout=60)
-    poll(lambda: focused(adb) == package, f"{package} to open", 30)
+    adb("shell", "am", "start", "-W", "--activity-clear-task", "-n", component, timeout=60)
+    poll(lambda: front(adb) == package, f"{package} to open", 30)
     adb("shell", DEMO)
-    print(f"READY {args.section} package={package} versionCode={info['versionCode']} "
-          f"versionName={info['versionName']} locale={args.locale} theme={args.theme}")
 
 
-def cmd_ui(args):
-    adb, _ = device(args.section)
-    print(f"SCREEN {args.section} focused={focused(adb)}")
-    for label, x, y in labels(adb):
-        print(json.dumps(label, ensure_ascii=False), x, y)
+def prepare(adb, section, package, locale, theme):
+    info = version(adb, package)
+    adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", locale)
+    adb("shell", "cmd", "uimode", "night", "yes" if theme == "dark" else "no")
+    launch(adb, section, package)
+    return info
 
 
-def cmd_tap(args):
-    adb, _ = device(args.section)
-    found = list(labels(adb))
-    hits = match(found, args.text)
-    if len(hits) != 1:
-        listing = "\n".join(f"{json.dumps(l, ensure_ascii=False)} {x} {y}" for l, x, y in (hits or found))
-        raise ValueError(f"{len(hits)} matches for {args.text!r}. Tap by position with: adb {args.section} shell input tap X Y\n{listing}")
-    label, x, y = hits[0]
-    adb("shell", "input", "tap", str(x), str(y))
-    time.sleep(1.5)
-    print(f"PASS tapped {json.dumps(label, ensure_ascii=False)} at {x} {y}")
+def install(adb, apk, expected=None):
+    package = run(aapt2(), "dump", "packagename", apk).decode().strip()
+    if expected and expected != package:
+        raise ValueError(f"The APK is {package}, not {expected}")
+    if "Success" not in adb("install", "-r", "--no-incremental", apk, timeout=300).decode():
+        raise ValueError(f"Install of {apk} failed")
+    return package
 
 
-def cmd_adb(args):
-    adb, _ = device(args.section)
-    sys.stdout.buffer.write(adb(*args.adb_args, timeout=120))
-
-
-def cmd_shot(args):
+def capture(ctx, name, tile=False):
     if not shutil.which("magick"):
         raise ValueError("ImageMagick 7 (magick) is required. Ask the operator to install it.")
-    if args.tile and args.section != "wear":
-        raise ValueError("--tile is only for wear")
-    if not re.fullmatch(r"\d\d-[a-z0-9]+(?:-[a-z0-9]+)*", args.name):
+    if not NAME.fullmatch(name):
         raise ValueError("Name must be two digits, a dash, then kebab-case, like 01-home")
-    adb, serial = device(args.section)
-    name = EMULATORS[args.section][0]
-    if avd_name(adb) != name:
-        raise ValueError(f"{serial} is not the {name} emulator. Run: avd {args.section}")
-    expected = "com.google.android.wearable.sysui" if args.tile else args.package  # Tiles render in Wear system UI.
-    front = focused(adb)
-    if front != expected:
-        raise ValueError(f"{expected} is not in front ({front} is). Close the dialog or reopen the screen.")
-    locales = re.findall(r"\[([^\],\s]+)", adb("shell", "cmd", "locale", "get-app-locales", args.package).decode())
-    if not locales:
-        raise ValueError("App locale is not set. Run the app command with --locale first.")
+    adb = ctx.adb
+    expected = TILE_HOST if tile else ctx.package
+    window = front(adb)
+    if window != expected:
+        raise ValueError(f"{expected} is not in front ({window} is). Close the dialog or reopen the screen.")
+    locale = app_locale(adb, ctx.package)
     night = adb("shell", "cmd", "uimode", "night").decode().split(":")[-1].strip()
-    info = version(adb, args.package)
+    info = version(adb, ctx.package)
     adb("shell", DEMO)
     time.sleep(1)
     frame = adb("exec-out", "screencap", "-p", timeout=30)
     width, height, _ = png_header(frame)
-    directory = args.out / locales[0] / args.section
-    path, meta = directory / f"{args.name}.png", directory / f"{args.name}.json"
-    if (path.exists() or meta.exists()) and not args.replace:
-        raise ValueError(f"{path} already exists. Pass --replace only to redo a shot from this run.")
+    directory = ctx.out / locale / ctx.section
+    path, meta = directory / f"{name}.png", directory / f"{name}.json"
+    if (path.exists() or meta.exists()) and not (ctx.replace or path in ctx.written):
+        raise ValueError(f"{path} already exists. Add --replace only to redo a shot from this job.")
     directory.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=directory) as stage:
         native, final = Path(stage) / "native.png", Path(stage) / "final.png"
@@ -273,28 +439,374 @@ def cmd_shot(args):
             raise ValueError("Capture has transparent pixels")
         run("magick", native, f"PNG24:{final}")  # Play wants 24-bit PNG; the frame is opaque RGBA.
         data = final.read_bytes()
-        found = problems(args.section, *png_header(data), len(data))
+        found = problems(ctx.section, *png_header(data), len(data))
         if found:
             raise ValueError("; ".join(found))
-        if focused(adb) != front:
+        if focused(adb) != window:
             raise ValueError("The screen changed during capture. Run shot again.")
         stage_meta = Path(stage) / "final.json"
         stage_meta.write_text(json.dumps({
-            "package": args.package, **info, "section": args.section, "avd": name, "serial": serial,
+            "package": ctx.package, **info, "section": ctx.section, "target": ctx.target,
+            "avd": SECTIONS[ctx.section][0], "serial": ctx.serial,
             "api": adb("shell", "getprop", "ro.build.version.sdk").decode().strip(),
-            "locale": locales[0], "night_mode": night, "focused": front, "tile": args.tile, "width": width, "height": height,
+            "locale": locale, "night_mode": night, "focused": window, "tile": tile, "width": width, "height": height,
             "captured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "sha256": hashlib.sha256(data).hexdigest(), "visual_review": "pending"}, indent=2) + "\n")
         final.replace(path)
         stage_meta.replace(meta)
-    print(f"PASS {path} {width}x{height} versionCode={info['versionCode']}")
+    ctx.written.add(path)
+    budget(ctx.serial, "progress")
+    say(f"PASS {path} {width}x{height} versionCode={info['versionCode']}")
+
+
+def tileshot(ctx, name, tile_class):
+    if ctx.section != "wear" or not tile_class:
+        raise ValueError("Tile shots are wear only and need the full Tile class, e.g. com.example.tile.MyTileService")
+    added = ctx.adb("shell", "am", "broadcast", "-a", "com.google.android.wearable.app.DEBUG_SURFACE",
+                    "--es", "operation", "add-tile", "--ecn", "component", f"{ctx.package}/{tile_class}").decode()
+    index = re.search(r"Index=\[(\d+)\]", added)
+    if not index:
+        raise ValueError(f"Wear did not add the Tile {tile_class}. Use the full class name from the manifest.")
+    ctx.adb("shell", "am", "broadcast", "-a", "com.google.android.wearable.app.DEBUG_SYSUI",
+            "--es", "operation", "show-tile", "--ei", "index", index[1])
+    time.sleep(2)
+    capture(ctx, name, tile=True)
+
+
+def step(ctx, line):
+    """Run one flow step on ctx's emulator. Returns the line to record: a tap names the whole label it hit,
+    in the app's default language, because that is the text other languages translate."""
+    verb, _, arg = line.strip().partition(" ")
+    arg = arg.strip()
+    adb = ctx.adb
+    if verb == "tap":
+        label, x, y = find(ctx, arg)
+        adb("shell", "input", "tap", str(x), str(y))
+        meaning = meanings(table_for(ctx), ctx.locale).get(label.strip().casefold()) if ctx.locale else None
+        line = f"tap {meaning or label}"
+    elif verb == "tapxy":
+        coordinates = arg.split()
+        if len(coordinates) != 2 or not all(c.isdigit() for c in coordinates):
+            raise ValueError("tapxy needs two numbers, e.g. tapxy 227 300")
+        adb("shell", "input", "tap", *coordinates)
+    elif verb == "swipe":
+        swipe(ctx, arg)
+    elif verb in ("back", "home"):
+        adb("shell", "input", "keyevent", verb.upper())
+    elif verb == "key" and arg:
+        adb("shell", "input", "keyevent", arg)
+    elif verb == "link" and arg:
+        adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", arg, ctx.package, timeout=60)
+    elif verb == "wait":
+        time.sleep(min(float(arg or 2), 30))
+        return line
+    elif verb == "expect":
+        find(ctx, arg, scroll=False)
+        return line
+    elif verb == "open":
+        launch(adb, ctx.section, ctx.package)
+    elif verb == "shot":
+        capture(ctx, arg)
+        return line
+    elif verb == "tileshot":
+        name, _, tile_class = arg.partition(" ")
+        tileshot(ctx, name, tile_class.strip())
+        return line
+    else:
+        raise ValueError(f"Not a step: {line!r}. Steps: {', '.join(STEPS + FLOW_ONLY)}")
+    time.sleep(1.5)
+    return line
+
+
+def context(target, adb, serial, package=None, locale=None, out=None, replace=False):
+    package = package or (recorded(serial) or {}).get("package") or focused(adb)
+    if locale is None:
+        try:
+            locale = app_locale(adb, package)
+        except ERRORS:
+            locale = ""
+    return SimpleNamespace(target=target, section=TARGETS[target][0], adb=adb, serial=serial, package=package,
+                           locale=locale, out=out, replace=replace, table=None, written=set())
+
+
+# --- Loop guard and step recording, kept per emulator between commands.
+
+def budget(serial, change=None):
+    path = STATE / f"playshot-budget-{serial}.json"
+    try:
+        state = json.loads(path.read_text())
+    except (OSError, ValueError):
+        state = {"steps": 0, "fails": 0, "stops": 0}
+    if change == "reset":
+        state = {"steps": 0, "fails": 0, "stops": 0}
+    elif change == "progress":
+        state.update(steps=0, fails=0)
+    elif change:
+        state[change] += 1
+    path.write_text(json.dumps(state))
+    return state
+
+
+def spend(serial, target, command=""):
+    state = budget(serial)
+    if state["stops"] >= BUDGET["stops"]:
+        raise Stop(f"{target} has given up on {state['stops']} screens. Stop now and report blocked with the screenshots you have.")
+    repeat = command and command == state.get("gave_up")
+    if repeat or state["steps"] >= BUDGET["steps"] or state["fails"] >= BUDGET["fails"]:
+        why = ("You already gave up on this exact command" if repeat else
+               f"{state['fails']} failures" if state["fails"] >= BUDGET["fails"] else f"{state['steps']} commands")
+        budget(serial, "progress")
+        state = budget(serial, "stops")
+        state["gave_up"] = command
+        (STATE / f"playshot-budget-{serial}.json").write_text(json.dumps(state))
+        stops = state["stops"]
+        last = " That was the last screen you may give up: report blocked now." if stops >= BUDGET["stops"] else ""
+        raise Stop(f"{why} on {target} since the last screenshot. Give up on this screen and list it under "
+                   f"Not captured. Then go to the next screen in your list, or save the flow with what you have.{last}")
+    budget(serial, "steps")
+
+
+def recorded(serial):
+    try:
+        return json.loads((STATE / f"playshot-flow-{serial}.json").read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def record(serial, start=None, line=None):
+    """Remember what worked on this emulator so `flow` can save it for `run`. `app` starts a new recording."""
+    current = start or recorded(serial)
+    if current:
+        current["steps"] += [line] if line else []
+        (STATE / f"playshot-flow-{serial}.json").write_text(json.dumps(current, ensure_ascii=False))
+
+
+def read_flow(path):
+    flow = {"path": Path(path), "section": None, "apk": None, "package": None, "steps": []}
+    names = set()
+    for number, raw in enumerate(Path(path).read_text().splitlines(), 1):
+        line = raw.strip()
+        verb, _, arg = line.partition(" ")
+        if not line or line.startswith("#"):
+            continue
+        if verb in ("section", "apk", "package"):
+            flow[verb] = arg.strip()
+        elif verb in STEPS + FLOW_ONLY:
+            if verb in ("shot", "tileshot"):
+                name = (arg.split() or [""])[0]
+                if not NAME.fullmatch(name) or name in names:
+                    raise ValueError(f"{path} line {number}: shot names must be unique and look like 01-home")
+                names.add(name)
+            flow["steps"].append((number, line))
+        else:
+            raise ValueError(f"{path} line {number}: {verb!r} is not a step. Steps: {', '.join(STEPS + FLOW_ONLY)}")
+    if flow["section"] not in RULES:
+        raise ValueError(f"{path}: needs a line 'section phone', 'section tablet', 'section wear' or 'section tv'")
+    if not (flow["apk"] or flow["package"]):
+        raise ValueError(f"{path}: needs a line 'apk /full/path/app-debug.apk' or 'package com.example.app'")
+    if not names:
+        raise ValueError(f"{path}: has no shot lines")
+    return flow
+
+
+# --- Commands.
+
+def cmd_avd(args):
+    root = sdk()
+    emulator = root / "emulator/emulator"
+    existing = run(emulator, "-list-avds").decode().split()
+    present = attached()
+    targets = list(dict.fromkeys(args.targets))
+    started = {}
+    for target in targets:
+        name, tags = SECTIONS[TARGETS[target][0]]
+        adb, serial = device(target)
+        if name not in existing:
+            run(root / "cmdline-tools/latest/bin/avdmanager", "create", "avd", "-n", name, "-d", name,
+                "-k", system_image(root, tags), stdin=b"no\n", timeout=180)
+            existing.append(name)
+        if serial in present:
+            if avd_name(adb) != name:
+                raise ValueError(f"{serial} is running {avd_name(adb)}, not {name}. Ask the operator to stop it.")
+            continue
+        log = STATE / f"playshot-{target}.log"
+        process = subprocess.Popen([emulator, "-avd", name, "-port", str(TARGETS[target][1]), "-read-only",
+                                    "-no-snapshot-save", "-no-audio"],
+                                   stdout=log.open("wb"), stderr=subprocess.STDOUT, start_new_session=True)
+        started[target] = (process, log)
+    failed = 0
+    for target in targets:  # all emulators boot at the same time; wait for each in turn
+        adb, serial = device(target)
+        name = SECTIONS[TARGETS[target][0]][0]
+        process, log = started.get(target, (None, None))
+
+        def booted():
+            if process and process.poll() is not None:
+                text = log.read_text(errors="replace")
+                if "Another emulator instance is running" in text:
+                    raise RuntimeError(f"{name} is already open without -read-only, so a second copy cannot start. "
+                                       f"Ask the operator to close that emulator, then run avd again.")
+                raise RuntimeError(f"The emulator exited. Log: {log}")
+            return adb("shell", "getprop", "sys.boot_completed", timeout=10).strip() == b"1"
+
+        try:
+            poll(booted, f"{target} to boot", 420)
+            adb("shell", "wm user-rotation lock 0; input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; " + DEMO)
+        except ERRORS as exc:
+            failed += 1
+            say(f"FAIL {target} {exc}")
+            continue
+        if process:  # a fresh emulator starts a fresh budget and recording
+            budget(serial, "reset")
+            (STATE / f"playshot-flow-{serial}.json").unlink(missing_ok=True)
+        say(f"READY {target} avd={name} serial={serial}")
+    return 1 if failed else 0
+
+
+def cmd_app(args):
+    adb, serial = require(args.target)
+    section = TARGETS[args.target][0]
+    package = install(adb, args.apk, args.package) if args.apk else args.package
+    if not package:
+        raise ValueError("Pass --apk or --package")
+    info = prepare(adb, section, package, args.locale, args.theme)
+    record(serial, start={"section": section, "package": package, "locale": args.locale,
+                          "apk": str(args.apk.resolve()) if args.apk else None, "steps": []})
+    say(f"READY {args.target} package={package} versionCode={info['versionCode']} "
+        f"versionName={info['versionName']} locale={args.locale} theme={args.theme}")
+
+
+def cmd_ui(args):
+    adb, serial = require(args.target)
+    ctx = context(args.target, adb, serial)
+    window = front(adb)
+    found, scrolls = screen(adb)
+    say(f"SCREEN {args.target} app={ctx.package} focused={window} locale={ctx.locale or '-'}")
+    if found:
+        say(listing(found, meanings(table_for(ctx), ctx.locale) if ctx.locale else {}))
+    else:
+        say(f"WARN no text labels here. Use do {args.target} tapxy X Y only if you can see the screen.")
+    if scrolls:
+        say(f"MORE this screen scrolls: do {args.target} swipe up shows what is below")
+
+
+def cmd_do(args):
+    adb, serial = require(args.target)
+    line = " ".join(args.step).strip()
+    if line.partition(" ")[0] not in STEPS:
+        raise ValueError(f"do runs one step: {', '.join(STEPS)}. Capture with shot.")
+    line = step(context(args.target, adb, serial), line)
+    record(serial, line=line)
+    say(f"PASS {args.target} {line}")
+
+
+def cmd_shot(args):
+    adb, serial = require(args.target)
+    ctx = context(args.target, adb, serial, package=args.package, out=args.out, replace=args.replace)
+    if args.tile:
+        tileshot(ctx, args.name, args.tile)
+        record(serial, line=f"tileshot {args.name} {args.tile}")
+    else:
+        capture(ctx, args.name)
+        record(serial, line=f"shot {args.name}")
+
+
+def cmd_flow(args):
+    _, serial = device(args.target)
+    flow = recorded(serial)
+    steps = list(flow["steps"]) if flow else []
+    while steps and steps[-1].partition(" ")[0] not in ("shot", "tileshot"):
+        steps.pop()  # steps after the last shot change nothing
+    if not steps:
+        raise ValueError(f"No screenshots recorded on {args.target} yet. Run app, then ui, do and shot.")
+    source = f"apk {flow['apk']}" if flow["apk"] else f"package {flow['package']}"
+    args.save.parent.mkdir(parents=True, exist_ok=True)
+    args.save.write_text("\n".join([f"# Recorded on {args.target} in {flow['locale']}.", f"section {flow['section']}",
+                                    source, *steps]) + "\n")
+    read_flow(args.save)
+    shots = sum(s.partition(" ")[0] in ("shot", "tileshot") for s in steps)
+    say(f"PASS saved {args.save}: {len(steps)} steps, {shots} screenshots")
+
+
+def cmd_run(args):
+    flows = {}
+    for path in args.flows:
+        flow = read_flow(path)
+        if flow["section"] in flows:
+            raise ValueError(f"Two flows for {flow['section']}. Pass one flow per section.")
+        flows[flow["section"]] = flow
+    jobs = []
+    for target in dict.fromkeys(args.targets):
+        if TARGETS[target][0] not in flows:
+            raise ValueError(f"No flow for {target} (a {TARGETS[target][0]} emulator)")
+        jobs.append((target, flows[TARGETS[target][0]]))
+    for section, flow in flows.items():
+        if not any(TARGETS[target][0] == section for target, _ in jobs):
+            raise ValueError(f"No --targets for {flow['path'].name} (section {section})")
+    for target, _ in jobs:
+        require(target)
+    locales = list(dict.fromkeys(args.locales))
+    todo = {section: queue.Queue() for section in flows}
+    for pending in todo.values():
+        for locale in locales:
+            pending.put(locale)
+    tries, done, failed, written, lock = {}, [], [], set(), threading.Lock()
+
+    def worker(target, flow):
+        adb, serial = device(target)
+        budget(serial, "reset")
+        try:
+            package = install(adb, Path(flow["apk"]), flow["package"]) if flow["apk"] else flow["package"]
+        except ERRORS as exc:
+            say(f"FAIL {target} cannot install {flow['apk']}: {exc}")
+            return
+        ctx = context(target, adb, serial, package=package, locale="", out=args.out, replace=args.replace)
+        ctx.written = written
+        while True:
+            try:
+                locale = todo[flow["section"]].get_nowait()
+            except queue.Empty:
+                return
+            ctx.locale, number, line = locale, 0, "app"
+            try:
+                prepare(adb, ctx.section, package, locale, args.theme)
+                for number, line in flow["steps"]:
+                    step(ctx, line)
+                done.append((flow["section"], locale))
+                say(f"PASS {target} {locale} {flow['path'].name} finished")
+            except ERRORS as exc:
+                with lock:
+                    tries[flow["section"], locale] = tries.get((flow["section"], locale), 0) + 1
+                    again = tries[flow["section"], locale] < 2
+                if again:  # one automatic retry from a fresh app start; the model never loops on it
+                    say(f"WARN {target} {locale} line {number} ({line}) failed; retrying once: {exc}")
+                    todo[flow["section"]].put(locale)
+                else:
+                    failed.append((flow["section"], locale, number))
+                    say(f"FAIL {target} {locale} line {number} ({line}): {exc}")
+
+    threads = [threading.Thread(target=worker, args=job) for job in jobs]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    code = 0
+    for section, flow in flows.items():
+        left = [todo[section].get() for _ in range(todo[section].qsize())]
+        bad = [f"{locale} (line {number})" for s, locale, number in failed if s == section] + [f"{l} (not run)" for l in left]
+        finished = sum(s == section for s, _ in done)
+        code |= bool(bad)
+        say(f"{'FAIL' if bad else 'PASS'} run {flow['path'].name}: {finished} of {len(locales)} locales finished"
+            + (f"; not finished: {', '.join(bad)}" if bad else ""))
+    return code
 
 
 def cmd_check(args):
     groups = sorted(p for p in args.out.glob("*/*") if p.is_dir() and p.name in RULES)
     failures = pending = 0
+    names = {}
     if not groups:
-        print(f"FAIL no <locale>/<section> folders under {args.out}")
+        say(f"FAIL no <locale>/<section> folders under {args.out}")
         return 1
     for group in groups:
         where = f"{group.parent.name}/{group.name}"
@@ -309,10 +821,10 @@ def cmd_check(args):
                 found = [str(exc)]
             meta = image.with_suffix(".json")
             if meta.exists():
-                record = json.loads(meta.read_text())
-                versions.add(record.get("versionCode"))
-                pending += record.get("visual_review") == "pending"
-                if record.get("sha256") != hashlib.sha256(data).hexdigest():
+                record_ = json.loads(meta.read_text())
+                versions.add(record_.get("versionCode"))
+                pending += record_.get("visual_review") == "pending"
+                if record_.get("sha256") != hashlib.sha256(data).hexdigest():
                     found.append("image changed after capture; recapture it")
             else:
                 found.append("no .json next to it; capture it with shot")
@@ -322,55 +834,99 @@ def cmd_check(args):
         if len(versions) > 1:
             errors.append(f"mixes versionCodes {sorted(map(str, versions))}; recapture the set from one build")
         for error in errors:
-            print(f"FAIL {where} {error}")
+            say(f"FAIL {where} {error}")
         failures += len(errors)
         if not errors:
-            print(f"PASS {where} {len(images)} images versionCode={next(iter(versions))}")
+            say(f"PASS {where} {len(images)} images versionCode={next(iter(versions))}")
         if group.name == "phone" and len(images) < 4:
-            print(f"WARN {where} Play promotion formats need 4+ phone screenshots")
+            say(f"WARN {where} Play promotion formats need 4+ phone screenshots")
+        for extra in sorted(p.name for p in group.iterdir() if not p.name.startswith(".") and (p.is_dir() or p.suffix not in (".png", ".json"))):
+            say(f"WARN {where} has {extra}, which is not a screenshot; move it out before upload")
+        names.setdefault(group.name, {})[group.parent.name] = {image.stem for image in images}
+    for section, by_locale in names.items():
+        every = set().union(*by_locale.values())
+        for locale, have in sorted(by_locale.items()):
+            if every - have:
+                say(f"WARN {locale}/{section} is missing {', '.join(sorted(every - have))}, which other locales have")
     if pending:
-        print(f"REVIEW {pending} images need a human to look at them before upload")
+        say(f"REVIEW {pending} images need a human to look at them before upload")
     return 1 if failures else 0
 
 
 def cmd_stop(args):
-    adb, serial = device(args.section)
-    adb("emu", "kill")
-    print(f"STOPPED {args.section} {serial}")
+    present = attached()
+    for target in dict.fromkeys(args.targets):
+        adb, serial = device(target)
+        name = SECTIONS[TARGETS[target][0]][0]
+        if serial not in present:
+            say(f"PASS {target} was not running")
+            continue
+        if avd_name(adb) != name:  # never stop an emulator this tool did not start
+            say(f"WARN {serial} runs {avd_name(adb)}, not {name}; left running")
+            continue
+        adb("emu", "kill")
+        say(f"PASS {target} {serial} shut down")
+
+
+def cmd_adb(args):
+    adb, _ = require(args.target)
+    sys.stdout.buffer.write(adb(*args.adb_args, timeout=120))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    sections = dict(choices=EMULATORS)
-    commands.add_parser("avd", help="create if needed, start and boot the section's emulator").add_argument("section", **sections)
-    app = commands.add_parser("app", help="install (optional), set locale and theme, open the app")
-    app.add_argument("section", **sections)
+    target = dict(choices=TARGETS, metavar="TARGET")
+    shot_target = dict(choices=[t for t, (s, _) in TARGETS.items() if s in RULES], metavar="TARGET")
+    avd = commands.add_parser("avd", help="create if needed, start and boot emulators; several start together")
+    avd.add_argument("targets", nargs="+", **target)
+    app = commands.add_parser("app", help="install (optional), set locale and theme, open the app, start recording")
+    app.add_argument("target", **target)
     app.add_argument("--apk", type=Path)
     app.add_argument("--package")
     app.add_argument("--locale", required=True, help="Play language code, e.g. en-US, de-DE, es-419")
     app.add_argument("--theme", required=True, choices=("light", "dark"))
-    commands.add_parser("ui", help="list on-screen labels with tap positions").add_argument("section", **sections)
-    tap = commands.add_parser("tap", help="tap the on-screen label that matches TEXT")
-    tap.add_argument("section", **sections)
-    tap.add_argument("text")
-    passthrough = commands.add_parser("adb", help="run an adb command on the section's emulator")
-    passthrough.add_argument("section", **sections)
-    passthrough.add_argument("adb_args", nargs=argparse.REMAINDER)
+    commands.add_parser("ui", help="list on-screen labels with tap positions").add_argument("target", **target)
+    do = commands.add_parser("do", help="run one step: " + ", ".join(STEPS))
+    do.add_argument("target", **target)
+    do.add_argument("step", nargs=argparse.REMAINDER)
     shot = commands.add_parser("shot", help="capture, convert, validate and save one screenshot")
-    shot.add_argument("section", choices=RULES)
+    shot.add_argument("target", **shot_target)
     shot.add_argument("package")
     shot.add_argument("name", help="order and screen, e.g. 01-home")
     shot.add_argument("--out", type=Path, required=True)
     shot.add_argument("--replace", action="store_true")
-    shot.add_argument("--tile", action="store_true", help="wear only: the screen is the app's Tile, not its activity")
+    shot.add_argument("--tile", metavar="TILE_CLASS", help="wear only: show this Tile service and capture it")
+    flow = commands.add_parser("flow", help="save the steps recorded on an emulator as a flow file")
+    flow.add_argument("target", **target)
+    flow.add_argument("--save", type=Path, required=True)
+    replay = commands.add_parser("run", help="replay flow files for many locales on many emulators at once")
+    replay.add_argument("flows", nargs="+", type=Path)
+    replay.add_argument("--targets", nargs="+", required=True, **shot_target)
+    replay.add_argument("--locales", nargs="+", required=True)
+    replay.add_argument("--out", type=Path, required=True)
+    replay.add_argument("--theme", default="light", choices=("light", "dark"))
+    replay.add_argument("--replace", action="store_true")
     commands.add_parser("check", help="check every <locale>/<section> set under OUT").add_argument("out", type=Path)
-    commands.add_parser("stop", help="shut down the section's emulator").add_argument("section", **sections)
+    stop = commands.add_parser("stop", help="shut down emulators this tool started")
+    stop.add_argument("targets", nargs="+", **target)
+    passthrough = commands.add_parser("adb", help="run an adb command on a target's emulator")
+    passthrough.add_argument("target", **target)
+    passthrough.add_argument("adb_args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    serial = f"emulator-{TARGETS[args.target][1]}" if getattr(args, "target", None) in TARGETS else None
+    budgeted = args.command in ("do", "ui", "shot", "adb")
     try:
-        sys.exit(globals()[f"cmd_{args.command}"](args) or 0)
-    except (OSError, ValueError, RuntimeError, ET.ParseError, subprocess.SubprocessError) as exc:
+        if budgeted:
+            spend(serial, args.target, " ".join(sys.argv[1:]))
+        code = globals()[f"cmd_{args.command}"](args) or 0
+    except Stop as exc:
+        parser.exit(2, f"STOP {exc}\n")
+    except ERRORS as exc:
+        if budgeted:
+            budget(serial, "fails")
         parser.exit(1, f"FAIL {exc}\n")
+    sys.exit(code)
 
 
 if __name__ == "__main__":
