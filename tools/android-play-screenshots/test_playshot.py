@@ -118,6 +118,23 @@ class NavigationTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     playshot.read_flow(path)
 
+    def test_retaken_shot_saves_a_valid_flow(self):
+        serial = f"emulator-{playshot.TARGETS['wear'][1]}"
+        with tempfile.TemporaryDirectory() as state, mock.patch.object(playshot, "STATE", Path(state)):
+            playshot.record(serial, start={"section": "wear", "package": "com.example", "locale": "en-US",
+                                                 "apk": None, "steps": []})
+            for line in ("shot 05-timer", "tap Stop Timer", "tap2 Stop Timer", "shot 05-timer", "swipe up"):
+                playshot.record(serial, line=line)
+            save = Path(state, "wear.flow")
+            playshot.cmd_flow(SimpleNamespace(target="wear", save=save))
+            self.assertEqual([(4, "tap Stop Timer"), (5, "tap2 Stop Timer"), (6, "shot 05-timer")],
+                             playshot.read_flow(save)["steps"])
+
+    def test_out_must_not_end_in_a_section(self):
+        with self.assertRaisesRegex(ValueError, "folder above it"):
+            playshot.output(Path("/app/play-store/screenshots/wear"))
+        self.assertEqual(Path("/app/play-store/screenshots"), playshot.output(Path("/app/play-store/screenshots")))
+
 
 class LoopGuardTest(unittest.TestCase):
     def test_budget_stops_a_looping_model(self):

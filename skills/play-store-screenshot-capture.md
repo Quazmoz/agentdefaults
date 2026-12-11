@@ -16,7 +16,7 @@ Replace these in every command. Write full paths; shell variables do not carry o
 | `CAPTURE` | `python3 /full/path/to/agentdefaults/tools/android-foldable-capture/capture.py` (foldables only) |
 | `TARGET` | an emulator name from the table below, such as `wear` or `wear-2` |
 | `PKG` | app package, from the `READY` line of the `app` command |
-| `OUT` | output folder from the operator |
+| `OUT` | output folder from the operator, such as `/full/path/app/play-store/screenshots`. The tool adds `/<language>/<section>` itself, so never end `OUT` with `/wear` or `/phone`. |
 | `APK` | full path to the APK |
 
 ## Read The First Word
@@ -102,7 +102,7 @@ Use the first target of each section, in `en-US`:
 PLAYSHOT app wear --apk APK --locale en-US --theme light
 ```
 
-Expect `READY wear package=PKG ...`. Copy `PKG`. From here on the tool records every step that works.
+Expect `READY wear package=PKG ...`. Copy `PKG`. The app starts with its data cleared, the same way every other language will start, so go through any welcome screens as part of the flow. From here on the tool records every step that works.
 
 For each screen in order:
 
@@ -112,6 +112,7 @@ For each screen in order:
 | Step | Command |
 |---|---|
 | Tap a label (it scrolls to find it) | `PLAYSHOT do wear tap Hold reading` |
+| Tap a button that asks you to tap again (its label changes to "Tap again..." or "Confirm") | `PLAYSHOT do wear tap2 Stop Timer` |
 | Tap a position | `PLAYSHOT do wear tapxy 227 300` |
 | Scroll to see what is below | `PLAYSHOT do wear swipe up` |
 | Back | `PLAYSHOT do wear back` |
@@ -120,8 +121,10 @@ For each screen in order:
 | Deep link the operator gave | `PLAYSHOT do wear link LINK` |
 | Wait for the screen to settle | `PLAYSHOT do wear wait 2` |
 
+   If a tap seems to do nothing, run `ui` once. If the label changed to "Tap again..." and changes back after a few seconds, use `tap2` on the original label. Never put `wait` or `ui` between two taps.
 3. Capture: `PLAYSHOT shot wear PKG 01-live-meter --out OUT`. Name shots `01-name`, `02-name`, ... in the order Play should show them.
-4. If you can view images, open the PNG and check the content rules. To redo a shot from this job, reach the screen again and add `--replace`.
+4. If you can view images, open the PNG and check the content rules. To redo a shot, reach the screen again and take it with the same name and `--replace`. The flow keeps only the last one.
+5. If you are stuck on a screen, `PLAYSHOT do wear open` restarts the app.
 
 Watch apps with a Tile also get a Tile shot. Find the Tile class with `grep -rn -B6 "BIND_TILE_PROVIDER" --include=AndroidManifest.xml .`. Take the `android:name` of that `<service>`. If it starts with a dot, put the module's `namespace` from `build.gradle` or `build.gradle.kts` in front, giving for example `com.example.app.tile.MyTileService`. Then:
 
@@ -172,7 +175,7 @@ Name only the targets you started. The tool never stops an emulator running a di
 
 ### 8. Commit (only when the operator asked)
 
-If the operator asked for the screenshots in the app repository, `OUT` should be the folder they named there, such as `play-store/screenshots`. After `check` passes, stage only `OUT`: `git add OUT`. Commit with a message that says the images still need visual review, then push to the branch the operator named. Never stage other files.
+If the operator asked for the screenshots in the app repository, `OUT` should be the folder they named there, such as `play-store/screenshots`. Commit only when every language finished and `check` prints no `FAIL`. If you are partly done or blocked, commit nothing and report. Stage only `OUT`: `git add OUT`. Commit with a message that says the images still need visual review, then push to the branch the operator named. Never stage other files.
 
 ### 9. Foldables (only when the operator asks)
 

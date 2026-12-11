@@ -14,6 +14,7 @@ Flow file, one step per line (# starts a comment):
   section wear                                     phone, tablet, wear or tv
   apk /full/path/app-debug.apk                     or: package com.example.app
   tap Hold reading                                 tap a label (default-language text)
+  tap2 Stop Timer                                  tap a label twice, for "tap again to confirm" buttons
   tapxy 227 300 | swipe up | swipe down | swipe left | swipe right
   back | home | key DPAD_DOWN | link https://example.com/x | wait 2
   expect Label                                     fail unless Label is on screen
@@ -82,7 +83,7 @@ DEMO = ("settings put global sysui_demo_allowed 1; "
 TILE_HOST = "com.google.android.wearable.sysui"  # Wear draws Tiles and the watch face in this window.
 NAME = re.compile(r"\d\d-[a-z0-9]+(?:-[a-z0-9]+)*")
 BUDGET = {"steps": 15, "fails": 4, "stops": 3}
-STEPS = ("tap", "tapxy", "swipe", "back", "home", "key", "link", "wait", "expect", "open")
+STEPS = ("tap", "tap2", "tapxy", "swipe", "back", "home", "key", "link", "wait", "expect", "open")
 FLOW_ONLY = ("shot", "tileshot")
 ERRORS = (OSError, ValueError, RuntimeError, ET.ParseError, subprocess.SubprocessError)
 STATE = Path(tempfile.gettempdir())
@@ -395,6 +396,7 @@ def launch(adb, section, package):
 
 def prepare(adb, section, package, locale, theme):
     info = version(adb, package)
+    adb("shell", "pm", "clear", package)  # recording and every replayed locale start from the same fresh app
     adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", locale)
     adb("shell", "cmd", "uimode", "night", "yes" if theme == "dark" else "no")
     launch(adb, section, package)
@@ -479,11 +481,12 @@ def step(ctx, line):
     verb, _, arg = line.strip().partition(" ")
     arg = arg.strip()
     adb = ctx.adb
-    if verb == "tap":
+    if verb in ("tap", "tap2"):
         label, x, y = find(ctx, arg)
-        adb("shell", "input", "tap", str(x), str(y))
+        for _ in range(2 if verb == "tap2" else 1):  # tap2: the second tap must land before a confirm times out
+            adb("shell", "input", "tap", str(x), str(y))
         meaning = meanings(table_for(ctx), ctx.locale).get(label.strip().casefold()) if ctx.locale else None
-        line = f"tap {meaning or label}"
+        line = f"{verb} {meaning or label}"
     elif verb == "tapxy":
         coordinates = arg.split()
         if len(coordinates) != 2 or not all(c.isdigit() for c in coordinates):
@@ -518,6 +521,13 @@ def step(ctx, line):
     return line
 
 
+def output(out):
+    if out and out.name in SECTIONS:
+        raise ValueError(f"--out {out} ends in /{out.name}. Pass the folder above it; the tool adds "
+                         f"/<language>/{out.name} itself.")
+    return out
+
+
 def context(target, adb, serial, package=None, locale=None, out=None, replace=False):
     package = package or (recorded(serial) or {}).get("package") or focused(adb)
     if locale is None:
@@ -526,7 +536,7 @@ def context(target, adb, serial, package=None, locale=None, out=None, replace=Fa
         except ERRORS:
             locale = ""
     return SimpleNamespace(target=target, section=TARGETS[target][0], adb=adb, serial=serial, package=package,
-                           locale=locale, out=out, replace=replace, table=None, written=set())
+                           locale=locale, out=output(out), replace=replace, table=None, written=set())
 
 
 # --- Loop guard and step recording, kept per emulator between commands.
@@ -562,7 +572,8 @@ def spend(serial, target, command=""):
         stops = state["stops"]
         last = " That was the last screen you may give up: report blocked now." if stops >= BUDGET["stops"] else ""
         raise Stop(f"{why} on {target} since the last screenshot. Give up on this screen and list it under "
-                   f"Not captured. Then go to the next screen in your list, or save the flow with what you have.{last}")
+                   f"Not captured. Then go to the next screen in your list (do {target} open restarts the app), "
+                   f"or save the flow with what you have.{last}")
     budget(serial, "steps")
 
 
@@ -573,10 +584,17 @@ def recorded(serial):
         return None
 
 
+def shot_name(line):
+    verb, _, arg = line.partition(" ")
+    return (arg.split() or [None])[0] if verb in ("shot", "tileshot") else None
+
+
 def record(serial, start=None, line=None):
     """Remember what worked on this emulator so `flow` can save it for `run`. `app` starts a new recording."""
     current = start or recorded(serial)
     if current:
+        if line and shot_name(line):  # a retaken shot replaces the earlier one; replay shoots where it was retaken
+            current["steps"] = [s for s in current["steps"] if shot_name(s) != shot_name(line)]
         current["steps"] += [line] if line else []
         (STATE / f"playshot-flow-{serial}.json").write_text(json.dumps(current, ensure_ascii=False))
 
@@ -715,7 +733,7 @@ def cmd_flow(args):
     _, serial = device(args.target)
     flow = recorded(serial)
     steps = list(flow["steps"]) if flow else []
-    while steps and steps[-1].partition(" ")[0] not in ("shot", "tileshot"):
+    while steps and not shot_name(steps[-1]):
         steps.pop()  # steps after the last shot change nothing
     if not steps:
         raise ValueError(f"No screenshots recorded on {args.target} yet. Run app, then ui, do and shot.")
@@ -724,11 +742,12 @@ def cmd_flow(args):
     args.save.write_text("\n".join([f"# Recorded on {args.target} in {flow['locale']}.", f"section {flow['section']}",
                                     source, *steps]) + "\n")
     read_flow(args.save)
-    shots = sum(s.partition(" ")[0] in ("shot", "tileshot") for s in steps)
+    shots = sum(bool(shot_name(s)) for s in steps)
     say(f"PASS saved {args.save}: {len(steps)} steps, {shots} screenshots")
 
 
 def cmd_run(args):
+    output(args.out)
     flows = {}
     for path in args.flows:
         flow = read_flow(path)
@@ -802,7 +821,7 @@ def cmd_run(args):
 
 
 def cmd_check(args):
-    groups = sorted(p for p in args.out.glob("*/*") if p.is_dir() and p.name in RULES)
+    groups = sorted(p for p in output(args.out).glob("*/*") if p.is_dir() and p.name in RULES)
     failures = pending = 0
     names = {}
     if not groups:
