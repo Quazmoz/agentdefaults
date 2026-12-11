@@ -178,6 +178,7 @@ Available skills:
 - [`app-web-seo-and-entity-optimization.md`](app-web-seo-and-entity-optimization.md)
 - [`ai-agent-recommendation-readiness.md`](ai-agent-recommendation-readiness.md)
 - [`app-growth-experimentation-and-measurement.md`](app-growth-experimentation-and-measurement.md)
+- [`play-store-screenshot-capture.md`](play-store-screenshot-capture.md): capture Play-valid emulator screenshots with `tools/android-play-screenshots/playshot.py`; written for small local models and loaded by `agents/play-store-screenshot-agent.md`
 - [`humanizer.md`](humanizer.md) as the final wording pass on listing copy, release notes, and captions
 
 Operator guide: [`../docs/quickstarts/google-play-growth.md`](../docs/quickstarts/google-play-growth.md)
