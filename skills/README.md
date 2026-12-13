@@ -321,3 +321,5 @@ python3 scripts/validate-agentdefaults.py
 ```
 
 Run any stack-specific validator or acceptance tests that cover the changed skill. Do not claim a behavior is verified merely because its Markdown is structurally valid.
+
+- [`android-wearos-haptic-reliability.md`](android-wearos-haptic-reliability.md): Android/Wear alert classification, finite effects, hardware fallback, playback ownership, channel policy, bounded reminders, lifecycle and physical-device qualification.

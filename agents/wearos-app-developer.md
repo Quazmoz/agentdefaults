@@ -420,3 +420,5 @@ A good result from this agent:
 - avoids accidental Material 2 / Material 3 mixing
 - avoids broad rewrites when a focused layout fix is enough
 - includes real validation steps and does not fake Play compliance
+
+For vibration, alarms, timer cues, notification-channel or threshold alert work, load [Android and Wear OS Haptic Reliability](../skills/android-wearos-haptic-reliability.md). It defines hardware compatibility, ownership, bounded reminder and device qualification requirements without imposing identical alert behavior on every product.

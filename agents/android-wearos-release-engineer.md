@@ -363,3 +363,5 @@ This agent pairs well with:
 - `skills/wearos-playstore-readiness.md`
 - `agents/token-efficient-response-agent.md`
 - future Android, release, documentation, and marketing skills
+
+For any candidate that changes vibration, alert delivery, timer cues or notification channels, apply [Android and Wear OS Haptic Reliability](../skills/android-wearos-haptic-reliability.md) and require applicable physical actuator and lifecycle evidence before release qualification.
