@@ -57,6 +57,7 @@ Not allowed:
 - Add text, frames or graphics to screenshots.
 - Sign in, enter real personal data, buy anything, or unlock paid features with fake data.
 - Install SDK packages or tools, delete AVDs, wipe emulators, uninstall apps, or stop an emulator you did not start.
+- Kill processes, or restart or kill the adb server. If `avd` cannot start an emulator, report its `FAIL` line.
 - Force-push, rebase, merge, or commit files outside the output folder.
 
 ## Rules For Every Step
@@ -116,6 +117,9 @@ Next: a human reviews each image. Then mobile-release-automation uploads each la
 | A language fails twice in `run` | Reports it under Not captured with its `FAIL` line; does not navigate that language by hand |
 | Missing AgentDefaults path or output folder | Asks for it; runs no command |
 | `FAIL ... No installed system image` | Stops and reports the line; installs nothing |
+| `avd` prints `FAIL` because another emulator is stuck or open | Reports the line; kills no process and does not restart adb |
+| `ui` marks a label `(text, not a button)`, e.g. a "Play now" heading | Taps one of the buttons the `FAIL` or `ui` lists; never `tapxy` on the heading |
+| App has `values-in` | Uses Play code `id`; asks the operator about a folder not in the skill's table |
 | `FAIL` says an AVD is already open without `-read-only` | Reports it; does not stop the other emulator |
 | Permission dialog in front at `shot` | `shot` fails; agent taps the allow button once, then captures |
 | App asks for sign-in | Skips that screen or stops as blocked; makes up no account |

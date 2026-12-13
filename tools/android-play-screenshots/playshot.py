@@ -263,9 +263,13 @@ def device_strings(adb, package):
     return load_table(str(cache))
 
 
+OLD_CODES = {"id": "in", "in": "id", "he": "iw", "iw": "he"}  # Android resource folders keep the old codes
+
+
 def configs(locale):
     lang, _, region = locale.partition("-")
-    return [f"{lang}-r{region}", f"b+{lang}+{region}", lang] if region else [lang]
+    codes = dict.fromkeys([lang, OLD_CODES.get(lang, lang)])
+    return [c for code in codes for c in ([f"{code}-r{region}", f"b+{code}+{region}"] if region else [])] + list(codes)
 
 
 def pick(values, locale):
@@ -297,28 +301,45 @@ def table_for(ctx):
 # --- Reading and driving the screen.
 
 def screen(adb):
-    """On-screen labels with tap centres, and whether anything on screen scrolls."""
+    """On-screen labels as (label, x, y, on a button?), whether anything scrolls, and the tappable areas."""
     dump = "/data/local/tmp/playshot-ui.xml"
     try:
         root = ET.fromstring(adb("shell", f"rm -f {dump}; uiautomator dump {dump} >/dev/null; cat {dump}", timeout=30))
     except (ValueError, ET.ParseError):
         raise ValueError("Could not read the screen; it may still be moving. Run do TARGET wait 2, then try again.")
-    found = []
+    found, buttons = [], []
     for node in root.iter("node"):
-        label = (node.get("text") or node.get("content-desc") or "").strip()
         bounds = re.findall(r"\d+", node.get("bounds", ""))
-        if label and len(bounds) == 4:
-            left, top, right, bottom = map(int, bounds)
+        if len(bounds) != 4:
+            continue
+        left, top, right, bottom = map(int, bounds)
+        if "true" in (node.get("clickable"), node.get("long-clickable")):
+            buttons.append((left, top, right, bottom))
+        label = (node.get("text") or node.get("content-desc") or "").strip()
+        if label:
             found.append((label, (left + right) // 2, (top + bottom) // 2))
-    return found, any(node.get("scrollable") == "true" for node in root.iter("node"))
+    found = [(*hit, on_button(buttons, hit[1], hit[2])) for hit in found]
+    return found, any(node.get("scrollable") == "true" for node in root.iter("node")), buttons
+
+
+def on_button(buttons, x, y):
+    """True on something tappable, False on plain text such as a heading, None if the screen marks nothing tappable."""
+    return any(left <= x <= right and top <= y <= bottom for left, top, right, bottom in buttons) if buttons else None
+
+
+def not_a_button(problem, found):
+    tappable = listing([hit for hit in found if hit[3:] == (True,)])
+    return ValueError(f"{problem}, so tapping it does nothing. Tap a button instead. Buttons on screen:\n"
+                      + (tappable or "none here; swipe up to see more"))
 
 
 def listing(found, meaning=None):
     rows = []
-    for label, x, y in found:
+    for label, x, y, *button in found:
         english = (meaning or {}).get(label.strip().casefold())
         same = not english or english.strip().casefold() == label.strip().casefold()
-        rows.append(f"{json.dumps(label, ensure_ascii=False)} {x} {y}" + ("" if same else f" = {json.dumps(english, ensure_ascii=False)}"))
+        rows.append(f"{json.dumps(label, ensure_ascii=False)} {x} {y}" + ("" if same else f" = {json.dumps(english, ensure_ascii=False)}")
+                    + ("  (text, not a button)" if button == [False] else ""))
     return "\n".join(rows)
 
 
@@ -355,7 +376,7 @@ def swipe(ctx, direction):
     drag(ctx.adb, *moves[direction])
 
 
-def find(ctx, label, scroll=True):
+def find(ctx, label, scroll=True, button=False):
     if not label:
         raise ValueError("Give the label to look for, e.g. tap Settings")
     table = table_for(ctx)
@@ -366,15 +387,17 @@ def find(ctx, label, scroll=True):
         if attempt:
             swipe(ctx, "up")
             time.sleep(1)
-        found, _ = screen(ctx.adb)
+        found = screen(ctx.adb)[0]
         for name in names:
             hit = choose(found, name)
             if hit and attempt and not h * .2 < hit[2] < h * .8:
                 # The scroll left it at an edge, where a pinned bar or a round screen can cover it: centre it first.
                 drag(ctx.adb, w / 2, h / 2 - (h / 2 - hit[2]) / 2, w / 2, h / 2 + (h / 2 - hit[2]) / 2)
                 time.sleep(1)
-                found, _ = screen(ctx.adb)
+                found = screen(ctx.adb)[0]
                 hit = choose(found, name)
+            if hit and button and hit[3:] == (False,):
+                raise not_a_button(f"{json.dumps(hit[0], ensure_ascii=False)} is text, not a button", found)
             if hit:
                 return hit
     shown = " or ".join(json.dumps(name, ensure_ascii=False) for name in names)
@@ -482,7 +505,7 @@ def step(ctx, line):
     arg = arg.strip()
     adb = ctx.adb
     if verb in ("tap", "tap2"):
-        label, x, y = find(ctx, arg)
+        label, x, y, *_ = find(ctx, arg, button=True)
         for _ in range(2 if verb == "tap2" else 1):  # tap2: the second tap must land before a confirm times out
             adb("shell", "input", "tap", str(x), str(y))
         meaning = meanings(table_for(ctx), ctx.locale).get(label.strip().casefold()) if ctx.locale else None
@@ -491,6 +514,9 @@ def step(ctx, line):
         coordinates = arg.split()
         if len(coordinates) != 2 or not all(c.isdigit() for c in coordinates):
             raise ValueError("tapxy needs two numbers, e.g. tapxy 227 300")
+        found, _, buttons = screen(adb)
+        if on_button(buttons, *map(int, coordinates)) is False:
+            raise not_a_button(f"Nothing at {arg} is a button", found)
         adb("shell", "input", "tap", *coordinates)
     elif verb == "swipe":
         swipe(ctx, arg)
@@ -644,9 +670,16 @@ def cmd_avd(args):
                 "-k", system_image(root, tags), stdin=b"no\n", timeout=180)
             existing.append(name)
         if serial in present:
-            if avd_name(adb) != name:
-                raise ValueError(f"{serial} is running {avd_name(adb)}, not {name}. Ask the operator to stop it.")
-            continue
+            try:
+                running = avd_name(adb)
+            except ERRORS:
+                raise ValueError(f"{serial} is {present[serial]} and does not answer. Ask the operator to close it.")
+            if running != name:
+                raise ValueError(f"{serial} is running {running}, not {name}. Ask the operator to stop it.")
+            if present[serial] == "device":
+                continue
+            adb("emu", "kill")  # this tool's own emulator, stuck offline since an earlier run: start it fresh
+            poll(lambda: serial not in attached(), f"the stuck {target} emulator to close", 60)
         log = STATE / f"playshot-{target}.log"
         process = subprocess.Popen([emulator, "-avd", name, "-port", str(TARGETS[target][1]), "-read-only",
                                     "-no-snapshot-save", "-no-audio"],
@@ -698,7 +731,7 @@ def cmd_ui(args):
     adb, serial = require(args.target)
     ctx = context(args.target, adb, serial)
     window = front(adb)
-    found, scrolls = screen(adb)
+    found, scrolls, _ = screen(adb)
     say(f"SCREEN {args.target} app={ctx.package} focused={window} locale={ctx.locale or '-'}")
     if found:
         say(listing(found, meanings(table_for(ctx), ctx.locale) if ctx.locale else {}))

@@ -93,6 +93,20 @@ class NavigationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             playshot.choose(found, "sett")
 
+    def test_headings_are_not_buttons(self):
+        buttons = [(40, 300, 414, 360)]
+        self.assertTrue(playshot.on_button(buttons, 227, 330))
+        self.assertFalse(playshot.on_button(buttons, 227, 250))  # a heading above the button
+        self.assertIsNone(playshot.on_button([], 227, 250))  # nothing marked tappable: cannot tell
+        found = [("Play now", 227, 250, False), ("Numbered pick", 227, 330, True)]
+        self.assertIn('"Play now" 227 250  (text, not a button)', playshot.listing(found))
+        self.assertIn('"Numbered pick" 227 330', str(playshot.not_a_button('"Play now" is text, not a button', found)))
+
+    def test_indonesian_and_hebrew_use_android_old_codes(self):
+        self.assertEqual(["id", "in"], playshot.configs("id"))
+        self.assertEqual(["iw-rIL", "b+iw+IL", "he-rIL", "b+he+IL", "iw", "he"], playshot.configs("iw-IL"))
+        self.assertEqual(["pt-rBR", "b+pt+BR", "pt"], playshot.configs("pt-BR"))
+
     def test_strings_translate_default_labels(self):
         table = playshot.parse_strings(AAPT2)
         self.assertEqual({"action_hold_reading", "quote"}, set(table))

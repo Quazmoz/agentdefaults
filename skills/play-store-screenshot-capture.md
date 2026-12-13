@@ -65,6 +65,7 @@ Content rules:
 4. No text is cut off at the screen edge. On a round watch, scroll until no line touches the edge.
 5. No real names, emails, phone numbers, addresses or accounts.
 6. The first image shows the app's main value, not its settings.
+7. No debug-only screens or sections, such as developer options, diagnostics or test tools that a debug build shows.
 
 ## Steps
 
@@ -80,6 +81,11 @@ Content rules:
 | `values-de` | `de-DE` | `values-nl` | `nl-NL` | `values-zh-rCN` | `zh-CN` |
 | `values-es` | `es-ES` | `values-pl` | `pl-PL` | `values-zh-rTW` | `zh-TW` |
 | `values-fr` | `fr-FR` | `values-pt-rBR` | `pt-BR` | `values-it` | `it-IT` |
+| `values-in` | `id` | `values-ru` | `ru-RU` | `values-hi` | `hi-IN` |
+| `values-iw` or `values-he` | `iw-IL` | `values-sv` | `sv-SE` | `values-b+es+419` | `es-419` |
+| `values-vi` | `vi` | `values-th` | `th` | `values-pt-rPT` | `pt-PT` |
+
+For a folder that is not in this table, ask the operator for its Play code. Do not guess.
 
 - **Latest code:** only if the operator asked, run `git pull --ff-only` in the app repository first. If it fails, stop and report the line.
 - **APK:** use the operator's path. If none was given, run `./gradlew :app:assembleDebug` in the app repository; the APK is `app/build/outputs/apk/debug/app-debug.apk`. If the module is not `app`, find it with `ls */build.gradle*`. If the build fails, stop and report the last 20 lines.
@@ -92,7 +98,7 @@ Start one emulator per section, plus extra ones of the same kind to share the la
 PLAYSHOT avd wear wear-2 wear-3
 ```
 
-They boot together. Expect one `READY` line for each. The first start can take 7 minutes. If a `FAIL` says a system image is missing or another emulator is open, stop and report that line.
+They boot together. Expect one `READY` line for each. The first start can take 7 minutes. If `avd` prints `FAIL`, stop and report that line. Never kill emulator processes or restart adb yourself; other emulators may belong to someone else.
 
 ### 3. Capture the first language by hand
 
@@ -106,7 +112,7 @@ Expect `READY wear package=PKG ...`. Copy `PKG`. The app starts with its data cl
 
 For each screen in order:
 
-1. Look: `PLAYSHOT ui wear`. Each line is a label and its position. `MORE` means the screen scrolls.
+1. Look: `PLAYSHOT ui wear`. Each line is a label and its position. A line ending `(text, not a button)` is a heading or plain text: tapping it does nothing, so tap a label without that mark. `MORE` means the screen scrolls.
 2. Move with one step at a time:
 
 | Step | Command |
