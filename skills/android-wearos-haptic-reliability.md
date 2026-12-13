@@ -1,5 +1,7 @@
 # Android and Wear OS Haptic Reliability
 
+## Purpose
+
 ## Scope and routing
 
 Load for Android/Wear OS vibration effects, timer completion, security alarms, sensor thresholds, notification-channel vibration and haptic regression/qualification work. Pair with the owning app's AGENTS.md, current source, and the Wear screen-edge/release skills when applicable. This is reusable guidance, not a product-wide mandate to add reminders. Current app contracts and platform documentation win.
