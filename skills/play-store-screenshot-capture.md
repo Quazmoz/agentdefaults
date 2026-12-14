@@ -17,6 +17,7 @@ Replace these in every command. Write full paths; shell variables do not carry o
 | `TARGET` | an emulator name from the table below, such as `wear` or `wear-2` |
 | `PKG` | app package, from the `READY` line of the `app` command |
 | `OUT` | output folder from the operator, such as `/full/path/app/play-store/screenshots`. The tool adds `/<language>/<section>` itself, so never end `OUT` with `/wear` or `/phone`. |
+| `PLAN` | full path to the job's `capture-plan.json` |
 | `APK` | full path to the APK |
 
 ## Read The First Word
@@ -49,7 +50,7 @@ Serials are `emulator-` plus the number. Run at most 4 emulators at once, and at
 
 ## Play Rules
 
-`playshot.py` checks size, format and count. You check content.
+`playshot.py` checks size, format, count and planned coverage. You check content. The counts below are Play limits. The job's plan sets the required screens.
 
 | Section | Count per language |
 |---|---|
@@ -73,8 +74,8 @@ Content rules:
 
 ### 1. Gather inputs
 
-- **Sections:** use the ones the operator named. If none were named, run `grep -rl "android.hardware.type.watch" --include=AndroidManifest.xml .` in the app repository. A match means `wear`; otherwise use `phone`. Add `tablet`, `tv` or foldables only when asked.
-- **Languages:** use the operator's list. If there is none, list the app's language folders with `ls */src/main/res | grep values-` and turn each into a Play code with this table. Always include `en-US`.
+- **Sections:** use the ones the operator named. Otherwise read the app's screenshot guide and the manifests of its application modules. An app with separate phone and Wear listings can need both sets. Add tablet, TV and foldables when specified by the job or the app's guide.
+- **Languages:** use the operator's list or the app's documented listing locales for each section. If neither is available, inspect the section's app locale configuration and translated string catalogs. Turn resource folder names into Play codes with this table. For an all-language set include `en-US` when English is listed. If recording in English for a job that requests only other locales, capture the reference in a separate folder and replay only the requested locales into `OUT`.
 
 | Folder | Play code | Folder | Play code | Folder | Play code |
 |---|---|---|---|---|---|
@@ -92,6 +93,26 @@ For a folder that is not in this table, ask the operator for its Play code. Do n
 - **Latest code:** only if the operator asked, run `git pull --ff-only` in the app repository first. If it fails, stop and report the line.
 - **APK:** use the operator's path. If none was given, run `./gradlew :app:assembleDebug` in the app repository; the APK is `app/build/outputs/apk/debug/app-debug.apk`. If the module is not `app`, find it with `ls */build.gradle*`. If the build fails, stop and report the last 20 lines.
 
+**Write the plan before capture.** Save `PLAN` with one entry per requested phone, tablet, Wear or TV section. Each entry has the complete `locales` list and ordered `screens` filenames without `.png`. Give each screen a different two-digit prefix. Set `tile` to the matching screen name when planning a Wear Tile.
+
+```json
+{
+  "wear": {
+    "locales": ["en-US", "de-DE", "fr-FR"],
+    "screens": ["01-home", "02-recent", "03-checklist-detail", "04-saved-timestamp", "05-tile"],
+    "tile": "05-tile"
+  }
+}
+```
+
+Use the operator's screen list when supplied. Otherwise use the app's current screenshot guide or committed store set. Include the app's primary features and any required evidence. Without a screen list, choose four to eight distinct Wear views when the app has them, including its Tile if present. A small app may have fewer views. Keep extra QA frames outside the store plan.
+
+Read any repo-provided capture script for fixture and navigation details. Verify that demo content is available in each target language and that fresh app data can reproduce the setup. Setting the app locale translates resource strings. Seeded note titles, checklist entries and other stored text need fixtures in that language too. If a fixture or target view is blocked, keep the view in the plan and report what prevented capture.
+
+For WristNote, the documented set includes Recent, checklist detail, synchronized folders, formatted detail, quick access and a saved timestamp in addition to Home. If a Tile is also required, select eight views before capture and account for any separate QA evidence.
+
+Use a fresh output folder for a refresh, or preserve existing captures unless the operator asked to replace them. Keep the same plan for recording, replay and final checks.
+
 ### 2. Start the emulators
 
 Start one emulator per section, plus extra ones of the same kind to share the languages:
@@ -104,7 +125,7 @@ They boot together. Expect one `READY` line for each. The first start can take 7
 
 ### 3. Capture the first language by hand
 
-Use the first target of each section, in `en-US`:
+Use the first target of each section, normally in `en-US`:
 
 ```sh
 PLAYSHOT app wear --apk APK --locale en-US --theme light
@@ -133,7 +154,7 @@ For each screen in order:
 | Wait for the screen to settle | `PLAYSHOT do wear wait 2` |
 
    If a tap seems to do nothing, run `ui` once. If the label changed to "Tap again..." and changes back after a few seconds, use `tap2` on the original label. Never put `wait` or `ui` between two taps.
-3. Capture: `PLAYSHOT shot wear PKG 01-live-meter --out OUT`. Name shots `01-name`, `02-name`, ... in the order Play should show them.
+3. Confirm the planned destination with `PLAYSHOT do wear expect LABEL` when it has a stable, distinctive label. This check is recorded and uses the app's translations during replay. Capture with the exact name from `PLAN`, for example `PLAYSHOT shot wear PKG 01-home --out OUT`.
 4. If you can view images, open the PNG and check the content rules. To redo a shot, reach the screen again and take it with the same name and `--replace`. The flow keeps only the last one.
 5. If a search fails, use the visible controls listed in the result to choose your next step. Use a manual swipe to inspect unknown content or frame a shot.
 
@@ -150,20 +171,20 @@ If the app asks you to sign in, pay, or enter real data, skip that screen.
 ### 4. Save the flow
 
 ```sh
-PLAYSHOT flow wear --save OUT/wear.flow
+PLAYSHOT flow wear --plan PLAN --save OUT/wear.flow
 ```
 
-Expect `PASS saved ...: N steps, M screenshots`. The flow is a text file of the steps that worked, which the operator can reuse for the next release.
+Expect `PASS saved ...: N steps, M screenshots`. If the flow is missing a planned screen, finish the reference capture before replaying. If blocked, preserve the images and report the missing screens. The operator can reuse a complete flow for the next release.
 
 ### 5. Run every other language
 
-One command does all of them, spread across the emulators:
+Pilot one additional requested locale before the full run. Verify the intended screens, translated UI text and legible framing. Prefer views that open at a stable visible position, since translations change list heights. Run the remaining locales on the available emulators.
 
 ```sh
-PLAYSHOT run OUT/wear.flow --targets wear wear-2 wear-3 --locales ar de-DE es-ES fr-FR it-IT ja-JP --out OUT
+PLAYSHOT run OUT/wear.flow --plan PLAN --targets wear wear-2 wear-3 --locales de-DE fr-FR --out OUT
 ```
 
-- For phone and watch at the same time, pass both flows and all the targets: `PLAYSHOT run OUT/phone.flow OUT/wear.flow --targets phone wear wear-2 --locales ...`.
+- Combine sections in one `run` when they need the same batch of locales. Use separate `run` calls for sections with different locale lists. A successful batch only covers the named locales.
 - A label from the first language is translated with the app's own strings, so `tap Hold reading` also works in French.
 - A language that fails is retried once on its own. The last line says which languages finished.
 - If a language fails twice, do not try to fix it by hand in that language. Put it under Not captured with its `FAIL` line, unless the failing line is wrong in every language. In that case fix the first language (step 3), save the flow again, and rerun only the failed languages with `--replace`.
@@ -171,10 +192,10 @@ PLAYSHOT run OUT/wear.flow --targets wear wear-2 wear-3 --locales ar de-DE es-ES
 ### 6. Check
 
 ```sh
-PLAYSHOT check OUT
+PLAYSHOT check OUT --plan PLAN
 ```
 
-Fix every `FAIL`: "has N images" means capture more screens; "mixes versionCodes" means rerun that language from one APK. Report every `WARN` and the `REVIEW` line.
+Require `PASS coverage`, a passing set for each planned locale and section, and successful replay evidence for the requested locales. Fix missing screens in the reference flow and replay affected locales. Rerun mixed builds from one APK per section. An unplanned image in a planned folder needs review before any authorized removal or replacement. A plain `check OUT` is a format audit. Report every `WARN` and the `REVIEW` line.
 
 ### 7. Stop the emulators you started
 
@@ -186,7 +207,7 @@ Name only the targets you started. The tool never stops an emulator running a di
 
 ### 8. Commit (only when the operator asked)
 
-If the operator asked for the screenshots in the app repository, `OUT` should be the folder they named there, such as `play-store/screenshots`. Commit only when every language finished and `check` prints no `FAIL`. If you are partly done or blocked, commit nothing and report. Stage only `OUT`: `git add OUT`. Commit with a message that says the images still need visual review, then push to the branch the operator named. Never stage other files.
+If the operator asked for the screenshots in the app repository, use the approved `OUT`, such as `play-store/screenshots`. Commit only after the planned coverage passes and every requested locale is accounted for. Stage only the planned PNGs and their sidecars, plus the saved plans and flows if they belong in `OUT`. Inspect the staged file list before committing. Report that the images still need human visual review. Push only to the branch the operator named.
 
 ### 9. Foldables (only when the operator asks)
 
@@ -197,7 +218,9 @@ CAPTURE --serial emulator-5578 posture inner-1x1
 CAPTURE --serial emulator-5578 capture inner-1x1 PKG 01-home --source-sha SHA --variant debug --locale LOCALE --theme light --output OUT/LOCALE/foldable
 ```
 
-`SHA` is the output of `git -C /full/path/to/app/repo rev-parse HEAD`. `CAPTURE` prints the saved path, or a message on failure. Repeat on `foldable_4_3` (`emulator-5580`) with `inner-4x3` and `outer-10x16`. Navigate with `PLAYSHOT ui foldable_1_1` and `PLAYSHOT do foldable_1_1 tap Label`. `run` and `check` do not cover foldables.
+Set `SHA` to the source revision of the installed build. Repeat on `foldable_4_3` (`emulator-5580`) with `inner-4x3` and `outer-10x16`. Navigate with `PLAYSHOT ui foldable_1_1` and `PLAYSHOT do foldable_1_1 tap Label`.
+
+Before capture, list every foldable locale, posture and screen required. Compare the saved PNGs and sidecars to that list. Verify all three postures per locale and the same build throughout the set. Report any missing row. PlayShot replay and coverage checks cover phone, tablet, Wear and TV.
 
 ## Not Covered
 

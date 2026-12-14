@@ -84,6 +84,121 @@ class PlayRulesTest(unittest.TestCase):
             self.assertTrue(image.startswith("system-images;android-36.1;android-wear-signed;"))
 
 
+class CoverageTest(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        self.screens = ["01-home", "02-tile", "03-recent", "04-checklist", "05-folders", "06-formatted",
+                        "07-quick-access", "08-saved-timestamp"]
+        self.plan = self.root / "capture-plan.json"
+        self.plan.write_text(json.dumps({"wear": {"locales": ["en-US", "fr-FR", "ko-KR"],
+                                                 "screens": self.screens, "tile": "02-tile"}}))
+
+    def add(self, folder_locale, name, **metadata):
+        group = self.root / folder_locale / "wear"
+        group.mkdir(parents=True, exist_ok=True)
+        data = png(454, 454)
+        (group / f"{name}.png").write_bytes(data)
+        (group / f"{name}.json").write_text(json.dumps({
+            "locale": folder_locale, "section": "wear", "package": "com.example", "versionCode": "322",
+            "tile": name == "02-tile", "sha256": hashlib.sha256(data).hexdigest(),
+            "visual_review": "pending", **metadata,
+        }))
+
+    def check(self, plan=True):
+        report = io.StringIO()
+        with contextlib.redirect_stdout(report):
+            code = playshot.cmd_check(SimpleNamespace(out=self.root, plan=self.plan if plan else None))
+        return code, report.getvalue()
+
+    def test_identical_partial_sets_and_absent_locale_fail_coverage(self):
+        for locale in ("en-US", "fr-FR"):
+            for name in self.screens[:2]:
+                self.add(locale, name)
+        code, report = self.check(plan=False)
+        self.assertEqual(0, code)
+        self.assertIn("WARN format-only check", report)
+        code, report = self.check()
+        self.assertEqual(1, code)
+        self.assertIn("FAIL fr-FR/wear missing 03-recent", report)
+        self.assertIn("FAIL ko-KR/wear missing 01-home, 02-tile", report)
+        self.assertNotIn("PASS coverage", report)
+
+    def test_complete_matrix_passes_then_extra_wrong_locale_tile_and_build_fail(self):
+        for locale in ("en-US", "fr-FR", "ko-KR"):
+            for name in self.screens:
+                self.add(locale, name)
+        self.add("unplanned", "01-home")  # unrelated folders are outside this plan
+        code, report = self.check()
+        self.assertEqual(0, code)
+        self.assertIn("PASS coverage 3 planned locale/section sets, 24 screenshots", report)
+        self.add("fr-FR", "01-home", locale="en-US")
+        self.add("fr-FR", "02-tile", tile=False)
+        self.add("en-US", "09-extra")
+        (self.root / "ko-KR/wear/09-orphan.json").write_text("{}")
+        (self.root / "en-US/wear/03-recent.json").write_text("[]")
+        for name in self.screens:
+            self.add("ko-KR", name, versionCode="321")
+        code, report = self.check()
+        self.assertEqual(1, code)
+        for detail in ("unplanned 09-extra", "locale or section does not match", "planned Tile must be captured",
+                       "mixes app builds", "09-orphan.json has no PNG", "invalid capture metadata"):
+            self.assertIn(detail, report)
+
+    def test_replay_rejects_short_flow_before_touching_emulator(self):
+        path = self.root / "wear.flow"
+        path.write_text("section wear\npackage com.example\nshot 01-home\n"
+                        "tileshot 02-tile com.example.Tile\n")
+        args = SimpleNamespace(out=self.root, plan=self.plan, flows=[path], targets=["wear"], locales=["fr-FR"])
+        with mock.patch.object(playshot, "require") as require:
+            with self.assertRaisesRegex(ValueError, "missing 03-recent"):
+                playshot.cmd_run(args)
+            require.assert_not_called()
+
+    def test_saving_short_flow_preserves_existing_file(self):
+        path = self.root / "wear.flow"
+        path.write_text("previous flow")
+        recorded = {"section": "wear", "locale": "en-US", "apk": None, "package": "com.example",
+                    "steps": ["shot 01-home", "tileshot 02-tile com.example.Tile"]}
+        with mock.patch.object(playshot, "device", return_value=(None, "emulator-5574")), \
+                mock.patch.object(playshot, "recorded", return_value=recorded):
+            with self.assertRaisesRegex(ValueError, "missing 03-recent"):
+                playshot.cmd_flow(SimpleNamespace(target="wear", save=path, plan=self.plan))
+        self.assertEqual("previous flow", path.read_text())
+
+    def test_complete_flow_can_replay_a_requested_subset(self):
+        path = self.root / "wear.flow"
+        lines = ["tileshot 02-tile com.example.Tile" if name == "02-tile" else f"shot {name}"
+                 for name in self.screens]
+        path.write_text("section wear\npackage com.example\n" + "\n".join(lines))
+        args = SimpleNamespace(out=self.root, plan=self.plan, flows=[path], targets=["wear"],
+                               locales=["fr-FR"], theme="light", replace=False)
+        report = io.StringIO()
+        with mock.patch.object(playshot, "require"), mock.patch.object(playshot, "budget"), \
+                mock.patch.object(playshot, "device", return_value=(None, "emulator-5574")), \
+                mock.patch.object(playshot, "prepare") as prepare, mock.patch.object(playshot, "step") as step, \
+                contextlib.redirect_stdout(report):
+            self.assertEqual(0, playshot.cmd_run(args))
+        prepare.assert_called_once_with(None, "wear", "com.example", "fr-FR", "light")
+        self.assertEqual(lines, [call.args[1] for call in step.call_args_list])
+        self.assertIn("PASS run wear.flow: 1 of 1 locales finished", report.getvalue())
+
+    def test_invalid_tile_and_unplanned_replay_locale_fail(self):
+        flow = {"path": "wear.flow", "section": "wear",
+                "steps": [(i, f"shot {name}") for i, name in enumerate(self.screens)]}
+        with self.assertRaisesRegex(ValueError, "02-tile must use tileshot; unplanned locales de-DE"):
+            playshot.check_flow(flow, playshot.read_plan(self.plan), ["de-DE"])
+        changed = playshot.read_plan(self.plan)
+        changed["wear"]["screens"][-1] = "01-duplicated-order"
+        self.plan.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError, "different two-digit prefix"):
+            playshot.read_plan(self.plan)
+        self.plan.write_text('{"wear": {}, "wear": {}}')
+        with self.assertRaisesRegex(ValueError, "duplicate field"):
+            playshot.read_plan(self.plan)
+
+
 class NavigationTest(unittest.TestCase):
     def test_choose(self):
         found = [("Settings", 1, 2), ("Battery settings", 3, 4), ("Battery", 5, 6)]

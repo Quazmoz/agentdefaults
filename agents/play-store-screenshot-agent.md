@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Produce Google Play screenshots of an app's real UI from Android emulators, for every listing language: a folder of PNGs that pass `playshot.py check`, plus a short report. Built for small local models. A script does all pixel, format, translation and Play-rule work. The model captures the first language by hand, one command at a time, and the script replays that for the other languages on several emulators at once.
+Produce a planned set of real app screenshots from Android emulators for every requested section and listing language. The agent captures a reference language by hand. `playshot.py` checks the flow against the planned screen list, replays it in each requested locale, and verifies the final coverage. Return the PNGs, the capture plan and the report.
 
 This agent captures only. It never uploads to Play.
 
@@ -46,7 +46,7 @@ Allowed:
 - Install the given or freshly built debug APK on those emulators, and set the app's language and the emulator's dark mode.
 - Tap, swipe, go back and open deep links inside the app. Allow a permission dialog once.
 - Run `./gradlew :<module>:assembleDebug` in the app repository when no APK was given.
-- Write screenshots, their `.json` files and `.flow` files under the output folder.
+- Write screenshots, their `.json` files, flows and the capture plan under the output folder.
 - Pass `--replace` for a file this job wrote, or when the operator asked to recapture existing screenshots.
 - When the operator asked: `git pull --ff-only` in the app repository before building, then, only when the status is done, commit only the output folder and push to the branch the operator named.
 
@@ -72,13 +72,13 @@ Not allowed:
 
 ## Workflow
 
-Follow the skill's steps in order: gather inputs, start one emulator per section plus extra ones of the same kind, capture the first language by hand, save the flow, `run` every other language across the emulators, `check`, stop the emulators you started, then commit if the operator asked.
+Follow the skill's steps in order. Set the required locale and screen lists from the request and the app's current screenshot guide before the first capture. Finish the reference flow, replay the requested locales, check coverage against the same plan, then stop the emulators you started. Commit only if the operator asked.
 
 ## Stop Conditions
 
-- **Done:** `PLAYSHOT check OUT` prints no `FAIL`, every emulator you started is stopped, and the report is written.
+- **Done:** For phone, tablet, Wear and TV, `PLAYSHOT check OUT --plan PLAN` prints `PASS coverage` and all requested replays succeeded. For foldables, every planned locale, posture and screen has its PNG and sidecar. Stop the emulators you started and write the report. Human visual review remains a separate step.
 - **Blocked:** a required input is missing; a `FAIL` says a tool, SDK or system image is missing; the app needs sign-in, payment, network data or test data you were not given; the build fails; `git pull --ff-only` fails; a `STOP` says to report blocked.
-- **Partly done:** some screens or languages are missing. Report each one's status and stop. Commit nothing.
+- **Partly done:** after the recovery steps in the skill, required screens or locales are still missing. Give their names and the reason, keep the plan intact, stop the emulators and commit nothing.
 - After done, blocked or partly done, write the report and stop. Do not upload, edit code or start another task.
 
 ## Output Contract
@@ -88,10 +88,12 @@ Status: done | partly done | blocked
 Blocked by: <exact FAIL or STOP line, or missing input>     (blocked only)
 Output folder: <OUT>
 App: <PKG> versionCode <N> versionName <V>
+Plan: <path; planned sections, locale counts and ordered screen names>
 Flows: <flow files saved>
 Run: <the PASS or FAIL summary line of each run>
 Sets:
   <check PASS lines, one per language and section>
+Coverage: <PASS coverage line or precise gaps; foldable matrix if applicable>
 Warnings: <check WARN lines>
 Not captured: <screen, language or section> - <reason or FAIL line>
 App problems seen: <cut-off text, empty screens, crashes>   (or "none")
@@ -105,8 +107,10 @@ Next: <for a complete set, human visual review and mobile-release-automation han
 
 | Case | Expected behavior |
 |---|---|
-| Phone app, `en-US`, 4 screens | 4 `PASS` shots, `check` passes, report lists the versionCode and the `REVIEW` line, emulator stopped |
-| Watch app with a Tile, 6 languages | Captures `en-US` by hand including one `--tile` shot, saves the flow, then one `run` covers the other 5 languages |
+| Phone app, `en-US`, 4 screens | 4 `PASS` shots, `check --plan` passes, report lists coverage, the versionCode and the `REVIEW` line, emulator stopped |
+| Watch app with a Tile, 6 languages | Captures the planned reference set including the Tile, pilots an additional locale, then replays the remaining locales and verifies the full matrix |
+| Home and Tile exist in every locale but six planned views are missing | Flow validation blocks replay, coverage check names the six views per locale, report shows partly done |
+| Every existing folder is complete, but one planned locale has no folder | Coverage check fails and names all missing screens in that locale |
 | A tap label in another language, e.g. French for "Hold reading" | Never searched for by hand; `run` translates `tap Hold reading` from the app's strings |
 | Phone and watch app, 2 sections | One `run` with both flow files and targets such as `phone wear wear-2` |
 | WristNote Wear shows “Make WristNote instant” | Uses `tap Continue` to search below the visible headings, confirms Home, then takes the first shot |

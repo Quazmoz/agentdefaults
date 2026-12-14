@@ -269,6 +269,8 @@ play_replace_image_set(..., expected_current=<before list>, dry_run=false)      
 
 Paths upload in filename order. One call covers one locale and type; more than one carousel hits One Commit Per Call. A locale with its own set does not fall back to the default language, so a refresh must cover every locale that has one. The public Play API has no foldable screenshot type; phone or tablet sets do not fill that Console section.
 
+For a PlayShot handoff, match the intended carousels against the capture plan and use the ordered files from each reviewed set. Require the `check --plan` coverage result for the requested scope and human visual review before a replacement. A format-only pass or a partial replay does not establish that the replacement set is complete.
+
 ### Localized one-time-product pricing
 
 ```text

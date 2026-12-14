@@ -76,6 +76,8 @@ For each screenshot specify:
 - Capture instructions.
 - Policy checks.
 
+For emulator capture, hand the ordered screen names and the required listing locales for each form factor to the [Play Store Screenshot Capture skill](play-store-screenshot-capture.md).
+
 ### 3. Improve the Icon
 
 Evaluate:

@@ -9,6 +9,8 @@ replays it for every other locale, on one or more emulators at once.
 `tap` takes a label in the app's default language and translates it with the
 app's own strings, scrolling to find it. `do`, `ui`, `shot` and `adb` print STOP
 when an emulator goes 15 commands or 4 failures without a new screenshot.
+Pass the same capture plan to `flow`, `run` and `check` to verify every
+required screen in every requested locale.
 
 Flow file, one step per line (# starts a comment):
   section wear                                     phone, tablet, wear or tv
@@ -82,6 +84,7 @@ DEMO = ("settings put global sysui_demo_allowed 1; "
             "notifications -e visible false")))
 TILE_HOST = "com.google.android.wearable.sysui"  # Wear draws Tiles and the watch face in this window.
 NAME = re.compile(r"\d\d-[a-z0-9]+(?:-[a-z0-9]+)*")
+LOCALE = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
 BUDGET = {"steps": 15, "fails": 4, "stops": 3}
 STEPS = ("tap", "tap2", "tapxy", "swipe", "back", "home", "key", "link", "wait", "expect", "open")
 FLOW_ONLY = ("shot", "tileshot")
@@ -196,7 +199,7 @@ def app_locale(adb, package):
 
 
 def png_header(data):
-    if data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
+    if len(data) < 26 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
         raise ValueError("not a PNG file")
     width, height, depth, color = struct.unpack(">IIBB", data[16:26])
     return width, height, depth == 8 and color == 2  # 24-bit RGB, no alpha
@@ -639,10 +642,10 @@ def record(serial, start=None, line=None):
         (STATE / f"playshot-flow-{serial}.json").write_text(json.dumps(current, ensure_ascii=False))
 
 
-def read_flow(path):
+def read_flow(path, text=None):
     flow = {"path": Path(path), "section": None, "apk": None, "package": None, "steps": []}
     names = set()
-    for number, raw in enumerate(Path(path).read_text().splitlines(), 1):
+    for number, raw in enumerate((Path(path).read_text() if text is None else text).splitlines(), 1):
         line = raw.strip()
         verb, _, arg = line.partition(" ")
         if not line or line.startswith("#"):
@@ -665,6 +668,57 @@ def read_flow(path):
     if not names:
         raise ValueError(f"{path}: has no shot lines")
     return flow
+
+
+def read_plan(path):
+    def unique_fields(pairs):
+        fields = dict(pairs)
+        if len(fields) != len(pairs):
+            raise ValueError(f"{path}: duplicate field in capture plan")
+        return fields
+
+    plan = json.loads(path.read_text(), object_pairs_hook=unique_fields)
+    if not isinstance(plan, dict) or not plan:
+        raise ValueError(f"{path}: list at least one section: {', '.join(RULES)}")
+    for section, entry in plan.items():
+        where = f"{path}: {section}"
+        if section not in RULES or not isinstance(entry, dict) or entry.keys() - {"locales", "screens", "tile"}:
+            raise ValueError(f"{where}: expected a supported section with locales, screens and optional tile")
+        for field, pattern in (("locales", LOCALE), ("screens", NAME)):
+            values = entry.get(field)
+            if (not isinstance(values, list) or not values or not all(isinstance(v, str) and pattern.fullmatch(v) for v in values)
+                    or len(set(values)) != len(values)):
+                raise ValueError(f"{where}: {field} must be a nonempty list of unique valid names")
+        screens = entry["screens"]
+        _, _, _, low, high = RULES[section]
+        if not low <= len(screens) <= high:
+            raise ValueError(f"{where}: plan {low}-{high} screens")
+        if [name[:2] for name in screens] != sorted({name[:2] for name in screens}):
+            raise ValueError(f"{where}: each screen needs a different two-digit prefix in listing order")
+        if "tile" in entry and (section != "wear" or entry["tile"] not in screens):
+            raise ValueError(f"{where}: tile must name a planned Wear screen")
+    return plan
+
+
+def screen_gaps(expected, actual):
+    return [f"{label} {', '.join(sorted(gap))}"
+            for label, gap in (("missing", set(expected) - actual), ("unplanned", actual - set(expected))) if gap]
+
+
+def check_flow(flow, plan, locales=()):
+    section = flow["section"]
+    if section not in plan:
+        raise ValueError(f"{flow['path']}: {section} is outside the capture plan")
+    entry = plan[section]
+    shots = {name: line for _, line in flow["steps"] if (name := shot_name(line))}
+    errors = screen_gaps(entry["screens"], shots.keys())
+    tile = entry.get("tile")
+    if tile in shots and not shots[tile].startswith("tileshot "):
+        errors.append(f"{tile} must use tileshot")
+    if outside := set(locales) - set(entry["locales"]):
+        errors.append(f"unplanned locales {', '.join(sorted(outside))}")
+    if errors:
+        raise ValueError(f"{flow['path']} {section}: {'; '.join(errors)}")
 
 
 # --- Commands.
@@ -785,19 +839,29 @@ def cmd_flow(args):
     if not steps:
         raise ValueError(f"No screenshots recorded on {args.target} yet. Run app, then ui, do and shot.")
     source = f"apk {flow['apk']}" if flow["apk"] else f"package {flow['package']}"
+    text = "\n".join([f"# Recorded on {args.target} in {flow['locale']}.", f"section {flow['section']}",
+                      source, *steps]) + "\n"
+    saved = read_flow(args.save, text)
+    if plan := getattr(args, "plan", None):
+        check_flow(saved, read_plan(plan))
     args.save.parent.mkdir(parents=True, exist_ok=True)
-    args.save.write_text("\n".join([f"# Recorded on {args.target} in {flow['locale']}.", f"section {flow['section']}",
-                                    source, *steps]) + "\n")
-    read_flow(args.save)
+    args.save.write_text(text)
     shots = sum(bool(shot_name(s)) for s in steps)
     say(f"PASS saved {args.save}: {len(steps)} steps, {shots} screenshots")
 
 
 def cmd_run(args):
     output(args.out)
+    plan_path = getattr(args, "plan", None)
+    plan = read_plan(plan_path) if plan_path else None
+    locales = list(dict.fromkeys(args.locales))
+    if any(not LOCALE.fullmatch(locale) for locale in locales):
+        raise ValueError("Use Play locale codes such as en-US, de-DE or es-419")
     flows = {}
     for path in args.flows:
         flow = read_flow(path)
+        if plan is not None:
+            check_flow(flow, plan, locales)
         if flow["section"] in flows:
             raise ValueError(f"Two flows for {flow['section']}. Pass one flow per section.")
         flows[flow["section"]] = flow
@@ -811,7 +875,6 @@ def cmd_run(args):
             raise ValueError(f"No --targets for {flow['path'].name} (section {section})")
     for target, _ in jobs:
         require(target)
-    locales = list(dict.fromkeys(args.locales))
     todo = {section: queue.Queue() for section in flows}
     for pending in todo.values():
         for locale in locales:
@@ -858,44 +921,79 @@ def cmd_run(args):
         thread.join()
     code = 0
     for section, flow in flows.items():
-        left = [todo[section].get() for _ in range(todo[section].qsize())]
-        bad = [f"{locale} (line {number})" for s, locale, number in failed if s == section] + [f"{l} (not run)" for l in left]
-        finished = sum(s == section for s, _ in done)
+        finished = {locale for s, locale in done if s == section}
+        failures = {locale: f"line {number}" for s, locale, number in failed if s == section}
+        bad = [f"{locale} ({failures.get(locale, 'not finished')})" for locale in locales if locale not in finished]
         code |= bool(bad)
-        say(f"{'FAIL' if bad else 'PASS'} run {flow['path'].name}: {finished} of {len(locales)} locales finished"
+        say(f"{'FAIL' if bad else 'PASS'} run {flow['path'].name}: {len(finished)} of {len(locales)} locales finished"
             + (f"; not finished: {', '.join(bad)}" if bad else ""))
     return code
 
 
+def check_image(image, group, plan):
+    data = image.read_bytes()
+    try:
+        errors = problems(group.name, *png_header(data), len(data))
+    except ValueError as exc:
+        errors = [str(exc)]
+    meta = image.with_suffix(".json")
+    if not meta.is_file():
+        return {}, errors + ["no .json next to it; capture it with shot"]
+    try:
+        record_ = json.loads(meta.read_text())
+        if not isinstance(record_, dict) or not str(record_.get("versionCode")).isdigit():
+            raise ValueError("missing or invalid versionCode")
+    except (ValueError, OSError) as exc:
+        return {}, errors + [f"invalid capture metadata ({exc}); recapture it"]
+    if record_.get("sha256") != hashlib.sha256(data).hexdigest():
+        errors.append("image changed after capture; recapture it")
+    if plan is not None:
+        if record_.get("locale") != group.parent.name or record_.get("section") != group.name:
+            errors.append("capture locale or section does not match its folder; recapture it")
+        if not isinstance(record_.get("package"), str) or not record_["package"]:
+            errors.append("missing capture package; recapture it")
+        if image.stem == plan.get("tile") and record_.get("tile") is not True:
+            errors.append("planned Tile must be captured with --tile")
+    return record_, errors
+
+
 def cmd_check(args):
-    groups = sorted(p for p in output(args.out).glob("*/*") if p.is_dir() and p.name in RULES)
+    root = output(args.out)
+    plan_path = getattr(args, "plan", None)
+    plan = read_plan(plan_path) if plan_path else None
+    groups = (sorted(root / locale / section for section, entry in plan.items() for locale in entry["locales"])
+              if plan else sorted(p for p in root.glob("*/*") if p.is_dir() and p.name in RULES))
     failures = pending = 0
-    names = {}
+    names, builds = {}, {}
+    if plan is None:
+        say("WARN format-only check; pass --plan to verify required screens and locales")
     if not groups:
         say(f"FAIL no <locale>/<section> folders under {args.out}")
         return 1
     for group in groups:
         where = f"{group.parent.name}/{group.name}"
         images = sorted(group.glob("*.png"))
+        stems = {image.stem for image in images}
         _, _, _, low, high = RULES[group.name]
         errors, versions = [], set()
+        entry = plan[group.name] if plan else None
+        if entry is not None:
+            errors.extend(screen_gaps(entry["screens"], stems))
+            for orphan in sorted({meta.stem for meta in group.glob("*.json")} - stems):
+                errors.append(f"{orphan}.json has no PNG")
         for image in images:
-            data = image.read_bytes()
             try:
-                found = problems(group.name, *png_header(data), len(data))
-            except ValueError as exc:
+                record_, found = check_image(image, group, entry)
+            except OSError as exc:
+                record_ = {}
                 found = [str(exc)]
-            meta = image.with_suffix(".json")
-            if meta.exists():
-                record_ = json.loads(meta.read_text())
-                versions.add(record_.get("versionCode"))
+            if record_:
+                versions.add(str(record_["versionCode"]))
                 pending += record_.get("visual_review") == "pending"
-                if record_.get("sha256") != hashlib.sha256(data).hexdigest():
-                    found.append("image changed after capture; recapture it")
-            else:
-                found.append("no .json next to it; capture it with shot")
+                if entry is not None and not found:
+                    builds.setdefault(group.name, set()).add((record_["package"], str(record_["versionCode"])))
             errors += [f"{image.name}: {problem}" for problem in found]
-        if not low <= len(images) <= high:
+        if entry is None and not low <= len(images) <= high:
             errors.append(f"has {len(images)} images; Play needs {low}-{high}")
         if len(versions) > 1:
             errors.append(f"mixes versionCodes {sorted(map(str, versions))}; recapture the set from one build")
@@ -906,14 +1004,24 @@ def cmd_check(args):
             say(f"PASS {where} {len(images)} images versionCode={next(iter(versions))}")
         if group.name == "phone" and len(images) < 4:
             say(f"WARN {where} Play promotion formats need 4+ phone screenshots")
-        for extra in sorted(p.name for p in group.iterdir() if not p.name.startswith(".") and (p.is_dir() or p.suffix not in (".png", ".json"))):
-            say(f"WARN {where} has {extra}, which is not a screenshot; move it out before upload")
-        names.setdefault(group.name, {})[group.parent.name] = {image.stem for image in images}
+        if group.is_dir():
+            for extra in sorted(p.name for p in group.iterdir() if not p.name.startswith(".") and (p.is_dir() or p.suffix not in (".png", ".json"))):
+                say(f"WARN {where} has {extra}, which is not a screenshot; move it out before upload")
+        if plan is None:
+            names.setdefault(group.name, {})[group.parent.name] = stems
     for section, by_locale in names.items():
         every = set().union(*by_locale.values())
         for locale, have in sorted(by_locale.items()):
             if every - have:
                 say(f"WARN {locale}/{section} is missing {', '.join(sorted(every - have))}, which other locales have")
+    for section, seen in builds.items():
+        if len(seen) > 1:
+            failures += 1
+            builds_text = ", ".join(f"{package}@{version_code}" for package, version_code in sorted(seen))
+            say(f"FAIL {section} mixes app builds across planned captures: {builds_text}")
+    if plan is not None and not failures:
+        total = sum(len(entry["screens"]) * len(entry["locales"]) for entry in plan.values())
+        say(f"PASS coverage {len(groups)} planned locale/section sets, {total} screenshots")
     if pending:
         say(f"REVIEW {pending} images need a human to look at them before upload")
     return 1 if failures else 0
@@ -973,7 +1081,10 @@ def main():
     replay.add_argument("--out", type=Path, required=True)
     replay.add_argument("--theme", default="light", choices=("light", "dark"))
     replay.add_argument("--replace", action="store_true")
-    commands.add_parser("check", help="check every <locale>/<section> set under OUT").add_argument("out", type=Path)
+    check = commands.add_parser("check", help="check screenshot files and planned screen and locale coverage")
+    check.add_argument("out", type=Path)
+    for command in (flow, replay, check):
+        command.add_argument("--plan", type=Path, help="JSON file with required locales and screens per section")
     stop = commands.add_parser("stop", help="shut down emulators this tool started")
     stop.add_argument("targets", nargs="+", **target)
     passthrough = commands.add_parser("adb", help="run an adb command on a target's emulator")
