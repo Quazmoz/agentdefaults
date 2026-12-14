@@ -170,6 +170,6 @@ python3 scripts/validate-agentdefaults.py
 
 ## Optional app privacy review
 
-[`review-privacy-inventory.py`](review-privacy-inventory.py) performs read-only evidence, inventoried Android string and permission/dependency artifact comparisons. See the [privacy standard](../docs/android-wearos-privacy-transparency.md) for arguments and limitations. It is not part of the canonical CI suite and does not enforce manifest restrictions.
+[`review-privacy-inventory.py`](review-privacy-inventory.py) performs read-only evidence, inventoried Android string and permission/dependency artifact comparisons. See the [privacy standard](../docs/android-wearos-privacy-transparency.md) for arguments and limitations. Real app inventory reviews are not part of canonical AgentDefaults CI and do not enforce manifest restrictions. Only synthetic unit fixtures for the utility itself run in the AgentDefaults validation suite.
 
 Run the focused review utility fixture tests with `python3 scripts/test-review-privacy-inventory.py`. These tests use temporary synthetic files and do not build or modify an app.

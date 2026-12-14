@@ -20,6 +20,7 @@ VALIDATORS = [
     ROOT / "scripts/validate-mobile-release-automation-stack.py",
     ROOT / "scripts/validate-claude-video-editing-stack.py",
     ROOT / "scripts/validate-bounded-completion.py",
+    ROOT / "scripts/test-review-privacy-inventory.py",
 ]
 
 
