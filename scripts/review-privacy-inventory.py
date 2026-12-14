@@ -8,6 +8,9 @@ import re
 import xml.etree.ElementTree as ET
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
+TOOLS = "{http://schemas.android.com/tools}"
+COMPONENTS = {"activity", "activity-alias", "service", "receiver", "provider"}
+BIND_ATTRIBUTES = {"permission", "readPermission", "writePermission"}
 PERMISSIONS = {"uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"}
 FORMAT = re.compile(r"%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[tT]?[a-zA-Z%]")
 
@@ -16,11 +19,29 @@ def manifest_entries(path):
     root = ET.parse(path).getroot()
     if root.tag != "manifest":
         raise ValueError("expected Android manifest")
+    # A source manifest with merge markers or unresolved placeholders is not
+    # trustworthy evidence of the merged release permission set.
+    if any(key.startswith(TOOLS) or "${" in value
+           for node in root.iter() for key, value in node.attrib.items()):
+        raise ValueError("manifest contains unresolved merge directives or placeholders")
     declarations = {
         (node.tag, tuple(sorted(node.attrib.items())))
         for node in root if node.tag in PERMISSIONS
     }
-    return declarations, {dict(attrs)[ANDROID + "name"] for _, attrs in declarations}
+    names = {dict(attrs)[ANDROID + "name"] for _, attrs in declarations}
+    if any(not name.strip() for name in names):
+        raise ValueError("empty permission name")
+    # Component-protection permissions are not requested app permissions.
+    # Keep them separate from names while detecting changes in their bindings.
+    for node in root.findall("./application/*"):
+        if node.tag not in COMPONENTS:
+            continue
+        binding = tuple(sorted((key, value) for key, value in node.attrib.items()
+                               if key in {ANDROID + attr for attr in BIND_ATTRIBUTES}))
+        if binding:
+            declarations.add(("protected:" + node.tag,
+                              ((ANDROID + "name", node.attrib[ANDROID + "name"]),) + binding))
+    return declarations, names
 
 
 def review(root, inventory, manifests, previous_manifests, dependencies, previous_dependencies):
@@ -63,9 +84,13 @@ def review(root, inventory, manifests, previous_manifests, dependencies, previou
                 except ValueError:
                     record("REVIEW", scope, field + ": evidence outside app root")
         catalogs = []
+        paths = set()
         for entry in variant.get("disclosure_resources", []):
             try:
                 path = local_path(entry["path"])
+                if path in paths:
+                    record("REVIEW", scope, entry["path"] + ": duplicate inventory catalog reference")
+                paths.add(path)
                 if path.suffix != ".xml":
                     record("UNVERIFIED", scope, entry["path"] + ": native catalog review required")
                     continue
@@ -84,19 +109,33 @@ def review(root, inventory, manifests, previous_manifests, dependencies, previou
                 catalogs.append((path, {k: values[k] for k in entry["keys"] if values.get(k)}))
             except (OSError, ValueError, ET.ParseError):
                 record("REVIEW", scope, entry["path"] + ": cannot read resource catalog")
-        base = {}
+        # Merge split resource catalogs by locale directory. Check the complete
+        # inventoried key set, not only the keys a translation happens to list.
+        by_locale = {}
         for path, values in catalogs:
-            if path.parent.name == "values":
-                base.update(values)
-        for path, values in catalogs:
-            if path.parent.name == "values":
+            locale = path.parent.name
+            entries = by_locale.setdefault(locale, {})
+            for key, value in values.items():
+                if key in entries:
+                    record("REVIEW", scope, locale + ": duplicate inventoried string " + key)
+                entries[key] = value
+        base = by_locale.get("values", {})
+        for locale, values in by_locale.items():
+            if locale == "values":
                 continue
+            for key in sorted(set(base) - set(values)):
+                record("REVIEW", scope, locale + ": missing inventoried default key " + key)
             for key, value in values.items():
                 if key not in base or Counter(FORMAT.findall(value)) != Counter(FORMAT.findall(base[key])):
-                    record("REVIEW", scope, path.name + ": default/format mismatch for " + key)
+                    record("REVIEW", scope, locale + ": default/format mismatch for " + key)
         if not catalogs:
             record("UNVERIFIED", scope, "Android resource check not applicable or no readable catalogs")
         expected = variant.get("release_manifest", {})
+        if expected.get("status") == "verified":
+            if not isinstance(expected.get("permissions"), list) or not expected.get("evidence"):
+                record("REVIEW", scope, "verified manifest baseline lacks permission list or evidence")
+        elif expected.get("permissions") is not None:
+            record("REVIEW", scope, "unverified manifest must not assert a release permission list")
         if scope not in manifests:
             record("UNVERIFIED", scope, "current merged release manifest not supplied")
         else:
@@ -109,11 +148,11 @@ def review(root, inventory, manifests, previous_manifests, dependencies, previou
                 if scope in previous_manifests:
                     previous, _ = manifest_entries(previous_manifests[scope])
                     if previous != current:
-                        record("REVIEW", scope, "merged permission declarations changed")
+                        record("REVIEW", scope, "merged permission or protected component declarations changed")
                 else:
                     record("UNVERIFIED", scope, "previous merged manifest not supplied")
             except (OSError, ValueError, KeyError, ET.ParseError):
-                record("REVIEW", scope, "manifest cannot be read as a permission inventory")
+                record("REVIEW", scope, "manifest cannot be read as resolved permission evidence")
         if scope not in dependencies or scope not in previous_dependencies:
             record("UNVERIFIED", scope, "paired resolved dependency reports not supplied")
         else:
