@@ -121,6 +121,7 @@ For each screen in order:
 | Tap a button that asks you to tap again (its label changes to "Tap again..." or "Confirm") | `PLAYSHOT do wear tap2 Stop Timer` |
 | Tap a position | `PLAYSHOT do wear tapxy 227 300` |
 | Scroll to see what is below | `PLAYSHOT do wear swipe up` |
+| Scroll a little, so no line is cut at the edge | `PLAYSHOT do wear swipe up 0.1` (or `swipe down 0.1`; 0.1 to 0.7 of the screen) |
 | Back | `PLAYSHOT do wear back` |
 | Restart the app | `PLAYSHOT do wear open` |
 | TV remote | `PLAYSHOT do tv key DPAD_DOWN` (or `DPAD_UP`, `DPAD_LEFT`, `DPAD_RIGHT`, `DPAD_CENTER`) |

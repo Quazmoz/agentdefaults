@@ -102,6 +102,34 @@ class NavigationTest(unittest.TestCase):
         self.assertIn('"Play now" 227 250  (text, not a button)', playshot.listing(found))
         self.assertIn('"Numbered pick" 227 330', str(playshot.not_a_button('"Play now" is text, not a button', found)))
 
+    def test_launch_sends_launcher_action_and_category(self):
+        calls = []
+
+        def adb(*args, timeout=None):
+            calls.append(args)
+            return b"com.example/.MainActivity\n" if "resolve-activity" in args else b""
+
+        with mock.patch.object(playshot, "poll"):
+            playshot.launch(adb, "wear", "com.example")
+        start = next(c for c in calls if c[:3] == ("shell", "am", "start"))
+        # enforceIntentFilter activities refuse an explicit intent without these.
+        self.assertIn("android.intent.action.MAIN", start)
+        self.assertIn("android.intent.category.LAUNCHER", start)
+
+    def test_swipe_distance(self):
+        drags = []
+        ctx = SimpleNamespace(adb=None)
+        with mock.patch.object(playshot, "size", return_value=(400, 400)), \
+                mock.patch.object(playshot, "drag", side_effect=lambda adb, *xy: drags.append(xy)):
+            playshot.swipe(ctx, "up")
+            playshot.swipe(ctx, "up 0.2")
+            playshot.swipe(ctx, "left")
+            for bad in ("up 0.05", "up far", "sideways"):
+                with self.assertRaises(ValueError):
+                    playshot.swipe(ctx, bad)
+        self.assertEqual([(200, 320, 200, 80), (200, 240, 200, 160), (340, 200, 60, 200)],
+                         [tuple(round(v) for v in d) for d in drags])
+
     def test_indonesian_and_hebrew_use_android_old_codes(self):
         self.assertEqual(["id", "in"], playshot.configs("id"))
         self.assertEqual(["iw-rIL", "b+iw+IL", "he-rIL", "b+he+IL", "iw", "he"], playshot.configs("iw-IL"))

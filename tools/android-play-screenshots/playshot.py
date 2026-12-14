@@ -367,10 +367,19 @@ def drag(adb, x1, y1, x2, y2):
                             f"input motionevent UP {int(x2)} {int(y2)}"]))
 
 
-def swipe(ctx, direction):
+def swipe(ctx, arg):
+    """`swipe up` drags 60% of the screen; `swipe up 0.2` drags 20%, to frame a shot without a cut-off line."""
+    direction, _, amount = (arg or "").partition(" ")
+    try:
+        f = float(amount) if amount else .7 if direction in ("left", "right") else .6
+    except ValueError:
+        f = 0
+    if not .1 <= f <= .7:
+        raise ValueError("swipe distance is a fraction of the screen from 0.1 to 0.7, e.g. swipe up 0.2")
     w, h = size(ctx.adb)
-    moves = {"up": (w / 2, h * .8, w / 2, h * .2), "down": (w / 2, h * .2, w / 2, h * .8),
-             "left": (w * .85, h / 2, w * .15, h / 2), "right": (w * .15, h / 2, w * .85, h / 2)}
+    a, b = .5 + f / 2, .5 - f / 2
+    moves = {"up": (w / 2, h * a, w / 2, h * b), "down": (w / 2, h * b, w / 2, h * a),
+             "left": (w * a, h / 2, w * b, h / 2), "right": (w * b, h / 2, w * a, h / 2)}
     if direction not in moves:
         raise ValueError("swipe needs up, down, left or right")
     drag(ctx.adb, *moves[direction])
@@ -412,7 +421,10 @@ def launch(adb, section, package):
                     "-c", f"android.intent.category.{category}", package).decode().strip().splitlines()[-1]
     if not component.startswith(package + "/"):
         raise ValueError(f"{package} has no {category} activity to open")
-    adb("shell", "am", "start", "-W", "--activity-clear-task", "-n", component, timeout=60)
+    # Send the launcher action and category: an activity with intentMatchingFlags="enforceIntentFilter"
+    # refuses a bare explicit intent ("Activity class ... does not exist").
+    adb("shell", "am", "start", "-W", "--activity-clear-task", "-a", "android.intent.action.MAIN",
+        "-c", f"android.intent.category.{category}", "-n", component, timeout=60)
     poll(lambda: front(adb) == package, f"{package} to open", 30)
     adb("shell", DEMO)
 

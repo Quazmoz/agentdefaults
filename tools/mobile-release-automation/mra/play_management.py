@@ -21,7 +21,7 @@ LISTING_REVIEW_BEHAVIOR = "ERROR_IF_IN_REVIEW"
 # Play screenshot rules: JPEG or 24-bit PNG without alpha, 320-3840 px, long
 # side at most twice the short side, up to 8 per device type; Wear OS is 1:1
 # and at least 384 px. https://support.google.com/googleplay/android-developer/answer/9866151
-SCREENSHOT_TYPES = ("phoneScreenshots", "wearScreenshots")
+SCREENSHOT_TYPES = ("phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "wearScreenshots")
 MAX_SCREENSHOTS = 8
 
 

@@ -272,6 +272,8 @@ class LocalValidationTest(ImageSetCase):
         self.refused(self.write([png(454, 454, f"n{i}") for i in range(9)], "nine-"), "1-8")
         self.refused([], "1-8")
         self.refused(self.paths, "unsupported screenshot type", image_type="featureGraphic")
+        for tablet in ("sevenInchScreenshots", "tenInchScreenshots"):
+            self.assertEqual(len(play_management.local_screenshot_set(tablet, self.write([png(2560, 1600, tablet)], tablet))), 1)
 
     def test_jpeg_dimensions_skip_leading_segments(self) -> None:
         app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00" + bytes(9)
