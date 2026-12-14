@@ -215,6 +215,14 @@ For dynamic user content, medication names, habit names, workout names, or setti
 
 After layout changes, test with larger system font sizes before claiming the fix is complete.
 
+## Exact localized values
+
+A correct accessibility description and a visible container do not prove that a number fits. A fallback font can have a taller or wider line box than the default face. For fixed-screen counts or measurements, use the production text style and the real constraints to check the complete layout, line endings, sign, and glyph order with non-Latin digits. Run the old and corrected paths at the same round size and font scale. Do not remove deliberately simplified accessibility semantics just to expose layout details to a test; a host-only layout observer can collect the actual result. When a bounded fallback layout check is needed, keep the common fast path and separately qualify device performance.
+
+In right-to-left UI, monitor digit-group geometry as well as text. Mirroring a multi-column picker can reverse the visible place values while still saving the original numeric value. Preserve native glyphs, most-significant-to-least-significant ordering, and the untranslated numeric model; override direction on the numeric group only, not the surrounding screen. Assert that each slot is visible in the intended order and that confirming a non-palindromic value reaches a fake callback unchanged. Host assertions are not spoken TalkBack, physical rotary, or release checks.
+
+References: [Compose TextMeasurer](https://developer.android.com/reference/kotlin/androidx/compose/ui/text/TextMeasurer), [Wear Compose PickerGroup source](https://android.googlesource.com/platform/frameworks/support/%2B/5bc535fbde1f0816c146f707be5c7d2fea788040/wear/compose/compose-material/src/commonMain/kotlin/androidx/wear/compose/material/PickerGroup.kt).
+
 ## Validation Commands
 
 Use repo-specific commands. Common commands:
@@ -235,7 +243,8 @@ Manual validation matrix:
 ```text
 192dp small round emulator/device
 227dp large round emulator/device
-large system font setting
+large system font setting (at least 1.0 and 1.5; include intermediate sizes for layout breakpoints)
+right-to-left profile with native digits on a numeric entry surface
 all launcher screens
 all setup/onboarding screens
 all settings/help screens
