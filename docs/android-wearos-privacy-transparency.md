@@ -1,5 +1,9 @@
 # Android and Wear OS privacy transparency
 
+## Purpose
+
+Establish evidence-backed customer privacy communication across Android and Wear OS variants, without changing existing data practices. Use the app-local inventory to distinguish inspected source from observed release and runtime behavior.
+
 ## Scope and authority
 
 Privacy transparency is a disclosure initiative, not permission minimization or a redesign. Preserve permissions, requests, network routes, VPN, Data Layer, persistence, backups, background execution, SDK initialization, advertising, billing and entitlements unless explicitly authorized in a separate task. Never add analytics, dependencies, deletion operations or live configuration changes merely to support disclosure. Report security weaknesses separately, with redacted evidence and approval boundaries.
