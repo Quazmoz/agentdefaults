@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Android and Wear OS privacy inventory v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "application",
+    "variants"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "application": {
+      "type": "string",
+      "minLength": 1
+    },
+    "variants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "platform",
+          "module",
+          "source_revision",
+          "verification_status",
+          "release_manifest",
+          "disclosure_resources",
+          "core_processing_location",
+          "offline_capabilities",
+          "account_requirements",
+          "analytics",
+          "crash_reporting",
+          "advertising",
+          "purchase_processing",
+          "data_categories",
+          "local_persistence",
+          "system_backups",
+          "paired_device_synchronization",
+          "external_services",
+          "permission_purposes",
+          "privacy_controls"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "platform": {
+            "enum": [
+              "android",
+              "wear_os",
+              "android_tv",
+              "other"
+            ]
+          },
+          "module": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_revision": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "verification_status": {
+            "enum": [
+              "unverified",
+              "static",
+              "runtime_verified"
+            ]
+          },
+          "release_manifest": {
+            "type": "object",
+            "required": [
+              "status",
+              "permissions",
+              "evidence"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "enum": [
+                  "unknown",
+                  "unverified",
+                  "verified"
+                ]
+              },
+              "permissions": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "uniqueItems": true
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "disclosure_resources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "keys"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "keys": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "uniqueItems": true
+                }
+              }
+            }
+          },
+          "core_processing_location": {
+            "$ref": "#/$defs/finding"
+          },
+          "offline_capabilities": {
+            "$ref": "#/$defs/finding"
+          },
+          "account_requirements": {
+            "$ref": "#/$defs/finding"
+          },
+          "analytics": {
+            "$ref": "#/$defs/finding"
+          },
+          "crash_reporting": {
+            "$ref": "#/$defs/finding"
+          },
+          "advertising": {
+            "$ref": "#/$defs/finding"
+          },
+          "purchase_processing": {
+            "$ref": "#/$defs/finding"
+          },
+          "data_categories": {
+            "$ref": "#/$defs/finding"
+          },
+          "local_persistence": {
+            "$ref": "#/$defs/finding"
+          },
+          "system_backups": {
+            "$ref": "#/$defs/finding"
+          },
+          "paired_device_synchronization": {
+            "$ref": "#/$defs/finding"
+          },
+          "external_services": {
+            "$ref": "#/$defs/finding"
+          },
+          "permission_purposes": {
+            "$ref": "#/$defs/finding"
+          },
+          "privacy_controls": {
+            "$ref": "#/$defs/finding"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "details",
+        "evidence"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "unknown",
+            "unverified",
+            "present",
+            "absent",
+            "not_applicable"
+          ]
+        },
+        "details": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "verification": {
+          "enum": [
+            "unverified",
+            "static",
+            "runtime_verified"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "present",
+                  "absent",
+                  "not_applicable"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "details": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence": {
+                "minItems": 1
+              }
+            },
+            "required": [
+              "verification"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
