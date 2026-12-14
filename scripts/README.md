@@ -167,3 +167,7 @@ Claude Code local video-editing stack changes should run:
 python3 scripts/validate-claude-video-editing-stack.py
 python3 scripts/validate-agentdefaults.py
 ```
+
+## Optional app privacy review
+
+[`review-privacy-inventory.py`](review-privacy-inventory.py) performs read-only evidence, inventoried Android string and permission/dependency artifact comparisons. See the [privacy standard](../docs/android-wearos-privacy-transparency.md) for arguments and limitations. It is not part of the canonical CI suite and does not enforce manifest restrictions.
