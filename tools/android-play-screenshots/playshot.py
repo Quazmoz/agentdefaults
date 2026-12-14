@@ -589,6 +589,7 @@ def budget(serial, change=None):
         state = {"steps": 0, "fails": 0, "stops": 0}
     elif change == "progress":
         state.update(steps=0, fails=0)
+        state.pop("gave_up", None)
     elif change:
         state[change] += 1
     path.write_text(json.dumps(state))
@@ -599,10 +600,11 @@ def spend(serial, target, command=""):
     state = budget(serial)
     if state["stops"] >= BUDGET["stops"]:
         raise Stop(f"{target} has given up on {state['stops']} screens. Stop now and report blocked with the screenshots you have.")
-    repeat = command and command == state.get("gave_up")
-    if repeat or state["steps"] >= BUDGET["steps"] or state["fails"] >= BUDGET["fails"]:
-        why = ("You already gave up on this exact command" if repeat else
-               f"{state['fails']} failures" if state["fails"] >= BUDGET["fails"] else f"{state['steps']} commands")
+    if command and command == state.get("gave_up"):
+        raise Stop(f"You already gave up on this exact command on {target}. Use a different route to the next "
+                   "screen in your list, or save the flow with the screenshots you have.")
+    if state["steps"] >= BUDGET["steps"] or state["fails"] >= BUDGET["fails"]:
+        why = f"{state['fails']} failures" if state["fails"] >= BUDGET["fails"] else f"{state['steps']} commands"
         budget(serial, "progress")
         state = budget(serial, "stops")
         state["gave_up"] = command
@@ -610,7 +612,7 @@ def spend(serial, target, command=""):
         stops = state["stops"]
         last = " That was the last screen you may give up: report blocked now." if stops >= BUDGET["stops"] else ""
         raise Stop(f"{why} on {target} since the last screenshot. Give up on this screen and list it under "
-                   f"Not captured. Then go to the next screen in your list (do {target} open restarts the app), "
+                   "Not captured. Use a different route to the next screen in your list, "
                    f"or save the flow with what you have.{last}")
     budget(serial, "steps")
 
@@ -750,7 +752,7 @@ def cmd_ui(args):
     else:
         say(f"WARN no text labels here. Use do {args.target} tapxy X Y only if you can see the screen.")
     if scrolls:
-        say(f"MORE this screen scrolls: do {args.target} swipe up shows what is below")
+        say(f"MORE this screen scrolls: do {args.target} tap LABEL searches below; swipe up shows more labels")
 
 
 def cmd_do(args):
@@ -985,11 +987,13 @@ def main():
             spend(serial, args.target, " ".join(sys.argv[1:]))
         code = globals()[f"cmd_{args.command}"](args) or 0
     except Stop as exc:
-        parser.exit(2, f"STOP {exc}\n")
+        say(f"STOP {exc}")
+        parser.exit(2)
     except ERRORS as exc:
         if budgeted:
             budget(serial, "fails")
-        parser.exit(1, f"FAIL {exc}\n")
+        say(f"FAIL {exc}")
+        parser.exit(1)
     sys.exit(code)
 
 

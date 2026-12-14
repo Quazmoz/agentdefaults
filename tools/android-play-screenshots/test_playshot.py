@@ -200,13 +200,29 @@ class LoopGuardTest(unittest.TestCase):
 
     def test_repeating_the_command_that_stopped_is_refused(self):
         with tempfile.TemporaryDirectory() as state, mock.patch.object(playshot, "STATE", Path(state)):
+            command = "do wear tap Hold reading"
             for _ in range(4):
                 playshot.budget("emulator-1", "fails")
             with self.assertRaises(playshot.Stop):
-                playshot.spend("emulator-1", "wear", "do wear tap Hold reading")
-            with self.assertRaisesRegex(playshot.Stop, "already gave up"):
-                playshot.spend("emulator-1", "wear", "do wear tap Hold reading")
+                playshot.spend("emulator-1", "wear", command)
+            for _ in range(3):
+                with self.assertRaisesRegex(playshot.Stop, "already gave up"):
+                    playshot.spend("emulator-1", "wear", command)
+            self.assertEqual(1, playshot.budget("emulator-1")["stops"])
             playshot.spend("emulator-1", "wear", "do wear swipe up")  # a different step is allowed
+            playshot.budget("emulator-1", "progress")  # the next shot clears the refused command
+            playshot.spend("emulator-1", "wear", command)
+
+    def test_cli_reports_fail_and_stop_on_stdout_with_nonzero_exit(self):
+        with tempfile.TemporaryDirectory() as state, mock.patch.object(playshot, "STATE", Path(state)), \
+                mock.patch.object(playshot.sys, "argv", ["playshot.py", "ui", "wear"]), \
+                mock.patch.object(playshot, "require", side_effect=ValueError("emulator unavailable")):
+            for status, code in [("FAIL emulator unavailable", 1)] * 4 + [("STOP 4 failures", 2)]:
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as error:
+                    playshot.main()
+                self.assertEqual(code, error.exception.code)
+                self.assertTrue(out.getvalue().startswith(status), out.getvalue())
 
 
 if __name__ == "__main__":

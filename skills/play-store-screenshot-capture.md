@@ -29,9 +29,11 @@ Every `PLAYSHOT` result line starts with one word:
 | `WARN` | Note it for the report and go on. |
 | `REVIEW` | A human must look at the images. Put it in the report. |
 | `FAIL` | Fix the one thing the message names, then go on. Never send the same command twice in a row. |
-| `STOP` | Do exactly what the message says. It means you were going round in circles. Never repeat the command you just sent. |
+| `STOP` | Record the full line. Skip the current shot and use a different route to the next planned screen, or stop if the message says to report blocked. |
 
 `PLAYSHOT adb ...` prints adb's own output. It failed only if it prints `FAIL`.
+
+The budget between screenshots is 15 calls to `ui`, `do`, `shot` or `adb`. After the guard refuses a step, choose a different planned shot. Relaunch with `open` only when it takes you toward that shot.
 
 ## Emulators
 
@@ -110,6 +112,8 @@ PLAYSHOT app wear --apk APK --locale en-US --theme light
 
 Expect `READY wear package=PKG ...`. Copy `PKG`. The app starts with its data cleared, the same way every other language will start, so go through any welcome screens as part of the flow. From here on the tool records every step that works.
 
+**Finish setup first.** When the next setup button is known, use `tap LABEL` directly. It searches the current screen and scrolls up to four times for the label, and the saved flow can find the translated button during replay. On WristNote Wear, tap `Start`, then `Got it`, then `Continue` on the “Make WristNote instant” guide. The numbered items in that guide are headings. After `Continue`, use `ui` once to confirm Home has `Stamp now` or `Dictate note` before framing the first shot.
+
 For each screen in order:
 
 1. Look: `PLAYSHOT ui wear`. Each line is a label and its position. A line ending `(text, not a button)` is a heading or plain text: tapping it does nothing, so tap a label without that mark. `MORE` means the screen scrolls.
@@ -117,7 +121,7 @@ For each screen in order:
 
 | Step | Command |
 |---|---|
-| Tap a label (it scrolls to find it) | `PLAYSHOT do wear tap Hold reading` |
+| Tap a label, including one below the visible part of a list | `PLAYSHOT do wear tap Hold reading` |
 | Tap a button that asks you to tap again (its label changes to "Tap again..." or "Confirm") | `PLAYSHOT do wear tap2 Stop Timer` |
 | Tap a position | `PLAYSHOT do wear tapxy 227 300` |
 | Scroll to see what is below | `PLAYSHOT do wear swipe up` |
@@ -131,7 +135,7 @@ For each screen in order:
    If a tap seems to do nothing, run `ui` once. If the label changed to "Tap again..." and changes back after a few seconds, use `tap2` on the original label. Never put `wait` or `ui` between two taps.
 3. Capture: `PLAYSHOT shot wear PKG 01-live-meter --out OUT`. Name shots `01-name`, `02-name`, ... in the order Play should show them.
 4. If you can view images, open the PNG and check the content rules. To redo a shot, reach the screen again and take it with the same name and `--replace`. The flow keeps only the last one.
-5. If you are stuck on a screen, `PLAYSHOT do wear open` restarts the app.
+5. If a search fails, use the visible controls listed in the result to choose your next step. Use a manual swipe to inspect unknown content or frame a shot.
 
 Watch apps with a Tile also get a Tile shot. Find the Tile class with `grep -rn -B6 "BIND_TILE_PROVIDER" --include=AndroidManifest.xml .`. Take the `android:name` of that `<service>`. If it starts with a dot, put the module's `namespace` from `build.gradle` or `build.gradle.kts` in front, giving for example `com.example.app.tile.MyTileService`. Then:
 
