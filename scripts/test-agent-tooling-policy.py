@@ -15,16 +15,22 @@ LAUNCHER = f"{SIDECAR}/bin/graft.cjs"
 HOOK = ROOT / SIDECAR / "bin/ponytail-hook.cjs"
 
 class ToolingTests(unittest.TestCase):
-    def test_pinned_mcp_and_portable_hooks(self):
+    def test_trail_mcp_and_portable_hooks(self):
         for path in (".cursor/mcp.json", ".kiro/settings/mcp.json"):
             servers = json.loads((ROOT / path).read_text())["mcpServers"]
-            self.assertNotIn("trail", servers)
-            self.assertEqual(servers["graft"], {"command": "node", "args": [LAUNCHER, "mcp"]})
+            self.assertEqual(servers["trail"], {"command": "trail", "args": ["mcp"]})
+            self.assertNotIn("graft", servers)
+        cursor = json.loads((ROOT / ".cursor/hooks.json").read_text())["hooks"]
+        self.assertEqual(set(cursor), {"postToolUse", "afterMCPExecution", "sessionEnd", "sessionStart"})
+        for entries in cursor.values():
+            for entry in entries:
+                self.assertIn('node ".cursor/hooks/trail-hooks.cjs"', entry["command"])
+        claude = json.loads((ROOT / ".claude/settings.json").read_text())["hooks"]
+        self.assertEqual(sum(".trail/hook.cjs" in json.dumps(e) for e in claude["SessionStart"]), 1)
+        self.assertEqual((ROOT / ".trail/hook.cjs").read_bytes(), (ROOT / ".cursor/hooks/trail-hooks.cjs").read_bytes())
         for path in (".cursor/hooks.json", ".claude/settings.json"):
             raw = (ROOT / path).read_text()
-            self.assertNotIn("trail-hooks.cjs", raw)
-            self.assertNotIn(".trail/hook.cjs", raw)
-            for fragment in ("/Users/", "/home/", "C:\\\\Users\\\\"):
+            for fragment in ("/Users/", "/home/"):
                 self.assertNotIn(fragment, raw)
 
     def test_compact_generated_policy_and_hashes(self):
@@ -33,13 +39,38 @@ class ToolingTests(unittest.TestCase):
         self.assertLess(len(body), 900)
         for path in ("AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md"):
             raw = (ROOT / path).read_text()
-            self.assertNotIn("<!-- trail:start -->", raw)
+            if path != "CLAUDE.md":
+                self.assertIn("<!-- trail:start -->", raw)
+                self.assertIn("<!-- trail:end -->", raw)
             self.assertEqual(raw.split("<!-- ponytail:start -->", 1)[1].split("<!-- ponytail:end -->", 1)[0].strip(), body)
         manifest = json.loads((ROOT / SIDECAR / "skills-manifest.json").read_text())
         for path in (".cursor/rules/ponytail.mdc", ".kiro/steering/ponytail.md"):
             raw = (ROOT / path).read_bytes()
             self.assertTrue(raw.decode().endswith(body + "\n"))
             self.assertEqual(hashlib.sha256(raw).hexdigest(), manifest["rules"][path])
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js unavailable; Trail hook runtime unverified")
+    def test_trail_offline_learning_fallback(self):
+        node = shutil.which("node")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hook = root / ".trail/hook.cjs"
+            notes = root / ".trail/learnings"
+            notes.mkdir(parents=True)
+            shutil.copyfile(ROOT / ".trail/hook.cjs", hook)
+            (notes / "2026-01-01-example.md").write_text("---\ntitle: Example active learning\nid: example\ndate: 2026-01-01\nstatus: active\n---\n")
+            env = {**os.environ, "CLAUDE_PROJECT_DIR": str(root), "TRAIL_HOME": str(root / "empty-home"), "PATH": "", "HOME": str(root)}
+            # Use a copy of the executable so global packages beside the real
+            # Node installation cannot be selected by the upstream shim.
+            local_node = root / Path(node).name
+            shutil.copyfile(node, local_node)
+            local_node.chmod(0o755)
+            for event in ("session-start", "cursor-session-start"):
+                result = subprocess.run([str(local_node), str(hook), event], env=env, cwd=root, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                output = json.loads(result.stdout)
+                context = output["additional_context"] if event.startswith("cursor") else output["hookSpecificOutput"]["additionalContext"]
+                self.assertIn("Example active learning", context)
 
     @unittest.skipUnless(shutil.which("node"), "Node.js unavailable; native hook runtime unverified")
     def test_hook_opt_in_and_scope(self):

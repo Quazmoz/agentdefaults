@@ -65,7 +65,7 @@ This inference release defect requires both model-serving application changes an
 
 ## Optional `.claude/` Runtime Integration
 
-The checked-in `.claude/settings.json` configures opt-in Ponytail lifecycle hooks (inactive unless `AGENTDEFAULTS_PONYTAIL_NATIVE=1`). The former Trail hooks have been retired in favor of pinned Graft and optional historical notes. It does not contain a Graft status line, Graft hooks, or a Graft command allowlist. Local bootstrap may alter effective configuration.
+The checked-in `.claude/settings.json` configures opt-in Ponytail lifecycle hooks (inactive unless `AGENTDEFAULTS_PONYTAIL_NATIVE=1`). The shared Trail session-start hook remains active for repository learnings; Trail-code is the successor to Graft. The pinned legacy Graft launcher does not replace it. It does not contain a Graft status line, Graft hooks, or a Graft command allowlist. Local bootstrap may alter effective configuration.
 
 Read [`.claude/README.md`](../../.claude/README.md) only when changing or troubleshooting Claude runtime integration; use the [pinned tooling guide](../AGENT_TOOLING.md) for bootstrap and Graft invocation. Do not assume untracked generated helpers are present.
 
