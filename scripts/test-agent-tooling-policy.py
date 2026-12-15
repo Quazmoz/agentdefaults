@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Guard portable opt-in agent tooling and exercise the native hook without external packages."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+SIDECAR = ".agent-tools/ponytail-graft"
+LAUNCHER = f"{SIDECAR}/bin/graft.cjs"
+HOOK = ROOT / SIDECAR / "bin/ponytail-hook.cjs"
+
+class ToolingTests(unittest.TestCase):
+    def test_pinned_mcp_and_portable_hooks(self):
+        for path in (".cursor/mcp.json", ".kiro/settings/mcp.json"):
+            servers = json.loads((ROOT / path).read_text())["mcpServers"]
+            self.assertNotIn("trail", servers)
+            self.assertEqual(servers["graft"], {"command": "node", "args": [LAUNCHER, "mcp"]})
+        for path in (".cursor/hooks.json", ".claude/settings.json"):
+            raw = (ROOT / path).read_text()
+            self.assertNotIn("trail-hooks.cjs", raw)
+            self.assertNotIn(".trail/hook.cjs", raw)
+            for fragment in ("/Users/", "/home/", "C:\\\\Users\\\\"):
+                self.assertNotIn(fragment, raw)
+
+    def test_compact_generated_policy_and_hashes(self):
+        core = (ROOT / SIDECAR / "bootstrap-core.cjs").read_text()
+        body = core.split("const PONYTAIL_FENCE_BODY = `", 1)[1].split("`;", 1)[0]
+        self.assertLess(len(body), 900)
+        for path in ("AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md"):
+            raw = (ROOT / path).read_text()
+            self.assertNotIn("<!-- trail:start -->", raw)
+            self.assertEqual(raw.split("<!-- ponytail:start -->", 1)[1].split("<!-- ponytail:end -->", 1)[0].strip(), body)
+        manifest = json.loads((ROOT / SIDECAR / "skills-manifest.json").read_text())
+        for path in (".cursor/rules/ponytail.mdc", ".kiro/steering/ponytail.md"):
+            raw = (ROOT / path).read_bytes()
+            self.assertTrue(raw.decode().endswith(body + "\n"))
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), manifest["rules"][path])
+
+    @unittest.skipUnless(shutil.which("node"), "Node.js unavailable; native hook runtime unverified")
+    def test_hook_opt_in_and_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            hook = root / SIDECAR / "bin/ponytail-hook.cjs"
+            hook.parent.mkdir(parents=True)
+            shutil.copyfile(HOOK, hook)
+            env = os.environ.copy()
+            env.pop("AGENTDEFAULTS_PONYTAIL_NATIVE", None)
+            def run(action, enabled=False):
+                return subprocess.run(["node", str(hook), action], env={**env, **({"AGENTDEFAULTS_PONYTAIL_NATIVE": "1"} if enabled else {})}, capture_output=True, text=True, timeout=10)
+            for action in ("activate", "track", "subagent"):
+                result = run(action)
+                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
+            self.assertFalse((root / SIDECAR / "state").exists())
+            self.assertNotEqual(run("../bad").returncode, 0)
+            self.assertNotEqual(run("activate", True).returncode, 0)
+            pkg = root / SIDECAR / "node_modules/@dietrichgebert/ponytail"
+            (pkg / "hooks").mkdir(parents=True)
+            (pkg / "package.json").write_text("{}")
+            (pkg / "hooks/ponytail-activate.js").write_text("process.stdout.write(JSON.stringify([process.env.CLAUDE_CONFIG_DIR,process.env.XDG_CONFIG_HOME,process.env.PLUGIN_DATA ?? null]))")
+            result = run("activate", True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout), [str(root / ".claude"), str(root / SIDECAR / "state/config"), None])
+
+if __name__ == "__main__":
+    unittest.main()

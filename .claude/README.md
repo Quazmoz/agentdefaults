@@ -20,8 +20,9 @@ The source of truth is `.claude/settings.json`.
 |---|---|
 | UserPromptSubmit | `.agent-tools/ponytail-graft/bin/ponytail-hook.cjs track` |
 | SessionStart (startup/resume/clear/compact) | `.agent-tools/ponytail-graft/bin/ponytail-hook.cjs activate` |
-| SessionStart | `.trail/hook.cjs session-start` (shell tolerates failure) |
 | SubagentStart | `.agent-tools/ponytail-graft/bin/ponytail-hook.cjs subagent` |
+
+Ponytail lifecycle hooks return immediately unless `AGENTDEFAULTS_PONYTAIL_NATIVE=1` is explicitly set for the session. The retired Trail hook is not invoked; historical notes remain available on demand.
 
 The checked-in settings contain no Graft status line, Graft hook entries, or Graft command allowlist. Bootstrap or local configuration may change the effective runtime. Inspect actual settings and installed tools before making compatibility claims.
 

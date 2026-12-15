@@ -25,6 +25,7 @@ Component validators exist for focused development and regression diagnosis:
 ```text
 validate-agentdefaults-core.py
 validate-ponytail-graft.py
+test-agent-tooling-policy.py
 validate-engineering-contracts.py
 validate-cross-tool-routing.py
 validate-context-footprint.py

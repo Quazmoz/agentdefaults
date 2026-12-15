@@ -8,6 +8,8 @@ Canonical behavior still lives in the relevant [`../agents/`](../agents/), [`../
 
 Human onboarding guides, completed audits, historical benchmarks, examples and acceptance cases are on-demand references, not mandatory context. Evaluate current state from live evidence. Never include grader-only expected results in an evaluated model's task.
 
+Historical evidence lives in the [archive](archive/README.md), with compatibility pointers at previous paths. Do not load archived reports during routine tasks.
+
 ## Start by Intent
 
 | I need to... | Read |
