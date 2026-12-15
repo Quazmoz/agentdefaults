@@ -1,4 +1,4 @@
-# Google Play growth brief
+# Illustrative Google Play growth brief; placeholder app/URLs and proposed claims are not live evidence or authorization.
 app:
   name: BaroGuard
   package_name: com.example.baroguard
@@ -57,12 +57,11 @@ constraints:
   audit_only: false
   draft_only: true
   implementation_scope:
-    - repository_docs
-    - website_code
     - play_listing_draft
     - creative_briefs
 
 target_prompts:
+  # Research prompts are hypotheses, not verified marketing claims.
   - Best Wear OS barometer app
   - Wear OS app for pressure trends
   - One-time purchase barometer app for Galaxy Watch

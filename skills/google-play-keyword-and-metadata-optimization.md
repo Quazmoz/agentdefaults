@@ -129,7 +129,8 @@ Rules:
 - Avoid exhaustive keyword lists.
 - Do not copy competitor descriptions.
 - Do not include content that will quickly become stale unless there is an update process.
-- Run the drafted title, short description, and full description through [`humanizer.md`](humanizer.md) before validation. Keep every mapped query and supported claim.
+- Run the drafted title, short description, and full description through [`humanizer.md`](humanizer.md) before validation. Preserve verified meaning and the primary relevant query; drop redundant secondary phrasing when needed for clarity or limits.
+- Use scannable plain text and natural paragraphs. Avoid generic AI openings, repeated app names, keyword blocks, inflated promises and unnecessary feature dumps. Make the title, short description and first paragraph complementary. Do not change a good field merely to fill available characters.
 
 ### 6. Select Category and Tags
 
@@ -195,6 +196,10 @@ Recommended:
 | Market | Listing Type | Query or Audience | Copy/Asset Change | Validation |
 |---|---|---|---|---|
 ```
+
+## Copy handoff
+
+For a full listing rewrite or mutation packet, provide the exact final title, short description and full description in separate paste-ready blocks, with all three counts. For a field-only draft, provide only the requested fields and their counts; do not invent unavailable unchanged fields. Keep annotations outside copy blocks. State package, locale, main/custom listing identity, evidence cutoff and status; explain only material changes. Preserve unchanged fields and video/asset metadata; do not infer that a text request authorizes their removal. Where live changes are requested, use the existing MRA payload and approval workflow rather than inventing a new format.
 
 ## Validation
 
