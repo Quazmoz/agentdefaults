@@ -217,7 +217,7 @@ For Graft, inspect:
 
 For Ponytail, inspect:
 
-- installed `AGENTS.md` as the compact canonical instruction body;
+- installed `AGENTS.md` as upstream reference for optional modes, not default persistent context;
 - every `skills/*/SKILL.md` that will be copied;
 - `hooks/claude-codex-hooks.json` and its referenced scripts;
 - the installed package version and published file list; and
@@ -405,34 +405,20 @@ to Graft `kind: owned` files such as `.cursor/rules/graft.mdc`,
 
 On a fresh clone the ignored Graft wiring stamp is absent. Therefore the
 documented bootstrap must run local `graft init` and the deterministic
-local-launch post-processing before an agent session starts. Do not claim that
+local-launch post-processing before optional tooling is used in an agent session. Do not claim that
 copying tracked wiring without installing/bootstrap is sufficient.
 
 ## 6. Install Ponytail's repository adapters
 
-Derive the compact canonical Ponytail body from the installed package's
-`AGENTS.md`, removing only its Ponytail-repository self-reference when present.
-Copy it verbatim inside `ponytail:*` fences in:
-
-- `AGENTS.md` for Codex and other AGENTS-aware hosts;
-- `CLAUDE.md` for Claude Code; and
-- `.github/copilot-instructions.md` for GitHub Copilot Chat/CLI.
-
-Append this fixed composition note inside the same fence, after the canonical
-body:
+Use the compact implementation-economy policy from AgentDefaults' tracked bootstrap as the single source of truth. Do not copy the upstream persona into persistent context. The managed body is:
 
 ```md
-> **Ponytail + Graft precedence.** Ponytail governs how much code to write,
-> never whether to keep a safeguard. Repository-specific instructions win over
-> Ponytail defaults. No Ponytail rule authorizes weakening security,
-> trust-boundary validation, error handling that prevents data loss,
-> accessibility, or anything explicitly requested. Before writing new code,
-> answer ladder rung 2 by querying this repository's locked Graft launcher.
+## Implementation economy (Ponytail)
+
+Prefer the simplest correct change: reuse repository code, standard library and existing platform/dependency capabilities before adding new code. These are defaults, not a ban on necessary abstractions, architecture, tests, accessibility or safeguards. Scale investigation and verification to risk. Use the optional Ponytail skills for dedicated simplification work. Native lifecycle modes require explicit session opt-in. Repository/task authority and evidence override optimization preferences.
 ```
 
-Verify the extracted Ponytail body is byte-identical in all three shared files.
-Heading demotion, if required to preserve a host file's hierarchy, must be a
-deterministic transformation applied identically on every run.
+Place it byte-identically in the `ponytail:*` fences of `AGENTS.md`, `CLAUDE.md`, and `.github/copilot-instructions.md`. Preserve unrelated instructions. The locked upstream skills remain available on demand.
 
 Create or refresh these whole-file instruction adapters from the same canonical
 body, with upstream-compatible frontmatter:
@@ -483,8 +469,8 @@ using its user-global plugin.
    and default-mode state remain per repo;
 5. clear plugin-only host variables that would make a project hook emit the
    wrong host output schema; and
-6. load only the allowlisted local hook file, failing loudly on an unknown
-   action or missing package.
+6. reject unknown actions, then return exit 0 without loading packages, writing state or emitting instructions unless the session explicitly sets `AGENTDEFAULTS_PONYTAIL_NATIVE=1`;
+7. when opted in, load only the allowlisted local hook file, failing loudly on a missing package.
 
 Merge one Ponytail-owned entry into each applicable array in
 `.claude/settings.json`, preserving Graft and every foreign hook entry:
@@ -590,7 +576,7 @@ sidecar instead. Document:
 - the three instruction fences and collision matrix;
 - why Graft owns the only Claude statusline;
 - ignored graph/dependency/state directories; and
-- that every clone/machine must run bootstrap before opening an agent session.
+- that every clone/machine must run bootstrap before using optional Graft or native Ponytail modes, and that ordinary sessions need neither.
 
 Documentation must be deterministic and contain no timestamp, duration,
 hostname, username, home path, or absolute checkout path.
@@ -618,8 +604,7 @@ executed check separately.
   dependency state when safe, then `npm ls --prefix
   .agent-tools/ponytail-graft --depth=0`.
 - Compare installed package versions with exact manifest and lockfile versions.
-- Confirm the Ponytail canonical body and skills came from that installed
-  package, and record source SHAs when a clone was required.
+- Confirm the compact managed policy matches the AgentDefaults bootstrap and the optional skills came from the locked installed package; record source SHAs when a clone was required.
 - Scan tracked generated files for absolute target/home paths and fail if any
   appear.
 
@@ -655,9 +640,7 @@ no-cache switch is verified; do not fake isolation by changing `HOME`.
   `tools/list` handshake for every configured host schema that can be exercised.
 - Execute each Claude Graft helper directly with safe representative input and
   require exit 0.
-- Execute Ponytail `activate`, `subagent`, and `track` wrappers with valid sample
-  input; confirm the expected instruction output and that all state lands only
-  in the repo's ignored paths.
+- Execute Ponytail `activate`, `subagent`, and `track` wrappers without opt-in and require exit 0, empty output and no state change. Repeat with `AGENTDEFAULTS_PONYTAIL_NATIVE=1` and valid sample input; confirm expected instruction output and repo-local ignored state.
 - Confirm `.claude/settings.json` contains exactly one Graft entry and one
   Ponytail entry for each event they own, and that all foreign hooks survive.
 - Run repository-native lint/config/docs checks relevant to the files changed.

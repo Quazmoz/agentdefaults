@@ -278,14 +278,10 @@ for (const t of RESTORE_TARGETS.filter((x) => x !== '.claude/settings.json')) {
 
 /* --------------------------------------------- 5. Ponytail instruction tier */
 
-// Canonical body = the locked package's AGENTS.md minus its ponytail-repo
-// self-reference, plus the fixed precedence note. Identical bytes everywhere.
-const COMPOSITION_NOTE = `> **Ponytail + Graft precedence.** Ponytail governs how much code to write,
-> never whether to keep a safeguard. Repository-specific instructions win over
-> Ponytail defaults. No Ponytail rule authorizes weakening security,
-> trust-boundary validation, error handling that prevents data loss,
-> accessibility, or anything explicitly requested. Before writing new code,
-> answer ladder rung 2 by querying this repository's locked Graft launcher.`;
+// Short repository policy; full upstream instructions are available via optional skills.
+const PONYTAIL_FENCE_BODY = `## Implementation economy (Ponytail)
+
+Prefer the simplest correct change: reuse repository code, standard library and existing platform/dependency capabilities before adding new code. These are defaults, not a ban on necessary abstractions, architecture, tests, accessibility or safeguards. Scale investigation and verification to risk. Use the optional Ponytail skills for dedicated simplification work. Native lifecycle modes require explicit session opt-in. Repository/task authority and evidence override optimization preferences.`;
 
 const BRIDGE_BODY = `## Repository-local agent tools
 
@@ -296,13 +292,6 @@ example in generated Graft guidance is shorthand for that repository-local
 launcher. Never substitute a global \`graft\` or an unpinned \`npx\` invocation.
 Ponytail governs implementation economy; Graft supplies repository evidence,
 especially for Ponytail ladder rung 2 (reuse what already exists).`;
-
-const rawPonytail = fs.readFileSync(path.join(ptDir, 'AGENTS.md'), 'utf8');
-const PONYTAIL_BODY = rawPonytail
-  .replace(/\n\(Yes, this file also applies to agents working on the ponytail repo itself\.[^)]*\)\s*$/, '\n')
-  .replace(/\s+$/, '');
-if (PONYTAIL_BODY.includes('ponytail repo itself')) problem('ponytail self-reference not stripped; upstream wording changed');
-const PONYTAIL_FENCE_BODY = `${PONYTAIL_BODY}\n\n${COMPOSITION_NOTE}`;
 
 for (const f of ['AGENTS.md', 'CLAUDE.md', '.github/copilot-instructions.md']) {
   upsertFence(path.join(REPO, f), 'ponytail', PONYTAIL_FENCE_BODY);
@@ -470,7 +459,7 @@ pin different versions and neither depends on a machine-wide install.
 Integrity comes from \`.agent-tools/ponytail-graft/package-lock.json\`; \`npm ci\`
 installs exactly those bytes.
 
-## Bootstrap (required in every clone, on every machine)
+## Bootstrap (required only when using the optional tooling)
 
 \`\`\`bash
 node .agent-tools/ponytail-graft/bootstrap.cjs
@@ -478,7 +467,7 @@ node .agent-tools/ponytail-graft/bootstrap.cjs
 
 Tracked wiring alone is not enough: \`node_modules/\` and the Graft graph are
 ignored, and Graft's generated hook shims must be re-localized after each
-\`graft init\`. Run bootstrap **before** opening an agent session in a fresh clone.
+\`graft init\`. Run bootstrap before using Graft or opting into native Ponytail modes in a fresh clone; ordinary agent sessions can proceed without it.
 It is convergent — a second run changes nothing.
 
 ## Canonical Graft invocation
@@ -528,6 +517,8 @@ instruction tier plus the repo-local Graft CLI — not repo-local MCP or lifecyc
 hooks. Instruction tier is real support, but it is not the native Ponytail
 plugin: there is no automatic mode switching (\`ultra\`, \`lite\`, \`off\`) outside
 Claude Code.
+
+Native Ponytail lifecycle modes are off unless the session explicitly sets AGENTDEFAULTS_PONYTAIL_NATIVE=1. The compact implementation-economy policy is always available; full skills are task-specific. On macOS/Linux, start an opted-in session with AGENTDEFAULTS_PONYTAIL_NATIVE=1 claude after bootstrapping. No separate Trail runtime is needed.
 
 ## Instruction fences
 

@@ -1,8 +1,8 @@
 {
   "rules": {
-    ".cursor/rules/ponytail.mdc": "324ed2ce69708bb661f77f6d94db3713cc5f8ee4b3da34539f002b0b5a4f814c",
+    ".cursor/rules/ponytail.mdc": "c8bb81706d03a10c0e4d7ccfd38985ba4151ad0664e2e2843517d6332d4971dc",
     ".cursor/rules/ponytail-graft-local.mdc": "1c75d4ec4821c5167e784c1a447e0948e5416f7b164f8cae9dd7f8ead220bf34",
-    ".kiro/steering/ponytail.md": "118ffb79f19be2aab934e3ffb89616ce7bca804d0f6398c09b5c62f8146466b0",
+    ".kiro/steering/ponytail.md": "8b8a16e45937f8e554a72f242d848b4a50987af88a30d6c4d1424f07672a3279",
     ".kiro/steering/ponytail-graft-local.md": "5fdff9fde97ed9363fb717986a971ca5806c1143becb1e885c45a2c267ab0f3f"
   },
   "skills": {

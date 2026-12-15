@@ -85,7 +85,7 @@ Do not run unbounded rebuild/install loops. Do not use `npm rebuild --build-from
 Hardening does not change the established division of responsibility:
 
 - Graft supplies repository context and graph-first discovery.
-- Ponytail governs implementation economy and reuse.
+- Ponytail supplies optional implementation-economy guidance; native lifecycle activation is explicitly opt-in (`AGENTDEFAULTS_PONYTAIL_NATIVE=1`). Ordinary tasks must not preload the full upstream persona.
 - repository-specific instructions outrank Ponytail defaults;
 - neither tool may weaken security, validation, accessibility, data-loss protection, or explicitly requested behavior;
 - both packages remain exact, repo-local sidecar dependencies;

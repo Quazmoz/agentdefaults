@@ -23,15 +23,6 @@
             "statusMessage": "Loading ponytail mode..."
           }
         ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.trail/hook.cjs\" session-start || exit 0",
-            "timeout": 10
-          }
-        ]
       }
     ],
     "SubagentStart": [
