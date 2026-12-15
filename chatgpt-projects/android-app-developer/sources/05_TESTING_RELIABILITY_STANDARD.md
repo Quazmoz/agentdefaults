@@ -128,6 +128,14 @@ For crashes/ANRs:
 
 Zero crashes does not imply zero ANRs, and zero ANRs does not imply a healthy UX.
 
+## Verify raw-source test inputs
+
+When JVM tests read locale XML, manifest, backup rules or build scripts directly, declare the exact file families as named Gradle `Test` inputs. Use relative path sensitivity for repository files. The merged Android resources and classpath do not necessarily fingerprint raw files read by a test. Keep the inputs scoped to what the tests consume, not the whole checkout.
+
+For a new or repaired source-only guard, run the baseline, remove one required value in an isolated scratch checkout, and prove the same normal test task **executes and fails**. Restore the file and prove the original passes. Don't use `--rerun-tasks` for the invalidation proof: it masks a missing input. Distinguish executed results from `UP-TO-DATE` and `FROM-CACHE` in the evidence. Source checks are not localized artifact or device checks.
+
+If Mockito's Java 21+ inline engine fails before individual assertions because the runner disallows dynamic self-attachment, use the already-pinned Mockito jar as a test-worker startup agent with a Gradle classpath-backed argument provider. Do not change the app runtime, disable mocks/tests, or weaken the runner. See the [Mockito instrumentation documentation](https://github.com/mockito/mockito/blob/main/mockito-core/src/main/java/org/mockito/Mockito.java#L252).
+
 ## Completion
 
 Use `TESTED` only when the stated tests actually ran successfully. Preserve `UNKNOWN` when evidence was unavailable.

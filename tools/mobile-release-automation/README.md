@@ -14,6 +14,75 @@ For the cross-platform desired-state workflow, start with
 [`AUTOMATION.md`](AUTOMATION.md) and
 [`desired-state.example.json`](desired-state.example.json).
 
+**Video walkthrough:** [I Connected AI to Google Play Console Using MCP](https://www.youtube.com/watch?v=L4ACSLSWfvQ)
+gives a short overview of what MRA does and how an agent uses it.
+
+## At a glance
+
+| | |
+|---|---|
+| What you get | An operator CLI (`mra`) and a local MCP server (`mra-agent-mcp`) that let Claude Code, Codex, or another MCP client read and change Google Play, RevenueCat, and AdMob state, with approval gates on risky writes |
+| OS | macOS is the supported platform. Credential storage uses Keychain, and high-risk MCP writes need a native macOS approval dialog. Elsewhere, reads can work with `BWS_ACCESS_TOKEN` injected, but high-risk MCP writes are denied |
+| Runtime | Python 3.10 or newer |
+| External tools | Bitwarden Secrets Manager CLI (`bws`); RevenueCat CLI (`rc`) if you use RevenueCat |
+| Accounts | A Google Play developer account and a Google Cloud project for the service account; RevenueCat and AdMob are optional |
+| Setup docs | [INSTALL.md](INSTALL.md) (install and first-time credentials), [quickstart](../../docs/quickstarts/mobile-release-automation.md) (end-to-end tasks), [SECURITY.md](SECURITY.md) (trust boundary) |
+
+MRA is an independent project. It is not affiliated with or endorsed by Google,
+RevenueCat, or Bitwarden. It can publish releases and change live store and
+monetization settings, so start with reads and dry-runs on an internal track.
+
+## Which MRA command should I use?
+
+MRA is **optional executable tooling**, not just an agent prompt. Use it only after installation and local authentication.
+
+| Entry point | Who uses it | Typical use |
+|---|---|---|
+| `mra-agent` | Local operator or constrained agent | Credential readiness, binding Bitwarden UUID references, local signing setup/status/build |
+| `mra` | Trusted **operator CLI** | App profiles, Play/AdMob operations, dry-runs, deliberate writes with exact `--yes` authorization |
+| `mra-mcp` / `mra-agent-mcp` | MCP-capable AI client | Supported **risk-gated** local MCP server; reads/planning, contained writes, native approval for high-risk changes |
+| `python -m mra.mcp_server` | Legacy compatibility only | **Do not use for new clients**; real mutations still require separate native approval |
+
+### First successful run (macOS)
+
+1. [Install/update MRA](INSTALL.md) in `tools/mobile-release-automation/.venv` and activate that environment or use the full `.venv/bin/` executable path. Install the official Bitwarden Secrets Manager `bws` CLI separately.
+2. Set up [credential bindings](#secret-architecture) **locally**: Bitwarden machine account in Keychain, Google Play publisher credential by UUID, separate RevenueCat Play validation credential by UUID, official RevenueCat CLI **browser OAuth**, and optional AdMob desktop OAuth.
+3. Diagnose before any mutations:
+
+   ```bash
+   # From tools/mobile-release-automation after activating .venv:
+   mra-agent doctor
+   mra --help
+   mra-agent signing status --name play-upload
+   ```
+
+   Signing is optional; its status can report not configured until you set it up. Other checks may fail until their credentials have been provisioned.
+4. Create a non-secret app profile and inspect current state:
+
+   ```bash
+   mra profile set --slug myapp --package-name com.example.myapp
+   mra play listings --profile myapp
+   ```
+
+5. Connect your AI client to the **supported** risk-gated MCP server, then have it call `approval_policy`, `profile_get`, and the appropriate vendor read tools before proposing changes. For Claude Code, substitute the **absolute path** to your checkout:
+
+   ```bash
+   claude mcp add mobile-release-automation -- \
+     /absolute/path/to/agentdefaults/tools/mobile-release-automation/.venv/bin/mra-agent-mcp
+   ```
+
+   Agent tool call example (not a shell command):
+
+   ```text
+   approval_policy()
+   profile_get(profile="myapp")
+   play_list_tracks(profile="myapp")
+   ```
+
+   For declarative changes, follow [`AUTOMATION.md`](AUTOMATION.md) and supply secret-free desired state to `mra_plan` → review → `mra_apply` → `mra_verify`. For end-to-end tasks, see the [mobile automation quickstart](../../docs/quickstarts/mobile-release-automation.md).
+
+**Authorization:** reads, dry-runs, and some contained MCP changes can run directly; high-risk MCP writes require native local operator approval. The operator CLI's `--yes` is **not** a general-purpose agent bypass: use it only for the specific action and target the user explicitly authorized. Do not put plaintext credentials in MCP arguments, task prompts, Git, Gradle source, or logs. [Security model and shell-access limitation](SECURITY.md): MCP redaction does not isolate credentials from an agent with unrestricted same-user macOS shell/Keychain access.
+
 ## Platform model
 
 | Platform | Authentication | Automation status |
@@ -73,7 +142,7 @@ For an MCP-capable client:
 
 ```bash
 claude mcp add mobile-release-automation-agent -- \
-  /absolute/path/to/tools/mobile-release-automation/.venv/bin/python \
+  /absolute/path/to/agentdefaults/tools/mobile-release-automation/.venv/bin/python \
   -m mra.secure_mcp_server
 ```
 
@@ -193,7 +262,7 @@ One-time setup is intentionally operator-interactive:
 ```bash
 mra-agent signing configure \
   --name play-upload \
-  --keystore /Users/quinnfavo/my-release-key.jks \
+  --keystore /path/to/upload-key.jks \
   --alias my-key-alias
 ```
 
@@ -328,8 +397,15 @@ High-risk MCP actions do **not** accept an agent-controlled `confirm=true` bypas
 They invoke the native local human-approval gate and fail closed if the operator
 declines, times out, or the approval UI is unavailable.
 
-The operator `mra` CLI remains a separate trust surface and uses explicit
-operator confirmation such as `--yes` for mutation commands.
+When the current user prompt explicitly preauthorizes an exact mutation, the
+prompt itself is the human authorization. Agents with the local operator CLI
+should use `mra --yes` for only those named actions instead of invoking the
+high-risk MCP tool and forcing a redundant popup. Any scope expansion requires
+new authorization.
+
+The operator `mra` CLI is therefore the prompt-preauthorized trust surface;
+`--yes` means "execute the exact action already authorized by the operator",
+not "approve arbitrary future mutations".
 
 ## Plan, apply, verify
 
@@ -383,7 +459,9 @@ Snapshots returned through MCP are defensively redacted.
 
 MRA currently automates:
 
-- AAB upload
+- single- and multi-AAB upload
+- atomic same-track multi-AAB releases
+- atomic multi-track form-factor releases within one Play edit
 - track reads and releases
 - promotion between tracks
 - staged rollout fractions
@@ -392,7 +470,12 @@ MRA currently automates:
 - approval-bound localized one-time-product pricing plans
 - localized store listings
 - read-only listing inventory/single-locale fetch for translation audits
-- screenshots/images
+- screenshots/images; `play_replace_image_set` swaps one locale's whole
+  phone or Wear carousel in a single edit: it checks the live set against
+  the caller's sha256 snapshot, uploads in filename order, verifies hashes
+  in the edit, validates, commits once and reads back. An identical set is
+  skipped; any failure discards the edit. Dry-run first, then pass its
+  `before` hashes as `expected_current`
 - Google Group tester configuration
 - country availability
 - reviews and developer replies
@@ -401,6 +484,47 @@ MRA currently automates:
 Read-only operations discard their temporary edit. Dry-run edit mutations are
 validated and discarded. A committed public-facing change is approval-gated.
 
+For separate phone and Wear AABs that share one Play package, publish both in
+one edit/release:
+
+```bash
+mra --yes play publish \
+  --profile wristbridge \
+  --track internal \
+  --aab /path/to/app-release.aab \
+  --aab /path/to/wear-release.aab
+```
+
+The MCP equivalent is
+`play_publish_bundles(profile, aab_paths, track="internal", dry_run=false)`.
+
+If Play has dedicated Wear tracks enabled, do not force the Wear AAB into the
+mobile track. Read the live track IDs and publish the coordinated set inside one
+edit instead:
+
+```bash
+mra --yes play publish-set \
+  --profile jetlag \
+  --track-aab internal=/path/to/phone-release.aab \
+  --track-aab wear:internal=/path/to/wear-release.aab
+```
+
+MCP:
+
+```text
+play_publish_track_set(
+  profile="jetlag",
+  track_aab_paths={
+    "internal": ["/path/to/phone-release.aab"],
+    "wear:internal": ["/path/to/wear-release.aab"]
+  },
+  dry_run=false
+)
+```
+
+Use the exact form-factor track IDs returned by Play for that app. The complete
+set is uploaded, validated, and committed under one package edit.
+
 For read-only listing/localization assessment from the operator CLI:
 
 ```bash
@@ -408,15 +532,156 @@ mra play listings --profile medtick
 mra play listing --profile medtick --language en-US
 ```
 
-These commands never commit an edit. Agent-side translation review should use `skills/google-play-listing-localization-review.md` and must not call the approval-gated update tool until the operator separately approves a concrete locale diff.
+These commands never commit an edit. Agent-side translation review should use `skills/google-play-listing-localization-review.md`.
+
+MRA 1.10.0 also exposes an operator listing mutation designed for prompt-preauthorized work:
+
+```bash
+mra --yes play listing-update \
+  --profile medtick \
+  --language de-DE \
+  --expected-current /tmp/medtick-de-before.json \
+  --body /tmp/medtick-de-after.json
+```
+
+Both JSON files contain the complete `language`, `title`, `shortDescription`,
+and `fullDescription`. The command refuses the write if live text differs from
+the expected-current snapshot, commits the update only after `--yes`, then
+re-reads Play and returns `status: verified` only on an exact match.
+
+### Safely create a missing Play Store locale
+
+`edits.listings.update` supports both create and update; the ordinary
+`listing-update` CLI intentionally covers **existing** locales only.
+Use the distinct, absence-checked `listing-create` command for genuinely
+missing translations. Create an approved complete JSON payload with exact
+`language`, `title`, `shortDescription`, and `fullDescription`.
+Do not claim the app UI is translated unless that shipped build is localized.
+
+```bash
+shasum -a 256 /tmp/es-ES.json
+mra play listing-create --profile wristrandom --language es-ES \
+  --body /tmp/es-ES.json --sha256 <sha256-of-exact-file> --dry-run
+# Only after specific authorization for package, locale, and exact SHA-256:
+mra --yes play listing-create --profile wristrandom --language es-ES \
+  --body /tmp/es-ES.json --sha256 <approved-sha256>
+```
+
+The command checks absence **inside the same Play edit as the PUT**,
+validates text lengths, refuses modified payloads, uses Play validation in
+dry-run, and reads the committed text back. It never overwrites an existing
+locale. On concurrent edits or uncertain writes, re-read Play before any
+retry. A successful API commit does **not** prove public publication; verify
+Play Console Publishing overview and public locale propagation. Neither the
+CLI's `--yes` nor this documentation grants blanket authorization.
+
+### Play edits, concurrency, and review state
+
+Every Play call that touches listings, tracks, images or testers runs inside a
+Play edit, reads included. Play allows one open edit per identity per app and
+[deletes the older edit](https://developers.google.com/android-publisher/edits)
+when another is created or when anyone commits a change. All MRA processes act
+as the same service account, so MRA holds a per-app lock
+(`$MRA_HOME/locks/play-edit-<package>.lock`) for each edit's lifetime.
+Concurrent `mra` calls for one app take turns. Different apps still run in
+parallel, so portfolio-wide reads can fan out across apps safely.
+
+The lock only covers this machine. An edit opened on another machine, by
+another tool using the same identity, or a Play Console change can still
+delete an MRA edit. MRA reports that as `classification: edit_invalidated`.
+Nothing from that edit was committed: retry a read, but re-read live state
+before retrying a write.
+
+Listing commits (`listing-create`, `listing-update`, growth-batch listing
+actions, and the image tools) send `changesInReviewBehavior=ERROR_IF_IN_REVIEW`, so they never
+cancel a submission already in review. Play's default would cancel it and
+resubmit everything. Two related refusals have their own classifications:
+
+- `changes_in_review`: a submission is in review. Nothing was committed. Wait,
+  or resolve it in Publishing overview.
+- `review_submission_blocked`: Play will not send this edit for review
+  automatically, which usually follows a rejection or a Console state that
+  needs a manual send. Nothing was committed. MRA never sets
+  `changesNotSentForReview` on listing writes, because that would queue the
+  change unsent behind other pending work. Resolve it in Publishing overview
+  and Policy status first.
+
+### No-build portfolio growth audit — live MRA verification required
+
+For Codex, Claude Code, or another agent with shell/MRA access, load
+`prompts/review/google-play-no-build-portfolio-audit.md` with
+`agents/google-play-growth-optimizer-agent.md`. The **first deliverable is
+not a recommendation**: complete the live Google Play baseline using the
+**already-authorized** local MRA session.
+
+```bash
+mra profile list
+mra doctor
+mra play tracks --profile <actual-profile>
+mra play listings --profile <actual-profile>
+mra play listing --profile <actual-profile> --language en-US
+mra play products --profile <actual-profile>
+mra play freshness --profile <actual-profile>
+```
+
+Inspect the real available locale set, product type, production track,
+MRA permissions and per-app errors before preparing recommendations. A
+doctor probe or GitHub draft alone **does not** prove live Play access.
+The installed profile/credentials are reused; agents must not request or
+relocate secret keys. If running remotely without the existing authorized
+environment, return `LIVE_AUDIT_BLOCKED` with exact access blockers, not
+fabricated live status. Only include fully live-verified actions in the
+single, later-approved immutable growth batch.
+`mra play freshness` checks export availability/recency, **not actual
+conversion or sales performance**; the agent must parse authorized reporting
+rows to rank business impact or flag the missing data.
+
+## One approval for an entire no-build Play growth batch
+
+For multi-app localization and supported localized OneTimeProduct price
+changes, Codex should use one **immutable, exact-SHA-256 manifest** instead
+of invoking per-item secure MCP tools and causing repeated native dialogs.
+
+```bash
+shasum -a 256 /tmp/play-growth-approved.json
+mra play growth-batch-check --manifest /tmp/play-growth-approved.json \
+  --sha256 <exact-manifest-sha256>
+# After the operator approves exactly: APPROVE PLAY GROWTH BATCH <sha256>
+mra --yes play growth-batch-apply --manifest /tmp/play-growth-approved.json \
+  --sha256 <approved-manifest-sha256>
+```
+
+The check is read-only, verifies all targets and proposed changes, and
+provides the exact review hash. Applying rechecks the entire batch before
+mutation, executes the approved actions one by one, stops on drift/error,
+and verifies read-back. **Cross-app changes are not atomic**: on failure
+report partial results and reconcile remotely before retrying. No automatic
+rollback and no silent new plans. Play Console managed publishing and
+public propagation require separate checks.
+
+Supported batch kinds: `listing-create`, `listing-update`, and
+`pricing-apply`. The manifest has at most 50 actions and a maximum
+seven-day validity window. No price amounts can be supplied outside a
+persisted, integrity-checked pricing plan. It does not authorize publishing
+an app, replacing screenshots, replying to reviews, changing subscriptions,
+or mutating RevenueCat/AdMob.
+
+For the exact schema, a representative manifest, and the single approval
+conversation contract, see
+`docs/quickstarts/google-play-one-approval-batch.md`.
+The operator CLI's `--yes` is a trust surface: it **does not verify**
+that the agent faithfully observed human approval. Codex must validate
+approval provenance from the current conversation before using it.
+The per-action secure MCP native dialogs remain intact when used outside
+this preauthorized operator batch.
 
 ## Localized one-time-product pricing
 
 MRA 1.8.0 adds a deterministic pricing-plan workflow for modern Google Play `OneTimeProduct` purchase options. Planning reads live Play state and uses Google's `convertRegionPrices` calculation endpoint; it does not mutate catalog state. The resulting plan is persisted and content-addressed by `plan_id`.
 
 ```bash
-mra play pricing-plan --profile medtick \\
-  --product-id <product-id> \\
+mra play pricing-plan --profile medtick \
+  --product-id <product-id> \
   --purchase-option-id <purchase-option-id>
 ```
 
@@ -537,7 +802,7 @@ install/open/pre-registration clicks and a click-through rate: intent, not
 outcome.
 
 The bulk export and the Console are not on the same schedule: as of September
-2026 data this account's `store_performance` CSVs still carry the legacy
+2026 data, the `store_performance` CSVs on the maintainer's account still carry the legacy
 `Store listing acquisitions`, `Store listing visitors`, and
 `Store listing conversion rate` columns. So MRA reads the report's actual header
 rather than assuming either schema:
@@ -574,7 +839,7 @@ figure never has to be trusted on its own.
 - Report families are generated per account, not guaranteed. An account can
   legitimately have no `acquisition/` or `financial-stats/` directory at all,
   which MRA reports as `report_not_generated` rather than as a failure.
-- Bulk report families do not advance together. Measured on this account,
+- Bulk report families do not advance together. Measured on one account,
   ratings were two days behind while the installs export had not been rewritten
   in eight and its newest row was thirteen days old. Probe each family; do not
   infer one from another.

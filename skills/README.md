@@ -60,6 +60,18 @@ If a skill is required for essentially every invocation of an agent, that relati
 | [`devops-documentation-engineering.md`](devops-documentation-engineering.md) | Evidence-backed DevOps docs-as-code/runbook/diagram behavior. |
 | [`devsecops-security-engineering.md`](devsecops-security-engineering.md) | Security analysis/hardening across DevOps/IaC/CI/CD/GitOps surfaces. |
 
+### Shutterstock stock photo intake and contributor uploads
+
+- [Shutterstock Contributor Workflow](shutterstock-contributor-workflow.md): local Hark/Google Photos export QA, compliant metadata/CSV, duplicate-safe browser draft uploads, and separate approval for final submission. Codex skill: [native entrypoint](../.agents/skills/shutterstock-contributor/SKILL.md). Start with [the quickstart](../docs/quickstarts/shutterstock-contributor.md).
+
+### Human-facing writing
+
+| Skill | Use |
+|---|---|
+| [`humanizer.md`](humanizer.md) | Remove AI writing patterns from prose people will read: Play listings, release notes, READMEs and marketing docs, social posts, YouTube titles and descriptions, emails. Vendored from [blader/humanizer](https://github.com/blader/humanizer) v3.1.0 (MIT). Not for code, commit messages, or terse technical docs. |
+
+It changes wording only and composes as the last pass with whichever skill drafted the text.
+
 ### Context and token efficiency
 
 | Skill | Use |
@@ -166,6 +178,8 @@ Available skills:
 - [`app-web-seo-and-entity-optimization.md`](app-web-seo-and-entity-optimization.md)
 - [`ai-agent-recommendation-readiness.md`](ai-agent-recommendation-readiness.md)
 - [`app-growth-experimentation-and-measurement.md`](app-growth-experimentation-and-measurement.md)
+- [`play-store-screenshot-capture.md`](play-store-screenshot-capture.md): capture Play-valid emulator screenshots with `tools/android-play-screenshots/playshot.py`; written for small local models and loaded by `agents/play-store-screenshot-agent.md`
+- [`humanizer.md`](humanizer.md) as the final wording pass on listing copy, release notes, and captions
 
 Operator guide: [`../docs/quickstarts/google-play-growth.md`](../docs/quickstarts/google-play-growth.md)
 
@@ -275,6 +289,7 @@ agents/google-play-growth-optimizer-agent.md
 skills/google-play-growth-orchestrator.md
 skills/google-play-keyword-and-metadata-optimization.md
 skills/app-growth-experimentation-and-measurement.md
+skills/humanizer.md
 ```
 
 The exact set should follow the task, not the example.
@@ -306,3 +321,5 @@ python3 scripts/validate-agentdefaults.py
 ```
 
 Run any stack-specific validator or acceptance tests that cover the changed skill. Do not claim a behavior is verified merely because its Markdown is structurally valid.
+
+- [`android-wearos-haptic-reliability.md`](android-wearos-haptic-reliability.md): Android/Wear alert classification, finite effects, hardware fallback, playback ownership, channel policy, bounded reminders, lifecycle and physical-device qualification.

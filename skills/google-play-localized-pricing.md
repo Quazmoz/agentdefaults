@@ -29,6 +29,12 @@ US and GB are reference/protected markets and are not changed by this policy.
 
 The factors are product policy, not foreign-exchange calculations. Google still determines the actual local currency amount and country-specific pricing pattern.
 
+### `purchasing-power-v2` (all non-major markets)
+
+`purchasing-power-v2` keeps v1's ten factors verbatim and adds every other non-major Play region (110 regions in all). New factors come from the World Bank household price-level index (`PA.NUS.PRVT.PLI`, US=100): `PLI/100 + 0.10` (v1's mean offset), rounded to 0.05, floored at 0.35 (v1's deepest). The table and its exclusions live in `tools/mobile-release-automation/mra/regional_pricing.py`.
+
+Never targeted by v2: major markets (US, GB, CA, AU, NZ, IE, Western/Northern Europe including IT and ES, JP, KR, SG, HK, TW, MO, IL, GCC), regions whose factor would exceed 0.80, RU/BY (Play billing paused), and regions whose PLI is missing or older than 2023 (for example AR). The same lower-only, plan-id, drift and read-back rules apply. Select it with `--policy purchasing-power-v2`. Refresh the table from new World Bank data only as a reviewed code change.
+
 ## Workflow
 
 1. Resolve the exact MRA profile, package, product ID, and purchase-option ID from live Play state.
@@ -56,7 +62,7 @@ The factors are product policy, not foreign-exchange calculations. Google still 
      --profile medtick \
      --plan-id <approved-plan-id>
    ```
-   The CLI still requires a native macOS approval dialog. The secure MCP tool has the same native gate.
+   The trusted operator CLI uses explicit `--yes` authorization; the secure MCP mutation tool retains its native human approval gate. For multi-app work, prefer the single hash-bound batch above.
 8. MRA re-reads Play before mutation. It refuses stale source state or a changed Play `regionVersion`.
 9. MRA patches only the selected purchase option pricing field and then re-reads Play. Success is reportable only if all approved regional prices match the read-back.
 
@@ -73,6 +79,29 @@ The factors are product policy, not foreign-exchange calculations. Google still 
 - US/GB must not be modified by `purchasing-power-v1`.
 - A successful PATCH is insufficient; read-back verification is mandatory.
 - Never convert a user approval for one app into approval for another app or a portfolio batch.
+
+## One review and approval for a whole portfolio batch
+
+When multiple app/pricing plans are ready, the preferred Codex workflow is
+`docs/quickstarts/google-play-one-approval-batch.md`. Bind exact
+app/profile/package/`plan_id` pairs to one immutable, SHA-256-hashed
+`growth-batch` manifest. Codex displays every affected region and before/
+after price to the operator and **stops for one approval of the complete hash**.
+Once the operator explicitly approves `APPROVE PLAY GROWTH BATCH <sha256>`
+in the current conversation, Codex invokes the operator CLI
+`mra --yes play growth-batch-apply` with the **original bytes and hash**.
+It does not invoke per-app secure-MCP native dialogs. The existing per-plan
+pricing integrity, source drift, regionVersion and read-back checks remain
+mandatory. Unexpected drift, expiration, additions, omissions, or new prices
+require a *new* exact batch review; partial success never justifies retrying
+non-idempotent writes blindly. The batch CLI cannot authenticate the human
+conversation itself, so Codex must only invoke it following genuine explicit
+operator approval.
+
+Single-plan `mra --yes play pricing-apply` remains available, but do not
+require a native popup on top of an already approved batch. The high-risk
+secure MCP tool continues to require native approval when it is called
+separately without the trusted operator CLI batch.
 
 ## Multi-App Rollout
 

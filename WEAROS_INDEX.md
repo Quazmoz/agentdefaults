@@ -106,3 +106,5 @@ Then ask:
 ```text
 Review this Wear OS app for Play Store release readiness and fix safe blockers.
 ```
+
+For release qualification involving vibration or alert delivery, add [`skills/android-wearos-haptic-reliability.md`](skills/android-wearos-haptic-reliability.md) and its physical-watch evidence gate.

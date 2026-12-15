@@ -4,16 +4,11 @@
 
 Release decisions must be evidence-based. A repository edit is not a Play release qualification.
 
-## Current target API anchors (2026-09-27)
+## Target API release evidence
 
-Verify live before every consequential release decision.
+For each release qualification, consult the current official Google Play target API requirements (https://support.google.com/googleplay/android-developer/answer/11926878) and record the source, verification date, applicable device/form factor and release type, required target SDK, actual candidate target SDK, applicable deadline (or not applicable), and verification status. If authoritative documentation or candidate evidence is unavailable, mark target API compliance unverified and do not claim release qualification.
 
-Current Google Play guidance states:
-
-- Phone/tablet new apps and app updates: target Android 16 / API 36 or higher.
-- Wear OS new apps and app updates: target Android 15 / API 35 or higher.
-
-Do not freeze these numbers into app logic or assume they remain current.
+Apply the form-factor-specific requirement to every relevant phone/tablet and Wear OS artifact. Do not freeze a remembered minimum into app logic.
 
 ## Billing library anchor
 

@@ -23,6 +23,9 @@ Core skills:
   skills/ai-agent-recommendation-readiness.md
   skills/app-growth-experimentation-and-measurement.md
 
+Writing pass (all human-facing copy):
+  skills/humanizer.md
+
 Optional research:
   agents/app-market-research-agent.md
   skills/browser-research-foundations.md
@@ -57,6 +60,19 @@ Acceptance tests:
 8. Review the measurement and rollback plan.
 9. Obtain explicit approval for each consequential action.
 
+## Pick a workflow
+
+| Goal | Route |
+|---|---|
+| Improve listing copy only | Canonical agent's listing rewrite route; one recommended draft with exact counts |
+| Audit translations | Read-only localization prompt below |
+| Diagnose acquisition or buyer conversion | ASO foundations and search-term analysis; matched periods and actual acquisitions separate from click intent |
+| Update screenshots | Creative conversion skill and [screenshot capture](../../skills/play-store-screenshot-capture.md) |
+| Execute a no-build portfolio wave | [One-approval batch](google-play-one-approval-batch.md) for supported operations only |
+| Comprehensive growth plan | Full invocation below |
+
+A brief or an authenticated session is not publication authority. Audit/draft mode wins over any conflicting implementation scope; omitted mode defaults to draft. Keep current production features separate from unreleased code. If live evidence is unavailable, label the draft accordingly and do not present it as publication-ready.
+
 ## Copy-Paste Invocation
 
 ```text
@@ -89,7 +105,7 @@ skills/google-play-listing-localization-review.md,
 skills/google-play-keyword-and-metadata-optimization.md,
 and prompts/review/google-play-listing-localization-audit.md.
 
-Read the live source locale and every localized listing through MRA. Inspect current repository product truth, compare every locale for semantic fidelity, naturalness, stale claims, ASO quality, policy/claim safety, and character limits, then return before/after recommendations. Do not call play_update_listing and do not publish anything.
+Read the live source locale and every localized listing through MRA. Inspect repository source and artifacts matching the distributed release(s), compare every locale for semantic fidelity, naturalness, stale claims, ASO quality, policy/claim safety, and character limits, then return before/after recommendations. Do not call play_update_listing and do not publish anything.
 ```
 
 The operator CLI equivalents are:

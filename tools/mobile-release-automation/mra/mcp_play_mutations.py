@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from . import config, human_approval
+from . import config, human_approval, redaction
 from . import mcp_play_management, mcp_play_monetization, mcp_reconcile
 from . import play as play_module
 
@@ -23,7 +23,7 @@ def _is_internal(track: str) -> bool:
 
 
 def _tag(result: dict, risk: str, approved: bool = False) -> dict:
-    return {**result, "_mra": {"risk": risk, "human_approved": approved}}
+    return redaction.redact({**result, "_mra": {"risk": risk, "human_approved": approved}})
 
 
 def _gate(title: str, detail: str) -> tuple[bool, dict[str, Any]]:
@@ -38,6 +38,107 @@ def _gate(title: str, detail: str) -> tuple[bool, dict[str, Any]]:
     }
 
 
+def play_publish_bundles(
+    profile: str,
+    aab_paths: list[str],
+    track: str = "internal",
+    release_notes_en_us: str | None = None,
+    status: str = "completed",
+    dry_run: bool = True,
+) -> dict:
+    """Publish an atomic AAB set; non-internal real releases require approval."""
+    package_name = _package(profile)
+    paths = [str(Path(path).expanduser()) for path in aab_paths]
+    if not paths:
+        return {
+            "status": "error",
+            "detail": "at least one AAB path is required",
+            "_mra": {
+                "risk": "observe" if dry_run else "contained",
+                "human_approved": False,
+            },
+        }
+
+    approved = False
+    risk = "observe" if dry_run else "contained"
+    if not dry_run and not _is_internal(track):
+        risk = "high"
+        approved, refusal = _gate(
+            "Approve Google Play release",
+            f"Profile: {profile}\nPackage: {package_name}\nTrack: {track}\n"
+            f"Status: {status}\nAABs:\n" + "\n".join(paths),
+        )
+        if not approved:
+            return refusal
+
+    try:
+        result = play_module.publish_bundles(
+            package_name,
+            [Path(path) for path in paths],
+            track=track,
+            status=status,
+            release_notes={"en-US": release_notes_en_us} if release_notes_en_us else None,
+            dry_run=dry_run,
+        )
+    except play_module.PlayError as error:
+        return mcp_play_monetization._failure(error, risk, approved)
+    return _tag(result, risk, approved)
+
+
+def play_publish_track_set(
+    profile: str,
+    track_aab_paths: dict[str, list[str]],
+    release_notes_en_us: str | None = None,
+    status: str = "completed",
+    dry_run: bool = True,
+) -> dict:
+    """Publish phone/Wear form-factor tracks atomically in one Play edit."""
+    package_name = _package(profile)
+    normalized = {
+        track: [str(Path(path).expanduser()) for path in paths]
+        for track, paths in track_aab_paths.items()
+    }
+    if not normalized or any(not paths for paths in normalized.values()):
+        return {
+            "status": "error",
+            "detail": "each track requires at least one AAB path",
+            "_mra": {
+                "risk": "observe" if dry_run else "contained",
+                "human_approved": False,
+            },
+        }
+
+    approved = False
+    all_internal = all(_is_internal(track) for track in normalized)
+    risk = "observe" if dry_run else ("contained" if all_internal else "high")
+    if not dry_run and not all_internal:
+        approved, refusal = _gate(
+            "Approve Google Play form-factor release set",
+            f"Profile: {profile}\nPackage: {package_name}\nStatus: {status}\n"
+            + "\n".join(
+                f"{track}: " + ", ".join(paths)
+                for track, paths in normalized.items()
+            ),
+        )
+        if not approved:
+            return refusal
+
+    try:
+        result = play_module.publish_track_bundles(
+            package_name,
+            {
+                track: [Path(path) for path in paths]
+                for track, paths in normalized.items()
+            },
+            status=status,
+            release_notes={"en-US": release_notes_en_us} if release_notes_en_us else None,
+            dry_run=dry_run,
+        )
+    except play_module.PlayError as error:
+        return mcp_play_monetization._failure(error, risk, approved)
+    return _tag(result, risk, approved)
+
+
 def play_publish_bundle(
     profile: str,
     aab_path: str,
@@ -46,7 +147,7 @@ def play_publish_bundle(
     status: str = "completed",
     dry_run: bool = True,
 ) -> dict:
-    """Publish an AAB; non-internal real releases require human approval."""
+    """Backward-compatible single-AAB publish surface."""
     package_name = _package(profile)
     approved = False
     risk = "observe" if dry_run else "contained"
@@ -54,7 +155,8 @@ def play_publish_bundle(
         risk = "high"
         approved, refusal = _gate(
             "Approve Google Play release",
-            f"Profile: {profile}\nPackage: {package_name}\nTrack: {track}\nStatus: {status}\nAAB: {Path(aab_path).expanduser()}",
+            f"Profile: {profile}\nPackage: {package_name}\nTrack: {track}\n"
+            f"Status: {status}\nAAB: {Path(aab_path).expanduser()}",
         )
         if not approved:
             return refusal
@@ -110,6 +212,8 @@ def play_promote(
 
 def register(server) -> None:
     server.tool()(play_publish_bundle)
+    server.tool()(play_publish_bundles)
+    server.tool()(play_publish_track_set)
     server.tool()(play_promote)
     mcp_play_management.register(server)
     mcp_reconcile.register(server)

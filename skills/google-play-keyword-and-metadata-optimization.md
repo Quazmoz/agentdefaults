@@ -74,7 +74,7 @@ Do not force every query into Play metadata.
 
 Requirements:
 
-- Verify the current official character limit.
+- Verify the current official character limit (title baseline: 30 characters).
 - Keep the brand recognizable.
 - Describe the app accurately.
 - Use at most one strong category or job phrase when it reads naturally.
@@ -108,6 +108,8 @@ Structure:
 
 ### 5. Optimize the Full Description
 
+Verify the current 4,000-character maximum. Count the exact final payload for every locale after the Humanizer pass (including spaces and line breaks); use Unicode code-point counts as a local check and defer to Play validation for discrepancies. Reject overflow rather than silently truncating. The short description baseline is 80 characters. Do not repeat it verbatim in the opening. Lead with a concrete job and verified benefit; use form-factor terms only when they improve relevance or clarify compatibility.
+
 Recommended information order:
 
 1. Direct opening that explains the job and target user.
@@ -127,6 +129,8 @@ Rules:
 - Avoid exhaustive keyword lists.
 - Do not copy competitor descriptions.
 - Do not include content that will quickly become stale unless there is an update process.
+- Run the drafted title, short description, and full description through [`humanizer.md`](humanizer.md) before validation. Preserve verified meaning and the primary relevant query; drop redundant secondary phrasing when needed for clarity or limits.
+- Use scannable plain text and natural paragraphs. Avoid generic AI openings, repeated app names, keyword blocks, inflated promises and unnecessary feature dumps. Make the title, short description and first paragraph complementary. Do not change a good field merely to fill available characters.
 
 ### 6. Select Category and Tags
 
@@ -158,7 +162,7 @@ Use custom listings only when the segment has a meaningfully different:
 - User state.
 - Form-factor story.
 
-Avoid near-duplicate variants with no user benefit.
+Avoid near-duplicate variants with no user benefit. Use actual Console search-keyword targeting and inspect spelling/translation bundles and overlap where available. A custom listing needs explicit translations; do not rely on main-listing automatic translation. Document targeting, baseline, metric and approval state.
 
 ## Output Contract
 
@@ -193,11 +197,15 @@ Recommended:
 |---|---|---|---|---|
 ```
 
+## Copy handoff
+
+For a full listing rewrite or mutation packet, provide the exact final title, short description and full description in separate paste-ready blocks, with all three counts. For a field-only draft, provide only the requested fields and their counts; do not invent unavailable unchanged fields. Keep annotations outside copy blocks. State package, locale, main/custom listing identity, evidence cutoff and status; explain only material changes. Preserve unchanged fields and video/asset metadata; do not infer that a text request authorizes their removal. Where live changes are requested, use the existing MRA payload and approval workflow rather than inventing a new format.
+
 ## Validation
 
 Before completion:
 
-- Recount all constrained fields.
+- Recount all constrained fields (again after the Humanizer pass).
 - Confirm no unsupported claims.
 - Confirm title and short description are not redundant.
 - Confirm the first full-description paragraph is intelligible without keywords.

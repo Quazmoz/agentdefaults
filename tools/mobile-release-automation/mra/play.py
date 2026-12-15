@@ -8,10 +8,12 @@ from __future__ import annotations
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator, Sequence
+import fcntl
 import json
+import os
 import re
 
-from . import auth, redaction
+from . import auth, config, redaction
 
 BASE = "https://androidpublisher.googleapis.com/androidpublisher/v3"
 UPLOAD_BASE = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3"
@@ -25,6 +27,29 @@ RELEASE_STATUSES = ("draft", "inProgress", "halted", "completed")
 
 class PlayError(RuntimeError):
     pass
+
+
+# Play allows one open edit per user per app; creating another invalidates the
+# first ("This Edit has been deleted"). Every MRA process acts as the same
+# service account, so concurrent calls for one app must take turns. Different
+# apps stay parallel. ponytail: machine-local flock; edits from other machines,
+# tools or the Console can still invalidate ours (classified edit_invalidated).
+_PACKAGE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+\Z")
+
+
+@contextmanager
+def _package_edit_lock(package_name: str) -> Iterator[None]:
+    if not _PACKAGE_NAME.match(package_name):
+        raise PlayError(f"invalid package name for a Play edit: {package_name!r}")
+    lock_dir = config.home() / "locks"
+    lock_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd = os.open(lock_dir / f"play-edit-{package_name}.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    with os.fdopen(fd, "r+") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def _publisher_identity() -> str | None:
@@ -76,6 +101,34 @@ def classify_play_failure(
             " Console user that holds that permission",
             "a monetization write and a read can differ in what they require, so"
             " succeeding reads do not establish that this write is permitted",
+        ]
+    message = api_message or ""
+    if "Edit has been deleted" in message:
+        return "edit_invalidated", [
+            "Play deletes an open edit when the same identity opens another edit"
+            " for this app, or when anyone commits an edit or changes the app in"
+            " Play Console",
+            "MRA serializes its own edits per app on this machine, so look for"
+            " another machine, tool or Console session acting on this app",
+            "nothing from the deleted edit was committed; a read can be retried,"
+            " but re-read live state before retrying any write",
+        ]
+    if "CHANGES_ALREADY_IN_REVIEW" in message or "already have changes in review" in message:
+        return "changes_in_review", [
+            "Play has a submission in review for this app and MRA refused to"
+            " cancel it (changesInReviewBehavior=ERROR_IF_IN_REVIEW)",
+            "nothing was committed; wait for the review or resolve it in Play"
+            " Console Publishing overview, then re-read state and retry",
+        ]
+    if "changesNotSentForReview" in message or "sent for review automatically" in message:
+        return "review_submission_blocked", [
+            "Play refused to send this edit for review automatically; nothing was"
+            " committed",
+            "this usually follows a rejection or a Console state that requires"
+            " sending changes manually: check Publishing overview and Policy status",
+            "committing with changesNotSentForReview queues the change unsent"
+            " behind other pending changes; that is an operator decision, not a"
+            " retry",
         ]
     if status_code == 400:
         return "malformed_request", [
@@ -195,33 +248,38 @@ class PlayClient:
         commit: bool,
         changes_not_sent_for_review: bool = False,
         validate: bool = True,
+        changes_in_review_behavior: str | None = None,
     ) -> Iterator[str]:
         """Open a Play edit, and always clean it up.
 
         An abandoned edit blocks nothing, but leaving them behind makes the
         Console confusing, so a failed or dry-run edit is deleted explicitly.
+        Reads use edits too, so every edit holds this package's edit lock.
         """
-        created = self._request("POST", "/edits", "create edit")
-        edit_id = created["id"]
-        committed = False
-        try:
-            yield edit_id
-            if commit:
-                params = {}
-                if changes_not_sent_for_review:
-                    params["changesNotSentForReview"] = "true"
-                self._request(
-                    "POST",
-                    f"/edits/{edit_id}:commit",
-                    "commit edit",
-                    params=params,
-                )
-                committed = True
-            elif validate:
-                self._request("POST", f"/edits/{edit_id}:validate", "validate edit")
-        finally:
-            if not committed:
-                self._delete_edit_quietly(edit_id)
+        with _package_edit_lock(self.package_name):
+            created = self._request("POST", "/edits", "create edit")
+            edit_id = created["id"]
+            committed = False
+            try:
+                yield edit_id
+                if commit:
+                    params = {}
+                    if changes_not_sent_for_review:
+                        params["changesNotSentForReview"] = "true"
+                    if changes_in_review_behavior:
+                        params["changesInReviewBehavior"] = changes_in_review_behavior
+                    self._request(
+                        "POST",
+                        f"/edits/{edit_id}:commit",
+                        "commit edit",
+                        params=params,
+                    )
+                    committed = True
+                elif validate:
+                    self._request("POST", f"/edits/{edit_id}:validate", "validate edit")
+            finally:
+                if not committed:
+                    self._delete_edit_quietly(edit_id)
 
     def _delete_edit_quietly(self, edit_id: str) -> None:
         try:
@@ -459,6 +517,183 @@ class PlayClient:
 # ---- high level operations -------------------------------------------------
 
 
+def publish_bundles(
+    package_name: str,
+    aab_paths: Sequence[Path],
+    track: str,
+    status: str = "completed",
+    release_notes: dict[str, str] | None = None,
+    user_fraction: float | None = None,
+    release_name: str | None = None,
+    dry_run: bool = False,
+    changes_not_sent_for_review: bool = False,
+    client: PlayClient | None = None,
+) -> dict:
+    """Upload one or more AABs and assign all version codes in one Play edit.
+
+    Phone and Wear apps that share one package are one multi-artifact Play
+    release. Publishing their AABs in separate track edits can cause the second
+    track write to replace the first release's version-code set.
+    """
+    paths = [Path(path).expanduser() for path in aab_paths]
+    if not paths:
+        raise PlayError("publish requires at least one app bundle")
+
+    play = client or PlayClient(package_name)
+    result: dict[str, Any] = {
+        "package_name": package_name,
+        "track": track,
+        "dry_run": dry_run,
+    }
+    with play.edit(
+        commit=not dry_run,
+        changes_not_sent_for_review=changes_not_sent_for_review,
+        # Fail instead of cancelling a submission already in review.
+        changes_in_review_behavior=None if changes_not_sent_for_review else "ERROR_IF_IN_REVIEW",
+    ) as edit_id:
+        uploaded: list[dict[str, Any]] = []
+        version_codes: list[int] = []
+        for path in paths:
+            bundle = play.upload_bundle(edit_id, path)
+            version_code = int(bundle["versionCode"])
+            uploaded.append(
+                {
+                    "path": str(path),
+                    "version_code": version_code,
+                    "sha1": bundle.get("sha1"),
+                    "sha256": bundle.get("sha256"),
+                }
+            )
+            version_codes.append(version_code)
+
+        if len(set(version_codes)) != len(version_codes):
+            raise PlayError(
+                "uploaded bundles resolved to duplicate versionCodes; "
+                "multi-artifact releases require unique versionCodes"
+            )
+
+        play.set_track_release(
+            edit_id,
+            track,
+            version_codes,
+            status=status,
+            release_notes=release_notes,
+            user_fraction=user_fraction,
+            release_name=release_name,
+        )
+        result["edit_id"] = edit_id
+        result["bundles"] = uploaded
+        result["version_codes"] = version_codes
+        if len(uploaded) == 1:
+            result["version_code"] = uploaded[0]["version_code"]
+            result["sha256"] = uploaded[0]["sha256"]
+
+    result["committed"] = not dry_run
+    return result
+
+
+def publish_track_bundles(
+    package_name: str,
+    track_aab_paths: dict[str, Sequence[Path]],
+    status: str = "completed",
+    release_notes: dict[str, str] | None = None,
+    user_fraction: float | None = None,
+    release_name: str | None = None,
+    dry_run: bool = False,
+    changes_not_sent_for_review: bool = False,
+    client: PlayClient | None = None,
+) -> dict:
+    """Publish multiple form-factor track releases in one package edit.
+
+    Google Play manages dedicated form factors such as Wear OS on prefixed
+    tracks. A phone AAB may belong on internal while its Wear companion belongs
+    on wear:internal. Upload every artifact and update every target track inside
+    one edit so validation and commit are atomic.
+    """
+    normalized: dict[str, list[Path]] = {}
+    seen_paths: set[Path] = set()
+    for raw_track, raw_paths in track_aab_paths.items():
+        track = raw_track.strip()
+        if not track:
+            raise PlayError("track name cannot be blank")
+        paths = [Path(path).expanduser() for path in raw_paths]
+        if not paths:
+            raise PlayError(f"track {track!r} requires at least one app bundle")
+        for path in paths:
+            resolved = path.resolve()
+            if resolved in seen_paths:
+                raise PlayError(
+                    f"bundle {path} was assigned to more than one track; "
+                    "each uploaded versionCode must have one target track in this release set"
+                )
+            seen_paths.add(resolved)
+        normalized[track] = paths
+
+    if not normalized:
+        raise PlayError("publish-track-set requires at least one track")
+
+    play = client or PlayClient(package_name)
+    result: dict[str, Any] = {
+        "package_name": package_name,
+        "tracks": list(normalized),
+        "dry_run": dry_run,
+    }
+    with play.edit(
+        commit=not dry_run,
+        changes_not_sent_for_review=changes_not_sent_for_review,
+        # Fail instead of cancelling a submission already in review.
+        changes_in_review_behavior=None if changes_not_sent_for_review else "ERROR_IF_IN_REVIEW",
+    ) as edit_id:
+        all_version_codes: list[int] = []
+        releases: dict[str, dict[str, Any]] = {}
+
+        for track, paths in normalized.items():
+            uploaded: list[dict[str, Any]] = []
+            version_codes: list[int] = []
+            for path in paths:
+                bundle = play.upload_bundle(edit_id, path)
+                version_code = int(bundle["versionCode"])
+                uploaded.append(
+                    {
+                        "path": str(path),
+                        "version_code": version_code,
+                        "sha1": bundle.get("sha1"),
+                        "sha256": bundle.get("sha256"),
+                    }
+                )
+                version_codes.append(version_code)
+                all_version_codes.append(version_code)
+
+            releases[track] = {
+                "version_codes": version_codes,
+                "bundles": uploaded,
+            }
+
+        if len(set(all_version_codes)) != len(all_version_codes):
+            raise PlayError(
+                "uploaded track-set bundles resolved to duplicate versionCodes; "
+                "every artifact in one package edit must use a unique versionCode"
+            )
+
+        for track, release in releases.items():
+            play.set_track_release(
+                edit_id,
+                track,
+                release["version_codes"],
+                status=status,
+                release_notes=release_notes,
+                user_fraction=user_fraction,
+                release_name=release_name,
+            )
+
+        result["edit_id"] = edit_id
+        result["releases"] = releases
+        result["version_codes"] = all_version_codes
+
+    result["committed"] = not dry_run
+    return result
+
+
 def publish_bundle(
     package_name: str,
     aab_path: Path,
@@ -471,34 +706,19 @@ def publish_bundle(
     changes_not_sent_for_review: bool = False,
     client: PlayClient | None = None,
 ) -> dict:
-    """Upload a bundle and assign it to a track in one edit.
-
-    With dry_run the edit is validated and then discarded, so nothing reaches
-    testers. Note that the upload itself still happens: validation cannot be
-    performed against a bundle Play has not received.
-    """
-    play = client or PlayClient(package_name)
-    result: dict[str, Any] = {
-        "package_name": package_name,
-        "track": track,
-        "dry_run": dry_run,
-    }
-    with play.edit(commit=not dry_run, changes_not_sent_for_review=changes_not_sent_for_review) as edit_id:
-        bundle = play.upload_bundle(edit_id, aab_path)
-        result["version_code"] = bundle["versionCode"]
-        result["sha256"] = bundle.get("sha256")
-        play.set_track_release(
-            edit_id,
-            track,
-            [bundle["versionCode"]],
-            status=status,
-            release_notes=release_notes,
-            user_fraction=user_fraction,
-            release_name=release_name,
-        )
-        result["edit_id"] = edit_id
-    result["committed"] = not dry_run
-    return result
+    """Backward-compatible single-bundle wrapper around publish_bundles."""
+    return publish_bundles(
+        package_name,
+        [aab_path],
+        track=track,
+        status=status,
+        release_notes=release_notes,
+        user_fraction=user_fraction,
+        release_name=release_name,
+        dry_run=dry_run,
+        changes_not_sent_for_review=changes_not_sent_for_review,
+        client=client,
+    )
 
 
 def promote(
@@ -524,7 +744,7 @@ def promote(
         "to_track": to_track,
         "dry_run": dry_run,
     }
-    with play.edit(commit=not dry_run) as edit_id:
+    with play.edit(commit=not dry_run, changes_in_review_behavior="ERROR_IF_IN_REVIEW") as edit_id:
         codes = list(version_codes or [])
         if not codes:
             source = play.get_track(edit_id, from_track)

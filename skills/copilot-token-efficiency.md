@@ -51,10 +51,11 @@ Model selection is the dominant cost lever. Match model tier to task difficulty 
 | Task | Use |
 |---|---|
 | Autocomplete, boilerplate, obvious edits | Inline completions (free) — no chat request |
-| Simple Q&A, rename, small fix, docstring, format | Frugal/fast tier (e.g. GPT-5 mini, Gemini Flash, Claude Haiku) |
-| Most day-to-day chat, scoped edits, reviews | Standard tier (mid Sonnet / GPT-5 class) |
+| Simple Q&A, rename, small fix, docstring, format | Frugal/fast tier (low-cost model validated for simple tasks) |
+| Most day-to-day chat, scoped edits, reviews | Standard tier (balanced coding/review capability) |
 | Hard architecture, deep debugging, large refactors | High/reasoning tier — only when the task earns it |
 
+- Choose from the currently available model catalog and measured task performance; model names are examples, never capability guarantees. Verify current pricing and availability before recommending a specific model.
 - Prefer **auto model selection** when available; it routes by task and, on legacy plans, applies a multiplier discount.
 - Do not run a top-tier reasoning model on a rename or a typo. That is the most common avoidable spend.
 
@@ -107,11 +108,11 @@ Copy into `.github/copilot-instructions.md` in any repo. See [`examples/copilot-
 - Lead with the answer, change, or recommendation. No preamble or filler.
 - Prefer diffs/patches over full-file rewrites. Show only changed regions.
 - Use `Done / Changed / Validate` for completed work and `Cause → Fix → Check` for debugging.
-- Be terse for an expert audience; expand only when asked.
+- Be concise for an expert audience; expand when evidence, safety, task complexity, or user instructions require it.
 
 ## Context
 - Edit only the files relevant to the task; do not restate unchanged code.
-- Ask before pulling in broad workspace context for a narrow change.
+- Start with the smallest relevant context. Autonomously expand to dependencies, callers, tests, configuration, and related files when evidence warrants it. Keep all existing approval requirements; request approval before crossing established permission, privacy, cost, or task-scope boundaries.
 
 ## Accuracy
 - Preserve exact paths, commands, errors, and identifiers.

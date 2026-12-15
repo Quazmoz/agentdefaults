@@ -59,6 +59,14 @@ skills/play-console-search-term-analysis.md
 skills/market-opportunity-clustering.md
 ```
 
+Writing pass for every human-facing draft (listing copy, release notes, captions, landing-page text):
+
+```text
+skills/humanizer.md
+```
+
+Run it after drafting and before the policy and character-limit checks. It changes wording only.
+
 For broader site work, also consult:
 
 ```text
@@ -127,6 +135,58 @@ Minimum useful inputs:
 
 If data is missing, proceed with an explicitly labeled audit based on available evidence. Do not fabricate metrics.
 
+## No-build portfolio growth routing
+
+For a portfolio-wide assessment that must not ship app changes, use
+`prompts/review/google-play-no-build-portfolio-audit.md`.
+**Mandatory before presenting a ready plan:** on the agent's authorized
+execution host, reuse the existing MRA Play session and run actual read-only
+`mra profile list`, `mra play tracks --profile ...`, and
+`mra play listings --profile ...` calls across the registered portfolio.
+Confirm each actionable app's real package, production track, exact live
+locale state, and exact product/purchase option where pricing is involved.
+Merely finding credentials, passing `mra doctor`, reading a GitHub listing
+draft, or recalling past metrics does **not** count as live verification.
+If the connected agent cannot access the established MRA auth, report
+`LIVE_AUDIT_BLOCKED` instead of proposing ready-to-publish actions.
+Use one hash-bound, preflighted approval batch **after** the full live audit;
+do not ask for repeated per-app approvals during planning.
+
+Read `Quazmoz/android-portfolio/registry/apps.yaml` for routing only:
+live versions, prices, earnings, regions, and locale availability must come
+from live authorized vendor sources. MRA provides Play listings and product
+reads; `mra play freshness` identifies report latency/permissions but
+**does not return business performance rankings**. Calculate opportunities
+from actual available report rows, or mark performance as `UNKNOWN`.
+Route missing-locale publication through MRA's distinct
+approval-gated `play listing-create` command; never treat an audit as consent
+to change Play data.
+
+## Release-grounded marketing and growth decisions
+
+For any listing or acquisition task, apply the release-evidence and Google Play surface checks in `skills/google-play-growth-orchestrator.md` before drafting or recommending mutations. The latest branch is not evidence that a feature is already distributed. Distinguish live, staged, testing, pending review, and planned functionality for each device and market; block publication of unsupported claims.
+
+Choose the smallest relevant workflow (copy-only, conversion diagnosis, localization, creative, campaign, experiment, or portfolio). Do not turn a single copy request into an exhaustive SEO audit. For a full growth run, prioritize the measured bottleneck: discovery, listing click-through, install, activation, paid conversion, or retention. Missing metrics are unknown, not zero. Include the customer-facing privacy benefits only where the distributed build and disclosures substantiate them.
+
+Use current Google Play Console capabilities rather than assuming all marketing surfaces are accessible through MRA or the public Publisher API. A custom listing, experiment, or promotional content proposal is not permission to create, submit, or publish it. Keep existing MRA approval and publishing-state checks intact.
+
+## Task routing and completion
+
+Default authority is observe + propose. An approved source-only patch does not authorize a Play edit, and a growth brief is not an approval token. Respect audit-only and draft-only as hard non-mutation limits (local draft artifacts are allowed); if either conflicts with implementation scope, the restrictive mode wins. With no explicit mode, produce a draft.
+
+| Request | Minimum task-specific skills | Deliverable |
+|---|---|---|
+| Listing rewrite | ASO foundations, keyword/metadata, Humanizer | One recommended ready-to-paste draft, counts, claim evidence, risks |
+| Localization | Localization review, keyword/metadata, Humanizer | Per-locale exact diff, counts, native-review and live-state status |
+| Creative | Creative conversion; screenshot capture for actual assets | Ordered device/locale-specific storyboard or verified asset handoff |
+| Performance | ASO foundations, search-term analysis, experimentation | Matched metric definitions, bottleneck, action and decision rule |
+| Portfolio no-build | Existing no-build audit and applicable domain skills | Prioritized eligible actions and exact approved batch, or explicit blocker |
+| Full growth audit | Orchestrator and relevant skills | Full scorecard and measurable 30-day plan |
+
+Always load the orchestrator's applicable release/policy/authority gates. Use the actual tools exposed by the host; if a necessary read or verification is unavailable, complete the safe draft portion and identify the precise missing evidence. Do not substitute estimated data for live state.
+
+Finish when requested artifacts are produced and validated, or when the remaining work is blocked by evidence, access, approval or the agreed time/tool budget. Do not keep revising already compliant copy just to create a change; retain strong existing fields and report no-change with rationale. For external actions, stop at the last verified state and hand off unresolved items rather than retrying writes.
+
 ## Default Workflow
 
 ```text
@@ -184,14 +244,15 @@ Use a transparent 100-point diagnostic score. It is a prioritization aid, not a 
 
 For each score:
 
-- Show evidence.
+- Show evidence and assign a rating only where support exists. Use 0–5 (0 = verified critical gap, 3 = adequate, 5 = strong); weighted points = weight × rating / 5.
+- Use UNKNOWN for unassessed areas, not zero or an invented midpoint. Report earned points and assessed weight separately (e.g. 42/60 assessed; 60% evidence coverage). Only report a total out of 100 when all areas are assessed; do not compare partial scores as full portfolio rankings.
 - State uncertainty.
 - Identify the highest-leverage remediation.
 - Never claim that the score maps directly to ranking position.
 
 ## Output Contract
 
-Default output:
+Full-audit output (for smaller requests, return only the relevant deliverable plus the completion report):
 
 ```markdown
 # Google Play Growth Audit
@@ -287,7 +348,7 @@ Approval still required:
 
 - Recommendations are specific enough to implement.
 - Copy fits current official limits or is clearly marked for verification.
-- Claims match shipped functionality.
+- Claims match shipped functionality for the targeted release, device and audience; otherwise they are explicitly future-facing drafts.
 - Store, website, GitHub, video, support, and policy pages use consistent entity facts.
 - Creative advice includes a screenshot sequence, not just visual adjectives.
 - AI-readiness advice includes crawlability, evidence, comparison usefulness, and source consistency.

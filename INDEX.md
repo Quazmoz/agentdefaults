@@ -17,6 +17,7 @@ Provide a compact human-readable routing and navigation layer for AgentDefaults 
 | Apply the Token Economy stack | [`docs/quickstarts/token-economy.md`](docs/quickstarts/token-economy.md) |
 | Use OpenAI Codex | [`docs/quickstarts/codex.md`](docs/quickstarts/codex.md) |
 | Use Claude Code | [`docs/quickstarts/claude.md`](docs/quickstarts/claude.md) |
+| Prepare and stage original Google Photos/Hark images for Shutterstock with Codex | [Shutterstock contributor quickstart](docs/quickstarts/shutterstock-contributor.md) |
 | Edit local YouTube footage with Claude Code | [`docs/quickstarts/claude-video-editing.md`](docs/quickstarts/claude-video-editing.md) |
 | Understand Claude project hooks / Graft adapter | [`.claude/README.md`](.claude/README.md) |
 | Use GitHub Copilot custom agents | [`.github/agents/`](.github/agents/) |
@@ -26,6 +27,9 @@ Provide a compact human-readable routing and navigation layer for AgentDefaults 
 | Adapt examples safely | [`examples/README.md`](examples/README.md) |
 | Understand loop configuration | [`config/README.md`](config/README.md) |
 | See all tool mappings | [`docs/tool-integration-guide.md`](docs/tool-integration-guide.md) |
+| Run the Humanizer pass on human-facing prose | [`skills/humanizer.md`](skills/humanizer.md) |
+| Decide when to use an external tool (Hyperframes, Apify MCP, OpenSEO, Agent Skills, Codeburn, Ponytail) | [`docs/external-tools.md`](docs/external-tools.md) |
+| Add the pointer block to an app repo's `AGENTS.md` | [`docs/snippets/downstream-agents-pointer.md`](docs/snippets/downstream-agents-pointer.md) |
 | Validate the repository | [`scripts/validate-agentdefaults.py`](scripts/validate-agentdefaults.py) |
 
 ## Bounded Completion Workflow
@@ -67,6 +71,7 @@ Use the smallest correct owner. Infrastructure hosting an AI workload is still D
 | Create, audit, or reconcile DevOps docs-as-code, runbooks, Markdown, Mermaid, and documentation diagrams | [`docs/quickstarts/devops-documentation-engineer.md`](docs/quickstarts/devops-documentation-engineer.md) · [`agents/devops-documentation-engineer.md`](agents/devops-documentation-engineer.md) |
 | De-slop an existing codebase: stale comments/docstrings, duplicate helpers, dead residue, abstraction inflation, brittle tests, dependency/config drift, weak failure handling, or practical efficiency cleanup across languages | [`docs/quickstarts/codebase-maintenance-engineer.md`](docs/quickstarts/codebase-maintenance-engineer.md) · [`agents/codebase-maintenance-engineer.md`](agents/codebase-maintenance-engineer.md) |
 | Automate Google Play releases, RevenueCat monetization configuration, AdMob inventory, or portfolio-wide local build -> Internal Testing orchestration | [`docs/quickstarts/mobile-release-automation.md`](docs/quickstarts/mobile-release-automation.md) · [`agents/mobile-release-automation-engineer.md`](agents/mobile-release-automation-engineer.md) |
+| Capture Play Store screenshots from emulators with a small local model (phone, tablet, Wear OS, TV, foldable; capture only) | [`agents/play-store-screenshot-agent.md`](agents/play-store-screenshot-agent.md) · [`skills/play-store-screenshot-capture.md`](skills/play-store-screenshot-capture.md) · `tools/android-play-screenshots/playshot.py` |
 | Design, build, or audit another AI agent | [`docs/quickstarts/agent-builder.md`](docs/quickstarts/agent-builder.md) |
 | Choose or challenge an automation platform | [`AUTOMATION_PLATFORM_INDEX.md`](AUTOMATION_PLATFORM_INDEX.md) |
 
@@ -99,6 +104,7 @@ skills/google-play-release-automation.md
 skills/google-play-localized-pricing.md
 skills/revenuecat-monetization-automation.md
 skills/admob-inventory-automation.md
+skills/mra-mcp-tool-usage.md
 prompts/implementation/mobile-release-automation-task.md
 prompts/implementation/android-portfolio-release-orchestration.md
 prompts/implementation/google-play-localized-pricing-rollout.md
@@ -107,6 +113,7 @@ examples/mobile-release-automation-task.yaml
 docs/mobile-release-automation-acceptance-tests.md
 tools/mobile-release-automation/
 .github/agents/mobile-release-automation-engineer.agent.md
+.github/skills/mra-tools/SKILL.md
 scripts/validate-mobile-release-automation-stack.py
 ```
 

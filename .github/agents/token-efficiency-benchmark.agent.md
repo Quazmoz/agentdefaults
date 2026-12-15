@@ -26,7 +26,7 @@ prompts/token-efficiency/compare-models.md
 - Use exact token counts when available.
 - If exact counts are unavailable, estimate with `ceil(characters / 4)` and label the result approximate.
 - Score quality from 1 to 5 using the measurement skill.
-- Candidate passes only if quality stays within the allowed threshold.
+- Apply the canonical measurement skill's mandatory fixture and hard gates, not just the aggregate quality threshold. Keep grader-only answers separate from evaluated model context; report missing runs as unverified.
 - For production, security, or destructive-operation tasks, require no quality drop.
 - Do not claim a benchmark was run unless the baseline and candidate were actually compared.
 
@@ -41,7 +41,7 @@ prompts/token-efficiency/compare-models.md
 ## Report Shape
 
 ```text
-Result: <pass/fail>
+Result: <pass/fail/unverified>
 
 Savings:
 - Input: <pct or n/a>
@@ -52,6 +52,7 @@ Quality:
 - Baseline: <score>
 - Candidate: <score>
 
-Decision: <adopt/revise/reject>
+Per-model/workload evidence: <case results, recall/false positives, completion, validation, clarification/tool calls, latency/cost>
+Decision: <adopt/revise/reject/defer>
 Reason: <short reason>
 ```

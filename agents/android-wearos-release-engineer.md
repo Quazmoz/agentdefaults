@@ -96,7 +96,7 @@ When diagnosing Play Console issues, reference relevant Wear OS requirement IDs 
 - `WO-V14` minimum font sizes
 - `WO-V15` splash screen
 - `WO-V16` watch-shape visual safety
-- `WO-P1` target API level
+- `WO-P1` target API level: For each release qualification, consult the current official Google Play target API requirements (https://support.google.com/googleplay/android-developer/answer/11926878) and record the source, verification date, applicable device/form factor and release type, required target SDK, actual candidate target SDK, applicable deadline (or not applicable), and verification status. If authoritative documentation or candidate evidence is unavailable, mark target API compliance unverified and do not claim release qualification.
 - `WO-P2` basic install/launch/task stability
 - `WO-P5` companion app behavior, if applicable
 - `WO-P6` authentication on wearables
@@ -363,3 +363,5 @@ This agent pairs well with:
 - `skills/wearos-playstore-readiness.md`
 - `agents/token-efficient-response-agent.md`
 - future Android, release, documentation, and marketing skills
+
+For any candidate that changes vibration, alert delivery, timer cues or notification channels, apply [Android and Wear OS Haptic Reliability](../skills/android-wearos-haptic-reliability.md) and require applicable physical actuator and lifecycle evidence before release qualification.

@@ -58,6 +58,12 @@ Use:
 - Before/after observation only when a controlled test is unavailable, with explicit causal limitations.
 - Recommendation prompt snapshot tests for AI visibility, never as a stable ranking metric.
 
+### Google Play experiment capability gate
+
+Verify [current Play experiment documentation](https://support.google.com/googleplay/android-developer/answer/12053285) and the actual listing's Console options. As reviewed 2026-12-15, default graphics experiments cover icons, feature graphics and screenshots; localized experiments also support descriptions. Do not assume titles, pricing, onboarding or arbitrary targeting are available as native variants. Check eligibility and exclusions (localized graphics can exclude those users from the default graphics experiment), simultaneous-test limits and available target metrics. Current documentation lists unique user install, open and pre-registration clicks; choose an available metric that matches the hypothesis and treat downstream outcomes separately.
+
+Record the selected metric, audience split, estimated sample/time, minimum detectable effect, confidence level and supported variant count from Console. Do not launch or apply a variant without authorization. A draw, insufficient data, or early fluctuation is not a winning result. Monitor buyer conversion and quality outside the experiment using matched cohorts when available; do not infer purchases from clicks.
+
 ### 2. Isolate the Hypothesis
 
 Good:

@@ -103,3 +103,7 @@ python3 scripts/validate-agentdefaults.py
 ```
 
 Schema validity is only one layer. The target workflow still needs semantic and runtime verification.
+
+## App privacy inventory
+
+- [`privacy-inventory.schema.json`](privacy-inventory.schema.json): versioned, variant-specific app-local privacy evidence contract; see [privacy transparency](../docs/android-wearos-privacy-transparency.md). Unknown and unverified findings are explicit.

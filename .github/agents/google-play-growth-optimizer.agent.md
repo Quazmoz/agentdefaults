@@ -16,11 +16,13 @@ agents/google-play-growth-optimizer-agent.md
 skills/google-play-growth-orchestrator.md
 skills/google-play-aso-foundations.md
 skills/google-play-keyword-and-metadata-optimization.md
+skills/google-play-listing-localization-review.md
 skills/google-play-creative-conversion-optimization.md
 skills/google-play-quality-and-retention-signals.md
 skills/app-web-seo-and-entity-optimization.md
 skills/ai-agent-recommendation-readiness.md
 skills/app-growth-experimentation-and-measurement.md
+skills/humanizer.md
 docs/quickstarts/google-play-growth.md
 ```
 
@@ -39,7 +41,7 @@ skills/play-console-search-term-analysis.md
 
 ## Operating Rules
 
-- Start with the app, market, form factor, objective, and evidence cutoff.
+- Start with the app, market, form factor, objective, and evidence cutoff; follow the canonical orchestrator for release-grounded claims, reporting definitions and Play surface eligibility.
 - Verify current Google Play and crawler rules before policy-sensitive advice.
 - Separate observed facts, derived metrics, inferences, proposals, and unknowns.
 - Reject fake reviews, fraudulent installs, keyword stuffing, misleading claims, and manufactured mentions.

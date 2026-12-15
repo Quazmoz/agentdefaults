@@ -40,6 +40,32 @@ POLICIES: dict[str, dict[str, Decimal]] = {
     }
 }
 
+# purchasing-power-v2 widens v1 to every non-major Play region. Source: World
+# Bank PA.NUS.PRVT.PLI (household price level, US=100), mostly 2025 values,
+# read 2026-12-01. Factor = PLI/100 + 0.10 (v1's mean offset over its regions),
+# rounded to 0.05, floored at 0.35 (v1's deepest). v1's ten factors are kept
+# verbatim. Deliberately absent, so never changed: major markets (US GB CA AU
+# NZ IE, Western/Northern Europe incl. IT ES, JP KR SG HK TW MO, IL, GCC),
+# factors above 0.80, RU/BY (Play billing paused) and regions whose PLI is
+# missing or older than 2023 (e.g. AR).
+_V2_TIERS = {
+    "0.35": "EG ET IN LK NG NP PK RW TZ",
+    "0.40": "AZ BD DZ GM ID LA SL TJ UA UZ",
+    "0.45": "AO BF BJ CM KE KG KH KZ LY ML MN NE NI PH TN TR UG VN ZM",
+    "0.50": "AM BO BW CG CI CO DO FJ GE GH GN GW IQ MA MK MZ NA PY SN SR TD TG TH",
+    "0.55": "BA BG BR CF EC GT JO MU MY SV",
+    "0.60": "CL DJ GA HN MD MX PA RO RS ZA",
+    "0.65": "AL BZ CV LR PE PL SC TT",
+    "0.70": "DM GD HR HU JM KM LC LT LV MV",
+    "0.75": "CR CY CZ GR LB PG PT SI SK",
+    "0.80": "MT WS",
+}
+POLICIES["purchasing-power-v2"] = {
+    region: Decimal(factor)
+    for factor, regions in _V2_TIERS.items()
+    for region in regions.split()
+}
+
 
 class PricingError(RuntimeError):
     pass

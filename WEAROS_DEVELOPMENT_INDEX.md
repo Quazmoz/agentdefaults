@@ -81,3 +81,9 @@ agents/wearos-app-developer.md
 skills/wearos-screen-edge-safety.md
 skills/wearos-playstore-readiness.md
 ```
+
+For vibration, timer cues, security or environmental alerts, add [`skills/android-wearos-haptic-reliability.md`](skills/android-wearos-haptic-reliability.md) to the selected development stack.
+
+## Privacy transparency
+
+For in-app privacy disclosures and evidence-backed inventory, use [Android and Wear OS privacy transparency](docs/android-wearos-privacy-transparency.md) with the existing development/release stack. This does not authorize changes to data practices.

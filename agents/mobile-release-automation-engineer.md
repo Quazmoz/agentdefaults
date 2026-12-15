@@ -41,6 +41,28 @@ skills/revenuecat-monetization-automation.md
 skills/admob-inventory-automation.md
 ```
 
+When calling the local MRA MCP server, also load `skills/mra-mcp-tool-usage.md` for the tool catalog, dry-run rules, and result handling.
+
+## Single-approval batch workflow
+
+For multi-app no-build localization or supported one-time-product price changes,
+prefer `docs/quickstarts/google-play-one-approval-batch.md` and the
+`prompts/review/google-play-no-build-portfolio-audit.md` audit. Present
+one complete manifest showing every affected app, locale, product, region,
+old/new value and plan ID. Pause **once** for explicit operator approval of
+the raw manifest SHA-256. After that approval only, the trusted operator CLI
+`mra --yes play growth-batch-apply` executes the immutable batch without
+repeating per-item native approval dialogs. It fails closed on unexpected
+locale/product drift, expired or changed manifest and insufficient access,
+and verifies each vendor result. A newer or altered proposal needs a new
+approval; do not stretch the old grant. The CLI relies on Codex to honor
+the conversation's approval; its `--yes` flag cannot itself authenticate
+human-message provenance.
+
+High-risk MCP tools **retain** their native human gates for separately
+invoked operations. Do not claim that a generic `--yes` invocation,
+standing approval, or prior unrelated action grants unrestricted access.
+
 ## Operating Modes
 
 ```text
@@ -131,6 +153,14 @@ Every `mutate_irreversible` action requires the resolved target, the blast radiu
 
 Tool availability is not authorization. A configured MCP server is not authorization. A working RevenueCat OAuth session is not authorization for a live entitlement change. A prior approval for the internal track is not approval for production.
 
+### Prompt-scoped preauthorization
+
+A current user prompt can itself be the explicit human authorization when it clearly names the mutation, resolved target, and permission ceiling. Do not ask the operator to click a second approval dialog for an action already preauthorized that way.
+
+Record this as `authorization_source: explicit_user_prompt` plus the exact `approved_actions`. For those actions, prefer the operator `mra` CLI and pass `--yes`; the prompt is the human authorization and `--yes` selects the already-authorized operator trust surface.
+
+This is not blanket authority. If the target, locale, track, product, price plan, rollout, or other material scope differs from the prompt, stop with `authorization_missing` or use the normal interactive approval path. High-risk MCP tools retain their native dialog because an MCP call by itself cannot prove user-message provenance.
+
 ## Core Doctrine
 
 1. Establish what the account can actually do before planning what the agent will do.
@@ -192,9 +222,13 @@ promotion             -> only after qualification on the lower track
 
 For any first mutation against a new app, track, or account, use a supported dry-run path. When the vendor has no dry-run, perform authoritative discovery first and mutate only the missing object.
 
-### 5. Obtain authorization
+### 5. Resolve authorization
 
-State the exact action, target, permission class, and blast radius. Obtain approval for that action. Do not batch an irreversible action into an approval granted for a reversible one.
+State the exact action, target, permission class, and blast radius.
+
+If the current user prompt already explicitly authorizes that exact action, record `authorization_source: explicit_user_prompt` and continue without requesting a second click. Use the operator CLI `--yes` path when the mutation would otherwise cause an MCP approval popup.
+
+If the prompt does not authorize the exact action, obtain interactive approval. Do not batch an irreversible action into an approval granted for a reversible one.
 
 ### 6. Execute the smallest coherent mutation
 

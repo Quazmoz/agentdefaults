@@ -7,7 +7,9 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest import mock
+import ast
 import json
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +32,10 @@ SKILLS = [
     "skills/google-play-localized-pricing.md",
     "skills/revenuecat-monetization-automation.md",
     "skills/admob-inventory-automation.md",
+    "skills/mra-mcp-tool-usage.md",
 ]
+
+COPILOT_MRA_SKILL = ".github/skills/mra-tools/SKILL.md"
 
 TOOLKIT_FILES = [
     "tools/mobile-release-automation/README.md",
@@ -96,6 +101,7 @@ def load_json(path: str) -> dict[str, Any]:
 def check_required_files(failures: list[str]) -> None:
     required = set(STACK.values()) | set(SKILLS) | set(TOOLKIT_FILES) | set(ROUTING_FILES)
     required.add(LOCALIZED_PRICING_PROMPT)
+    required.add(COPILOT_MRA_SKILL)
     required |= {
         "agentdefaults.manifest.json",
         "scripts/validate-agentdefaults.py",
@@ -441,6 +447,41 @@ def check_routing(failures: list[str]) -> None:
             failures.append(f"wrapper must reference {path}")
 
 
+def mcp_tool_names() -> set[str]:
+    """Tool names the supported secure MCP server registers, read from source."""
+    names: set[str] = set()
+    for path in (ROOT / "tools/mobile-release-automation/mra").glob("*.py"):
+        if path.name == "mcp_server.py":  # legacy surface, not for new clients
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.FunctionDef):
+                continue
+            if any(ast.unparse(d) == "server.tool()" for d in node.decorator_list):
+                names.add(node.name)
+            elif node.name == "register":
+                names |= {
+                    n.id
+                    for n in ast.walk(node)
+                    if isinstance(n, ast.Name)
+                    and n.id not in {"server", "tool"}
+                    and not n.id.startswith("mcp_")
+                }
+    return names
+
+
+def check_mcp_tool_catalog(failures: list[str]) -> None:
+    text = read("skills/mra-mcp-tool-usage.md")
+    catalog = text.split("\n## Tool Catalog", 1)[-1].split("\n## ", 1)[0]
+    documented = set(re.findall(r"^\| `([a-z0-9_]+)` \|", catalog, re.MULTILINE))
+    registered = mcp_tool_names()
+    for name in sorted(registered - documented):
+        failures.append(f"skills/mra-mcp-tool-usage.md catalog is missing MCP tool {name}")
+    for name in sorted(documented - registered):
+        failures.append(f"skills/mra-mcp-tool-usage.md catalog lists unregistered tool {name}")
+    if "skills/mra-mcp-tool-usage.md" not in read(COPILOT_MRA_SKILL):
+        failures.append(f"{COPILOT_MRA_SKILL} must point to skills/mra-mcp-tool-usage.md")
+
+
 def check_acceptance_tests(failures: list[str]) -> None:
     text = read(STACK["acceptance_tests"])
     cases = text.count("\n## Case ")
@@ -464,6 +505,7 @@ def main() -> int:
             check_skill_contracts(failures)
             check_toolkit_safety(failures)
             check_routing(failures)
+            check_mcp_tool_catalog(failures)
             check_acceptance_tests(failures)
         except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
             failures.append(str(exc))
@@ -483,6 +525,7 @@ def main() -> int:
     print("PASS: per-platform skill contracts")
     print("PASS: toolkit confirmation gates and credential hygiene")
     print("PASS: routing and wrapper references")
+    print("PASS: MCP tool catalog matches the secure server")
     print("PASS: adversarial acceptance-test coverage")
     print("\nResult: PASS")
     return 0

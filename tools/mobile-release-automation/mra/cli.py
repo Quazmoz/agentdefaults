@@ -10,26 +10,28 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, Callable
 import argparse
+import hashlib
 import json
+import re
 import sys
 
 from . import admob as admob_module
-from . import admob_credentials, auth, config, human_approval, play_credentials, revenuecat_cli
+from . import admob_credentials, auth, config, play_credentials, redaction, revenuecat_cli
 from . import play as play_module
-from . import play_management, play_reporting, regional_pricing
+from . import growth_batch, play_management, play_reporting, regional_pricing
 from . import revenuecat as rc_module
 
 MUTATING = "mutating"
 
 
 def emit(payload: Any) -> int:
-    json.dump(payload, sys.stdout, indent=2, sort_keys=True, default=str)
+    json.dump(redaction.redact(payload), sys.stdout, indent=2, sort_keys=True, default=str)
     sys.stdout.write("\n")
     return 0
 
 
 def note(message: str) -> None:
-    print(message, file=sys.stderr)
+    print(redaction.redact_text(message), file=sys.stderr)
 
 
 def confirm(args: argparse.Namespace, description: str) -> None:
@@ -124,14 +126,216 @@ def cmd_play_listing(args: argparse.Namespace) -> int:
     return emit(client.get_listing(args.language))
 
 
+_LISTING_TEXT_FIELDS = ("title", "shortDescription", "fullDescription")
+
+
+def _load_listing_json(
+    path_value: str, language: str, label: str, expected_sha256: str | None = None
+) -> dict[str, str]:
+    path = Path(path_value).expanduser()
+    try:
+        raw = path.read_bytes()
+        if expected_sha256 is not None:
+            if not re.fullmatch(r"[0-9a-f]{64}", expected_sha256):
+                raise SystemExit("--sha256 must be a lowercase SHA-256 hex digest")
+            if hashlib.sha256(raw).hexdigest() != expected_sha256:
+                raise SystemExit(f"{label} listing payload SHA-256 differs from approved file")
+        payload = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise SystemExit(f"could not read {label} listing JSON {path}: {error}") from error
+    if not isinstance(payload, dict):
+        raise SystemExit(f"{label} listing JSON must contain one object")
+
+    allowed = {"language", *_LISTING_TEXT_FIELDS}
+    unknown = sorted(set(payload) - allowed)
+    if unknown:
+        raise SystemExit(
+            f"{label} listing JSON has unsupported fields: {', '.join(unknown)}"
+        )
+    if payload.get("language", language) != language:
+        raise SystemExit(
+            f"{label} listing language {payload.get('language')!r} does not match {language!r}"
+        )
+
+    missing = [field for field in _LISTING_TEXT_FIELDS if field not in payload]
+    if missing:
+        raise SystemExit(
+            f"{label} listing JSON is missing required fields: {', '.join(missing)}"
+        )
+    normalized: dict[str, str] = {"language": language}
+    for field in _LISTING_TEXT_FIELDS:
+        value = payload[field]
+        if not isinstance(value, str):
+            raise SystemExit(f"{label} listing field {field!r} must be a string")
+        normalized[field] = value
+    return normalized
+
+
+def _listing_projection(payload: dict) -> dict[str, str | None]:
+    return {field: payload.get(field) for field in _LISTING_TEXT_FIELDS}
+
+
+def cmd_play_listing_update(args: argparse.Namespace) -> int:
+    """Update one localized listing with exact-state drift protection and read-back."""
+    desired = _load_listing_json(args.body, args.language, "desired")
+    expected = _load_listing_json(args.expected_current, args.language, "expected-current")
+    client = play_management.PlayManagementClient(resolve_package(args))
+
+    current = client.get_listing(args.language)
+    drift = {
+        field: {"expected": expected[field], "actual": current.get(field)}
+        for field in _LISTING_TEXT_FIELDS
+        if current.get(field) != expected[field]
+    }
+    if drift:
+        emit(
+            {
+                "status": "drift_detected",
+                "language": args.language,
+                "committed": False,
+                "drift": drift,
+            }
+        )
+        return 2
+
+    if not args.dry_run:
+        confirm(args, f"update public Play listing {args.language!r}")
+
+    # PUT replaces the whole listing, including optional video metadata.
+    # Preserve any existing promo video rather than silently deleting it.
+    video = current.get("video")
+    if video is not None and not isinstance(video, str):
+        raise play_module.PlayError("invalid video field in live listing; refusing update")
+    result = client.update_listing(
+        args.language,
+        title=desired["title"],
+        short_description=desired["shortDescription"],
+        full_description=desired["fullDescription"],
+        **({"video": video} if video else {}),
+        dry_run=args.dry_run,
+    )
+    if args.dry_run:
+        return emit(
+            {
+                "status": "validated",
+                "language": args.language,
+                "committed": False,
+                "desired": _listing_projection(desired),
+                "result": result,
+            }
+        )
+
+    read_back = client.get_listing(args.language)
+    mismatches = {
+        field: {"expected": desired[field], "actual": read_back.get(field)}
+        for field in _LISTING_TEXT_FIELDS
+        if read_back.get(field) != desired[field]
+    }
+    if video and read_back.get("video") != video:
+        mismatches["video"] = {"expected": video, "actual": read_back.get("video")}
+    payload = {
+        "status": "verified" if not mismatches else "verification_failed",
+        "language": args.language,
+        "committed": True,
+        "before": _listing_projection(current),
+        "desired": _listing_projection(desired),
+        "read_back": _listing_projection(read_back),
+        "mismatches": mismatches,
+    }
+    emit(payload)
+    return 0 if not mismatches else 5
+
+
+def cmd_play_listing_create(args: argparse.Namespace) -> int:
+    """Create only an absent locale from an exact, operator-approved file."""
+    if not re.fullmatch(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*", args.language):
+        raise SystemExit("invalid Play listing locale (expected a BCP-47 language tag)")
+    desired = _load_listing_json(args.body, args.language, "desired", args.sha256)
+    limits = {"title": 30, "shortDescription": 80, "fullDescription": 4000}
+    for field, maximum in limits.items():
+        value = desired[field]
+        count = len(value.encode("utf-16-le")) // 2
+        if not value.strip() or count > maximum:
+            raise SystemExit(
+                f"invalid {field}: {count} UTF-16 units (must be 1..{maximum})"
+            )
+    if not args.dry_run:
+        confirm(args, f"create public Play listing {args.language!r}")
+
+    client = play_management.PlayManagementClient(resolve_package(args))
+    result = client.create_listing(
+        args.language,
+        title=desired["title"],
+        short_description=desired["shortDescription"],
+        full_description=desired["fullDescription"],
+        dry_run=args.dry_run,
+    )
+    if args.dry_run:
+        return emit({
+            "status": "validated",
+            "language": args.language,
+            "sha256": args.sha256,
+            "committed": False,
+            "result": result,
+        })
+
+    read_back = client.get_listing(args.language)
+    mismatches = {
+        field: {"expected": desired[field], "actual": read_back.get(field)}
+        for field in _LISTING_TEXT_FIELDS
+        if read_back.get(field) != desired[field]
+    }
+    emit({
+        "status": "verified" if not mismatches else "verification_failed",
+        "language": args.language,
+        "sha256": args.sha256,
+        "committed": True,
+        "desired": _listing_projection(desired),
+        "read_back": _listing_projection(read_back),
+        "mismatches": mismatches,
+        "publication_state": "not_verified_by_api",
+    })
+    return 0 if not mismatches else 5
+
+
 def cmd_play_publish(args: argparse.Namespace) -> int:
     if not args.dry_run:
         confirm(args, f"publish to the {args.track!r} track")
     return emit(
-        play_module.publish_bundle(
+        play_module.publish_bundles(
             resolve_package(args),
-            Path(args.aab).expanduser(),
+            [Path(path).expanduser() for path in args.aab],
             track=args.track,
+            status=args.status,
+            release_notes=parse_notes(args.notes),
+            user_fraction=args.user_fraction,
+            release_name=args.release_name,
+            dry_run=args.dry_run,
+            changes_not_sent_for_review=args.changes_not_sent_for_review,
+        )
+    )
+
+
+def _parse_track_aab(values: list[str]) -> dict[str, list[Path]]:
+    mapped: dict[str, list[Path]] = {}
+    for value in values:
+        track, separator, path_value = value.partition("=")
+        track = track.strip()
+        path_value = path_value.strip()
+        if not separator or not track or not path_value:
+            raise SystemExit(f"--track-aab expects TRACK=PATH, got {value!r}")
+        mapped.setdefault(track, []).append(Path(path_value).expanduser())
+    return mapped
+
+
+def cmd_play_publish_set(args: argparse.Namespace) -> int:
+    track_aabs = _parse_track_aab(args.track_aab)
+    if not args.dry_run:
+        confirm(args, "publish atomic Play track set " + ", ".join(sorted(track_aabs)))
+    return emit(
+        play_module.publish_track_bundles(
+            resolve_package(args),
+            track_aabs,
             status=args.status,
             release_notes=parse_notes(args.notes),
             user_fraction=args.user_fraction,
@@ -200,22 +404,29 @@ def cmd_play_pricing_plan(args: argparse.Namespace) -> int:
     )
 
 
+def cmd_play_growth_batch_check(args: argparse.Namespace) -> int:
+    """Validate one exact multi-app approval packet without live writes."""
+    manifest = growth_batch.load_manifest(args.manifest, args.sha256)
+    result = growth_batch.preflight(manifest)
+    return emit({
+        "status": "ready", "manifest_sha256": args.sha256, "actions": result,
+        "action_count": len(result), "mode": "observe_only",
+        "approval": f"APPROVE PLAY GROWTH BATCH {args.sha256}",
+    })
+
+
+def cmd_play_growth_batch_apply(args: argparse.Namespace) -> int:
+    """Execute only the exact hash previously approved in the Codex conversation."""
+    manifest = growth_batch.load_manifest(args.manifest, args.sha256)
+    confirm(args, f"apply exact Play growth batch {args.sha256}")
+    result = growth_batch.apply(manifest)
+    emit({"manifest_sha256": args.sha256, **result})
+    return 0 if result["status"] == "verified" else 5
+
+
 def cmd_play_pricing_apply(args: argparse.Namespace) -> int:
     confirm(args, f"apply localized pricing plan {args.plan_id}")
-    plan = regional_pricing.load_plan(args.plan_id)
-    decision = human_approval.request(
-        "Approve Google Play regional pricing change",
-        regional_pricing.approval_detail(plan),
-    )
-    if not decision.get("approved"):
-        return emit(
-            {
-                "status": "human_approval_required",
-                "risk": "high",
-                "approval": decision,
-                "detail": "Regional pricing plan was not executed.",
-            }
-        )
+    regional_pricing.load_plan(args.plan_id)
     return emit(
         regional_pricing.apply_one_time_product_plan(
             resolve_package(args),
@@ -378,9 +589,54 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--language", default="en-US", help="BCP-47 Play listing locale")
     listing.set_defaults(func=cmd_play_listing)
 
+    listing_update = play.add_parser(
+        "listing-update",
+        help=f"update one localized Play Store listing with drift/read-back checks [{MUTATING}]",
+    )
+    add_target(listing_update)
+    listing_update.add_argument("--language", required=True, help="BCP-47 Play listing locale")
+    listing_update.add_argument(
+        "--body",
+        required=True,
+        help="JSON file containing language/title/shortDescription/fullDescription",
+    )
+    listing_update.add_argument(
+        "--expected-current",
+        required=True,
+        help="JSON snapshot that must exactly match the current live text before mutation",
+    )
+    listing_update.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate desired listing then discard the edit",
+    )
+    listing_update.set_defaults(func=cmd_play_listing_update)
+
+    listing_create = play.add_parser(
+        "listing-create",
+        help=f"create only an absent localized Play Store listing [{MUTATING}]",
+    )
+    add_target(listing_create)
+    listing_create.add_argument("--language", required=True, help="BCP-47 Play listing locale")
+    listing_create.add_argument(
+        "--body", required=True, help="complete listing JSON file (UTF-8)"
+    )
+    listing_create.add_argument(
+        "--sha256", required=True, help="exact lowercase SHA-256 of the approved JSON file"
+    )
+    listing_create.add_argument(
+        "--dry-run", action="store_true", help="validate then discard the Play edit"
+    )
+    listing_create.set_defaults(func=cmd_play_listing_create)
+
     publish = play.add_parser("publish", help=f"upload an .aab to a track [{MUTATING}]")
     add_target(publish)
-    publish.add_argument("--aab", required=True, help="path to the app bundle")
+    publish.add_argument(
+        "--aab",
+        action="append",
+        required=True,
+        help="path to an app bundle; repeat for phone/Wear artifacts sharing one package",
+    )
     publish.add_argument("--track", default="internal")
     publish.add_argument("--status", default="completed", choices=play_module.RELEASE_STATUSES)
     publish.add_argument("--notes", action="append", metavar="LANG=TEXT")
@@ -393,6 +649,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="commit without sending pending changes for review",
     )
     publish.set_defaults(func=cmd_play_publish)
+
+    publish_set = play.add_parser(
+        "publish-set",
+        help=f"publish AABs to multiple form-factor tracks in one atomic edit [{MUTATING}]",
+    )
+    add_target(publish_set)
+    publish_set.add_argument(
+        "--track-aab",
+        action="append",
+        required=True,
+        metavar="TRACK=PATH",
+        help="target track and AAB path; repeat for phone/Wear track sets",
+    )
+    publish_set.add_argument(
+        "--status", default="completed", choices=play_module.RELEASE_STATUSES
+    )
+    publish_set.add_argument("--notes", action="append", metavar="LANG=TEXT")
+    publish_set.add_argument("--user-fraction", type=float, help="staged rollout fraction")
+    publish_set.add_argument("--release-name")
+    publish_set.add_argument(
+        "--dry-run", action="store_true", help="validate the complete edit then discard it"
+    )
+    publish_set.add_argument(
+        "--changes-not-sent-for-review",
+        action="store_true",
+        help="commit without sending pending changes for review",
+    )
+    publish_set.set_defaults(func=cmd_play_publish_set)
 
     promote = play.add_parser("promote", help=f"promote a release between tracks [{MUTATING}]")
     add_target(promote)
@@ -446,6 +730,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="limit to one policy region; repeat for multiple regions",
     )
     pricing_plan.set_defaults(func=cmd_play_pricing_plan)
+
+    growth_check = play.add_parser(
+        "growth-batch-check", help="inspect exact no-build Play growth batch without mutation"
+    )
+    growth_check.add_argument("--manifest", required=True, help="local UTF-8 batch JSON")
+    growth_check.add_argument("--sha256", required=True, help="raw manifest SHA-256")
+    growth_check.set_defaults(func=cmd_play_growth_batch_check)
+
+    growth_apply = play.add_parser(
+        "growth-batch-apply", help=f"apply one preapproved exact no-build batch [{MUTATING}]"
+    )
+    growth_apply.add_argument("--manifest", required=True, help="approved batch JSON")
+    growth_apply.add_argument("--sha256", required=True, help="approved batch SHA-256")
+    growth_apply.set_defaults(func=cmd_play_growth_batch_apply)
 
     pricing_apply = play.add_parser(
         "pricing-apply",
@@ -564,7 +862,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (config.ConfigError, play_reporting.ReportingError, regional_pricing.PricingError) as error:
+    except (config.ConfigError, growth_batch.BatchError, play_reporting.ReportingError, regional_pricing.PricingError) as error:
         note(f"configuration error: {error}")
         return 3
     except (play_module.PlayError, admob_module.AdMobError, rc_module.RevenueCatError) as error:

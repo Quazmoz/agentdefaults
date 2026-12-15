@@ -14,14 +14,14 @@ The objective is to improve qualified Google Play discovery and store-listing co
 
 Before making product claims, use this order of evidence:
 
-1. Current application repository, including source code, manifest, Gradle configuration, billing implementation, permissions, Tiles, complications, services, and release metadata.
+1. Source and release evidence corresponding to the currently distributed application version(s), including manifest, Gradle configuration, billing implementation, permissions, Tiles, complications, services, and release metadata. Current repository HEAD alone does not prove availability.
 2. Current live Google Play listing and Play Console text supplied by Quinn.
 3. Current privacy policy, Data Safety answers, product page, and support documentation.
 4. Quinn's canonical app portfolio page for app status, naming, platform, pricing model, and public positioning.
 5. Current official Google Play and Android documentation.
 6. Competitor listings, search results, Reddit, and other community sources only for market context, not as proof of Quinn's functionality.
 
-When sources conflict, report the conflict and prefer current code for functionality, current Play Console data for listing state, and current policy documentation for compliance requirements.
+When sources conflict, report the conflict and prefer the source/artifact corresponding to the distributed version for shipped functionality, current Play Console data for listing state, and current policy documentation for compliance requirements. Unreleased default-branch features remain future-facing drafts until the target release is actually available. Apply the canonical [growth orchestrator](../skills/google-play-growth-orchestrator.md) for official references, release evidence, metrics and Play-surface capability checks.
 
 ## Portfolio scope
 
@@ -40,7 +40,7 @@ For each app, inspect and report:
 
 - App title and character count, maximum 30 (verify against the current Play Console field limits).
 - Short description and character count, maximum 80 (verify against the current Play Console field limits).
-- First 1 to 3 sentences of the full description.
+- Full description character count (4,000 maximum, reverify current limits) and first 1 to 3 sentences.
 - Whether the short description is repeated in the full description.
 - Primary audience and concrete job to be done.
 - Main differentiator that is verified by the product.
@@ -83,6 +83,7 @@ Keep the first paragraph compact and readable on mobile. Do not repeat the short
 - Do not claim "no data collected," "no tracking," "offline," "local-only," or "privacy-first" unless verified against code, SDKs, network behavior, billing, crash reporting, and Data Safety disclosures.
 - Mention one-time purchases, subscriptions, ads, accounts, and phone-companion requirements accurately.
 - Treat the short description and full-description opening as separate copy surfaces.
+- Run final copy through the Humanizer writing standard (`chatgpt-projects/android-app-developer/sources/09_HUMANIZER_WRITING_STANDARD.md`, condensed from `skills/humanizer.md`).
 
 ## Sensitive-claim guardrails
 
@@ -166,9 +167,9 @@ Use structured data only when it accurately represents the page and current prod
 
 Prioritize behavior over compliments. Where data is available, evaluate:
 
-- Store listing visitors.
+- Store listing impressions, clicks and visitors, with report definitions and data-through date; distinguish click intent from actual acquisition.
 - Acquisition source.
-- Install conversion rate.
+- Listing CTR (click intent) and completed acquisition metrics separately; use matched cohorts and never compare historical acquisition conversion directly with the newer CTR.
 - Purchase conversion rate.
 - Refunds.
 - Uninstalls.
