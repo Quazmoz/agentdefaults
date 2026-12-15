@@ -77,7 +77,9 @@ hooks. Instruction tier is real support, but it is not the native Ponytail
 plugin: there is no automatic mode switching (`ultra`, `lite`, `off`) outside
 Claude Code.
 
-Native Ponytail lifecycle modes are off unless the session explicitly sets AGENTDEFAULTS_PONYTAIL_NATIVE=1. The compact implementation-economy policy is always available; full skills are task-specific. On macOS/Linux, start an opted-in session with AGENTDEFAULTS_PONYTAIL_NATIVE=1 claude after bootstrapping. No separate Trail runtime is needed.
+Native Ponytail lifecycle modes are off unless the session explicitly sets AGENTDEFAULTS_PONYTAIL_NATIVE=1. The compact implementation-economy policy is always available; full skills are task-specific. On macOS/Linux, start an opted-in session with AGENTDEFAULTS_PONYTAIL_NATIVE=1 claude after installing the locked dependencies.
+
+This repository already has Trail-code wiring. Trail-code is the renamed successor to Graft, with shared learning capabilities introduced after the legacy 0.18.0 pin. Preserve the existing Trail integration; do not run the legacy Graft initializer over a Trail-managed checkout. For native Ponytail only, install the existing locked sidecar dependencies with npm ci --prefix .agent-tools/ponytail-graft, then opt in for the session.
 
 ## Instruction fences
 

@@ -20,13 +20,14 @@ The source of truth is `.claude/settings.json`.
 |---|---|
 | UserPromptSubmit | `.agent-tools/ponytail-graft/bin/ponytail-hook.cjs track` |
 | SessionStart (startup/resume/clear/compact) | `.agent-tools/ponytail-graft/bin/ponytail-hook.cjs activate` |
+| SessionStart | `.trail/hook.cjs session-start` (shared learning hook) |
 | SubagentStart | `.agent-tools/ponytail-graft/bin/ponytail-hook.cjs subagent` |
 
-Ponytail lifecycle hooks return immediately unless `AGENTDEFAULTS_PONYTAIL_NATIVE=1` is explicitly set for the session. The retired Trail hook is not invoked; historical notes remain available on demand.
+Ponytail lifecycle hooks return immediately unless `AGENTDEFAULTS_PONYTAIL_NATIVE=1` is explicitly set for the session. The shared Trail session-start hook remains active and can surface relevant learnings, including its offline fallback.
 
 The checked-in settings contain no Graft status line, Graft hook entries, or Graft command allowlist. Bootstrap or local configuration may change the effective runtime. Inspect actual settings and installed tools before making compatibility claims.
 
-Use the pinned launcher `node .agent-tools/ponytail-graft/bin/graft.cjs ...` if using Graft; do not install a global substitute. See [tooling documentation](../docs/AGENT_TOOLING.md) for bootstrap and generated-file ownership.
+Trail-code is the renamed successor to Graft and provides shared learnings. Use the existing Trail setup for this migrated repo. The pinned `node .agent-tools/ponytail-graft/bin/graft.cjs ...` launcher is a legacy compatibility path, not a replacement for Trail's learning integration. Do not initialize both graph integrations. See [tooling documentation](../docs/AGENT_TOOLING.md) for bootstrap and generated-file ownership.
 
 ## Troubleshooting and validation
 
