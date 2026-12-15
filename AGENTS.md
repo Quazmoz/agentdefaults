@@ -115,32 +115,11 @@ Update canonical behavior at its canonical source. A wrapper may summarize, rout
 
 ## Repository Navigation
 
-- `ENGINEERING_AGENTS_INDEX.md` - engineering owner selection and stack boundaries.
-- `INDEX.md` - human-readable navigation for all stacks.
-- `agentdefaults.manifest.json` - machine-readable featured-stack registry.
-- `README.md` - project overview and usage.
-- `docs/quickstarts/codex.md` - OpenAI Codex usage.
-- `docs/quickstarts/claude.md` - Claude Code usage.
-- `docs/quickstarts/bounded-completion.md` - bounded Integration Owner/reviewer orchestration, durable evidence, and completion-gate usage.
-- `docs/quickstarts/github-actions-engineer.md` - GitHub Actions workflow/action, trust-boundary, reusable-workflow, runner, release, and qualification usage.
-- `docs/quickstarts/kubernetes-homelab-engineer.md` - repository-specific K8SHomelab usage.
-- `docs/quickstarts/devsecops-security-engineer.md` - DevSecOps security usage for Terraform/OpenTofu, Ansible/AAP, Jenkins, CI/CD, IAM, and supply chain.
-- `docs/quickstarts/devops-documentation-engineer.md` - DevOps documentation-as-code usage.
-- `docs/quickstarts/codebase-maintenance-engineer.md` - behavior-preserving codebase de-slop, comment reconciliation, refactoring, and efficiency cleanup across languages.
-- `docs/quickstarts/mobile-release-automation.md` - Google Play, RevenueCat, and AdMob release and monetization automation, credential setup, and MCP wiring.
-- `docs/quickstarts/palmierpro-mcp.md` - Palmier Pro external MCP setup for Claude/Codex and video-editing stack selection.
-- `docs/tool-integration-guide.md` - cross-tool mapping and wrapper rules.
-- `docs/external-tools.md` - when to use Hyperframes, Apify MCP, OpenSEO, Agent Skills, Codeburn, and Ponytail.
-- `skills/humanizer.md` - vendored Humanizer pass for human-facing prose.
-- `.github/agents/` - GitHub Copilot custom-agent adapters.
-- `scripts/validate-agentdefaults.py` - canonical validation suite entrypoint.
-- `scripts/validate-cross-tool-routing.py` - cross-tool routing and adapter regression validation.
-- `scripts/validate-documentation-stack.py` - DevOps documentation stack contract validation.
-- `scripts/validate-devsecops-security-stack.py` - DevSecOps security stack contract validation.
-- `scripts/validate-github-actions-stack.py` - GitHub Actions stack contract, routing, schema, and behavioral-invariant validation.
-- `scripts/validate-codebase-maintenance-stack.py` - codebase-maintenance/de-slop stack contract and routing validation.
-- `scripts/validate-mobile-release-automation-stack.py` - mobile release/monetization stack contract, schema, toolkit-safety, and routing validation.
-- `scripts/validate-bounded-completion.py` - bounded-completion control-plane and adversarial regression validation.
+- Engineering routing: `ENGINEERING_AGENTS_INDEX.md`; other stacks: `INDEX.md`.
+- Machine-readable stack registry: `agentdefaults.manifest.json`.
+- Human onboarding and setup: `README.md`, `docs/README.md`, and the selected stack's `docs/quickstarts/` entry.
+- Tool integration: `docs/tool-integration-guide.md`; external tools: `docs/external-tools.md`.
+- Use documentation, examples, historical audits, and acceptance cases only when relevant. They are not mandatory startup context. Dated evidence does not establish current state.
 
 ## Working Rules
 
@@ -166,50 +145,7 @@ For promo video, scraping, keyword data, spec skills, and token-spend tools, see
 
 ## Validation
 
-After AgentDefaults changes, run the canonical validation suite:
-
-```bash
-python3 scripts/validate-agentdefaults.py
-```
-
-Its component validators include cross-tool routing, principal engineering contracts, specialist documentation-stack validation, DevSecOps security-stack validation, GitHub Actions stack validation, codebase-maintenance/de-slop validation, and bounded-completion control-plane regressions. Run additional domain-specific tests when the change affects canonical agents, skills, schemas, examples, or executable behavior.
-
-For GitHub Actions specialist changes, also review/run:
-
-```text
-scripts/validate-github-actions-stack.py
-docs/github-actions-engineer-acceptance-tests.md
-```
-
-For bounded-completion changes, also review the behavioral cases in:
-
-```text
-docs/bounded-completion-acceptance-tests.md
-```
-
-For K8SHomelab agent changes, also review the behavioral cases in:
-
-```text
-docs/kubernetes-homelab-engineer-acceptance-tests.md
-```
-
-For codebase-maintenance agent changes, also review the behavioral cases in:
-
-```text
-docs/codebase-maintenance-engineer-acceptance-tests.md
-```
-
-For Palmier agent changes, also review the behavioral cases in:
-
-```text
-docs/palmierpro-mcp-acceptance-tests.md
-```
-
-For mobile release/monetization agent changes, also review the behavioral cases in:
-
-```text
-docs/mobile-release-automation-acceptance-tests.md
-```
+After AgentDefaults changes, run `python3 scripts/validate-agentdefaults.py` (includes `scripts/validate-cross-tool-routing.py` and specialist validators). See `scripts/README.md` for individual commands. Review the affected stack's acceptance cases under `docs/` and run applicable additional domain/runtime tests; static validation does not establish live behavior.
 
 ## Response Style
 

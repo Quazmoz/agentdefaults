@@ -9,10 +9,9 @@ This repo is a reusable AI agent default library.
 
 Read order:
 
-1. AGENTS.md
-2. INDEX.md
-3. README.md
-4. Task-relevant files under agents/, skills/, or prompts/
+1. Follow `AGENTS.md` (do not reread it if already loaded).
+2. Consult `ENGINEERING_AGENTS_INDEX.md` for engineering routing or `INDEX.md` for other stacks; skip routing lookup if the task already identifies the correct canonical owner.
+3. Load one owning agent, its required skill, and only task-specific context. Read `README.md` only for onboarding or setup.
 
 Rules:
 
@@ -26,7 +25,7 @@ Rules:
 - Validate Markdown-only changes by running `python3 scripts/validate-agentdefaults.py`.
 - Run the Humanizer pass in skills/humanizer.md on human-facing prose (Play listings, release notes, READMEs and marketing docs, social posts, YouTube titles and descriptions, emails). Skip code, commit messages, and terse technical docs.
 
-Default token-efficiency stack:
+Optional token-efficiency stack (load only for a token/context-efficiency task, not ordinary coding):
 
 agents/token-economy-orchestrator.md
 agents/token-efficient-response-agent.md

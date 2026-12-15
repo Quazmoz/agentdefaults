@@ -12,10 +12,9 @@ For cross-tool behavior, also follow `AGENTS.md`.
 
 ## Read Order
 
-1. `AGENTS.md`
-2. `INDEX.md`
-3. `README.md`
-4. Only the task-relevant files under `agents/`, `skills/`, `prompts/`, `.github/agents/`, or `docs/`
+1. Follow `AGENTS.md` (do not reread it if already loaded).
+2. Consult `ENGINEERING_AGENTS_INDEX.md` for engineering routing or `INDEX.md` for other stacks; skip routing lookup if the task already identifies the correct canonical owner.
+3. Load one owning agent, its required skill, and only task-specific context. Read `README.md` only for onboarding or setup.
 
 ## Gemini Working Rules
 
@@ -29,7 +28,9 @@ For cross-tool behavior, also follow `AGENTS.md`.
 - Run the Humanizer pass in `skills/humanizer.md` on human-facing prose (Play listings, release notes, READMEs and marketing docs, social posts, YouTube titles and descriptions, emails). Skip code, commit messages, and terse technical docs.
 - For external tools (Hyperframes, Apify MCP, OpenSEO, Agent Skills, Codeburn, Ponytail), see `docs/external-tools.md`.
 
-## Useful Stacks
+## Optional task-specific stacks
+
+Use these only when the task calls for that stack; they are not default context.
 
 ### Palmier Pro MCP video editing
 

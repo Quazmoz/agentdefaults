@@ -6,6 +6,8 @@ Record the 2026-07-16 audit of Quinn Favo / Quazmoz Play Store listing openings,
 
 Audit date: 2026-07-16
 
+**Historical snapshot, not current instructions:** app counts, listing text, release status, and proposed copy reflect the audit date. For a new task, inspect the current app repository and Play Console evidence; do not replay this audit as a current change list.
+
 Scope: 20 apps currently listed as live on the Quinn Favo app portfolio plus 4 apps currently listed as in development.
 
 ## Portfolio verdict
