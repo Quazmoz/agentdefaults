@@ -6,6 +6,8 @@ Provide a human navigation layer for AgentDefaults documentation so users can fi
 
 Canonical behavior still lives in the relevant [`../agents/`](../agents/), [`../skills/`](../skills/), [`../prompts/`](../prompts/), schemas, and executable control-plane code. Documentation explains how to use those artifacts; it should not silently fork their semantics.
 
+Human onboarding guides, completed audits, historical benchmarks, examples and acceptance cases are on-demand references, not mandatory context. Evaluate current state from live evidence. Never include grader-only expected results in an evaluated model's task.
+
 ## Start by Intent
 
 | I need to... | Read |

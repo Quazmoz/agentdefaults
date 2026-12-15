@@ -38,6 +38,12 @@ These walkthroughs cover practical workflows and design concerns represented in 
 | [![I Connected AI to Google Play Console Using MCP](https://img.youtube.com/vi/L4ACSLSWfvQ/0.jpg)](https://www.youtube.com/watch?v=L4ACSLSWfvQ) | [![Stop Burning Copilot Credits: 6 Ways to Cut AI Token Usage](https://img.youtube.com/vi/ctt0fKDYvRM/0.jpg)](https://www.youtube.com/watch?v=ctt0fKDYvRM) | [![I Built an AI DevOps Engineer That Writes, Reviews, and Merges Code](https://img.youtube.com/vi/H24JClpjhNo/0.jpg)](https://www.youtube.com/watch?v=H24JClpjhNo) |
 | **[AI + Google Play Console via MCP](https://www.youtube.com/watch?v=L4ACSLSWfvQ)** ([MRA](tools/mobile-release-automation/README.md)) | **[6 Ways to Cut AI Token Usage](https://www.youtube.com/watch?v=ctt0fKDYvRM)** | **[AI DevOps Engineer Workflow](https://www.youtube.com/watch?v=H24JClpjhNo)** |
 
+## Context-efficient operating model
+
+For an ordinary task, give the agent the outcome and target, not the entire library. Start with the repository's shared instructions, select one canonical agent (use the routing index only if needed), load the relevant skill sections and inspect live evidence. Apply full qualification and review only when the risk warrants them. Historical audits and acceptance-test answer keys are reference/evaluation material, never default agent context.
+
+The validation suite enforces source-character budgets for the lean principal/maintenance profiles and reports combined profile/skill sizes; it does not measure actual model tokens, task success, latency or cost. Compare live paired runs using [adaptive regression cases](docs/benchmarks/adaptive-agent-contract-cases.md) before claiming efficiency gains.
+
 ## Start in 60 Seconds
 
 ```bash
