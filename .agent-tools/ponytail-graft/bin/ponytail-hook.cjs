@@ -28,6 +28,10 @@ if (!Object.prototype.hasOwnProperty.call(ACTIONS, action)) {
   die(`unknown ponytail hook action ${JSON.stringify(action)}; expected one of ${Object.keys(ACTIONS).join(', ')}.`);
 }
 
+// Native mode is explicit per session. No install, state mutation or injected
+// instructions on an ordinary session, including a fresh unbootstrapped clone.
+if (process.env.AGENTDEFAULTS_PONYTAIL_NATIVE !== '1') process.exit(0);
+
 // Strictly this sidecar's own copy: a direct path cannot walk up into a parent
 // or sibling node_modules, and ponytail's `exports` map does not expose
 // ./package.json, so require.resolve could not reach it anyway.

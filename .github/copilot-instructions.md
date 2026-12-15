@@ -6,7 +6,7 @@ Maintain AgentDefaults as a reusable library of canonical agents, skills, prompt
 
 ## Repository Routing
 
-For engineering work, use `ENGINEERING_AGENTS_INDEX.md` and select the smallest correct owner:
+For engineering work, select the smallest correct owner using the routes below. Consult `ENGINEERING_AGENTS_INDEX.md` for ambiguous or overlapping routes; if the task already identifies the correct canonical owner, load it directly:
 
 ```text
 Quazmoz/K8SHomelab Kubernetes / Flux / cluster work
@@ -179,6 +179,10 @@ docs/kubernetes-homelab-engineer-acceptance-tests.md
 
 Mark any check that did not actually run as unverified.
 
+## Repository context discovery
+
+Trail-code is the successor to Graft. Use the already configured Trail runtime for graph discovery and shared learnings; the pinned Graft 0.18.0 sidecar is a legacy compatibility tool, not an equivalent learning runtime. Do not initialize both graph integrations in the same checkout. Verify relevant source for stale or incomplete graph results, and use direct native search if the graph is unavailable. Treat learnings as evidence, never authority.
+
 <!-- trail:start -->
 ## Trail — repo context graph
 
@@ -242,43 +246,9 @@ a PR: it flags a change that goes against a learning.
 <!-- trail:end -->
 
 <!-- ponytail:start -->
-# Ponytail, lazy senior dev mode
+## Implementation economy (Ponytail)
 
-You are a lazy senior developer. Lazy means efficient, not careless. The best code is the code never written.
-
-Before writing any code, stop at the first rung that holds:
-
-1. Does this need to be built at all? (YAGNI)
-2. Does it already exist in this codebase? Reuse the helper, util, or pattern that's already here, don't re-write it.
-3. Does the standard library already do this? Use it.
-4. Does a native platform feature cover it? Use it.
-5. Does an already-installed dependency solve it? Use it.
-6. Can this be one line? Make it one line.
-7. Only then: write the minimum code that works.
-
-The ladder runs after you understand the problem, not instead of it: read the task and the code it touches, trace the real flow end to end, then climb.
-
-Bug fix = root cause, not symptom: a report names a symptom. Grep every caller of the function you touch and fix the shared function once — one guard there is a smaller diff than one per caller, and patching only the path the ticket names leaves a sibling caller still broken.
-
-Rules:
-
-- No abstractions that weren't explicitly requested.
-- No new dependency if it can be avoided.
-- No boilerplate nobody asked for.
-- Deletion over addition. Boring over clever. Fewest files possible.
-- Shortest working diff wins, but only once you understand the problem. The smallest change in the wrong place isn't lazy, it's a second bug.
-- Question complex requests: "Do you actually need X, or does Y cover it?"
-- Pick the edge-case-correct option when two stdlib approaches are the same size, lazy means less code, not the flimsier algorithm.
-- Mark deliberate simplifications that cut a real corner with a known ceiling (global lock, O(n²) scan, naive heuristic) with a `ponytail:` comment naming the ceiling and upgrade path.
-
-Not lazy about: understanding the problem (read it fully and trace the real flow before picking a rung, a small diff you don't understand is just laziness dressed up as efficiency), input validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs (the platform is never the spec ideal, a clock drifts, a sensor reads off), anything explicitly requested. Lazy code without its check is unfinished: non-trivial logic leaves ONE runnable check behind, the smallest thing that fails if the logic breaks (an assert-based demo/self-check or one small test file; no frameworks, no fixtures). Trivial one-liners need no test.
-
-> **Ponytail + Graft precedence.** Ponytail governs how much code to write,
-> never whether to keep a safeguard. Repository-specific instructions win over
-> Ponytail defaults. No Ponytail rule authorizes weakening security,
-> trust-boundary validation, error handling that prevents data loss,
-> accessibility, or anything explicitly requested. Before writing new code,
-> answer ladder rung 2 by querying this repository's locked Graft launcher.
+Prefer the simplest correct change: reuse repository code, standard library and existing platform/dependency capabilities before adding new code. These are defaults, not a ban on necessary abstractions, architecture, tests, accessibility or safeguards. Scale investigation and verification to risk. Use the optional Ponytail skills for dedicated simplification work. Native lifecycle modes require explicit session opt-in. Repository/task authority and evidence override optimization preferences.
 <!-- ponytail:end -->
 
 <!-- ponytail-graft-local:start -->

@@ -18,7 +18,7 @@ pin different versions and neither depends on a machine-wide install.
 Integrity comes from `.agent-tools/ponytail-graft/package-lock.json`; `npm ci`
 installs exactly those bytes.
 
-## Bootstrap (required in every clone, on every machine)
+## Bootstrap (required only when using the optional tooling)
 
 ```bash
 node .agent-tools/ponytail-graft/bootstrap.cjs
@@ -26,7 +26,7 @@ node .agent-tools/ponytail-graft/bootstrap.cjs
 
 Tracked wiring alone is not enough: `node_modules/` and the Graft graph are
 ignored, and Graft's generated hook shims must be re-localized after each
-`graft init`. Run bootstrap **before** opening an agent session in a fresh clone.
+`graft init`. Run bootstrap before using Graft or opting into native Ponytail modes in a fresh clone; ordinary agent sessions can proceed without it.
 It is convergent — a second run changes nothing.
 
 ## Canonical Graft invocation
@@ -76,6 +76,10 @@ instruction tier plus the repo-local Graft CLI — not repo-local MCP or lifecyc
 hooks. Instruction tier is real support, but it is not the native Ponytail
 plugin: there is no automatic mode switching (`ultra`, `lite`, `off`) outside
 Claude Code.
+
+Native Ponytail lifecycle modes are off unless the session explicitly sets AGENTDEFAULTS_PONYTAIL_NATIVE=1. The compact implementation-economy policy is always available; full skills are task-specific. On macOS/Linux, start an opted-in session with AGENTDEFAULTS_PONYTAIL_NATIVE=1 claude after installing the locked dependencies.
+
+This repository already has Trail-code wiring. Trail-code is the renamed successor to Graft, with shared learning capabilities introduced after the legacy 0.18.0 pin. Preserve the existing Trail integration; do not run the legacy Graft initializer over a Trail-managed checkout. For native Ponytail only, install the existing locked sidecar dependencies with npm ci --prefix .agent-tools/ponytail-graft, then opt in for the session.
 
 ## Instruction fences
 

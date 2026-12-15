@@ -31,7 +31,7 @@ Rule: canonical behavior changes at the canonical source. Tool wrappers may adap
 
 ## Engineering Routing Shared by All Tools
 
-For engineering work, every adapter should converge on `ENGINEERING_AGENTS_INDEX.md` and the same ownership model:
+For engineering work, every adapter should converge on the ownership model in `ENGINEERING_AGENTS_INDEX.md`. Consult the index for ambiguous or overlapping routes; when the correct canonical owner is already clear, load it directly:
 
 ```text
 GitHub Actions-specific workflow/action/runtime work
@@ -165,7 +165,7 @@ Primary entrypoint:
 GEMINI.md
 ```
 
-Treat `GEMINI.md` as a thin Gemini adapter and `AGENTS.md` as the interoperable base guidance. Route engineering work through `ENGINEERING_AGENTS_INDEX.md` and load canonical files selectively.
+Treat `GEMINI.md` as a thin Gemini adapter and `AGENTS.md` as the interoperable base guidance. Use `ENGINEERING_AGENTS_INDEX.md` when engineering routing is unclear and load canonical files selectively.
 
 ## Generic Repository-Aware Agents
 
@@ -199,7 +199,7 @@ Preferred loading flow:
 
 ```text
 entrypoint
--> routing index
+-> routing index only if needed
 -> one owning agent
 -> required skill
 -> optional bounded-completion overlay when justified

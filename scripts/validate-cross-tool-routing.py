@@ -36,6 +36,8 @@ REQUIRED_FILES = {
     "AGENTS.md",
     "CLAUDE.md",
     "GEMINI.md",
+    ".cursor/rules/agentdefaults.mdc",
+    ".windsurfrules",
     "ENGINEERING_AGENTS_INDEX.md",
     "INDEX.md",
     "agentdefaults.manifest.json",
@@ -102,6 +104,22 @@ def check_entrypoints(failures: list[str]) -> None:
         "CLAUDE.md",
         failures,
     )
+
+    # Editor/Gemini entrypoints must route selectively, not preload every index,
+    # the README, or a token-efficiency stack on unrelated tasks.
+    for path in ("GEMINI.md", ".cursor/rules/agentdefaults.mdc", ".windsurfrules"):
+        entrypoint = read(path)
+        require_terms(
+            entrypoint,
+            ["ENGINEERING_AGENTS_INDEX.md", "INDEX.md", "one owning agent",
+             "Read `README.md` only for onboarding or setup"],
+            path,
+            failures,
+        )
+        if re.search(r"(?mi)^\s*\d+\.\s*`?README\.md`?\s*$", entrypoint):
+            failures.append(f"{path}: README must not be a mandatory startup read")
+        if "Default token-efficiency stack:" in entrypoint:
+            failures.append(f"{path}: token-efficiency stack must be task-specific")
 
     require_terms(
         engineering,

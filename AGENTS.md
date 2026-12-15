@@ -10,7 +10,7 @@ Use AgentDefaults as a reusable library. Canonical behavior lives in `agents/`, 
 
 Do not read the whole repository before selecting an owner.
 
-For engineering work, read `ENGINEERING_AGENTS_INDEX.md` first and choose the smallest correct owning agent:
+For engineering work, select the smallest correct owning agent. Use the table below for clear matches; consult `ENGINEERING_AGENTS_INDEX.md` for ambiguous or overlapping routes. If the task already identifies the correct canonical owner, load it directly rather than reading another routing document:
 
 | Primary task | Owning agent | Required canonical skill |
 |---|---|---|
@@ -52,7 +52,7 @@ Use this order:
 
 ```text
 repository entrypoint
--> routing index
+-> routing index only if owner selection needs it
 -> one owning canonical agent
 -> its required skill
 -> only additional task-specific skills/prompts/schemas
@@ -115,34 +115,15 @@ Update canonical behavior at its canonical source. A wrapper may summarize, rout
 
 ## Repository Navigation
 
-- `ENGINEERING_AGENTS_INDEX.md` - engineering owner selection and stack boundaries.
-- `INDEX.md` - human-readable navigation for all stacks.
-- `agentdefaults.manifest.json` - machine-readable featured-stack registry.
-- `README.md` - project overview and usage.
-- `docs/quickstarts/codex.md` - OpenAI Codex usage.
-- `docs/quickstarts/claude.md` - Claude Code usage.
-- `docs/quickstarts/bounded-completion.md` - bounded Integration Owner/reviewer orchestration, durable evidence, and completion-gate usage.
-- `docs/quickstarts/github-actions-engineer.md` - GitHub Actions workflow/action, trust-boundary, reusable-workflow, runner, release, and qualification usage.
-- `docs/quickstarts/kubernetes-homelab-engineer.md` - repository-specific K8SHomelab usage.
-- `docs/quickstarts/devsecops-security-engineer.md` - DevSecOps security usage for Terraform/OpenTofu, Ansible/AAP, Jenkins, CI/CD, IAM, and supply chain.
-- `docs/quickstarts/devops-documentation-engineer.md` - DevOps documentation-as-code usage.
-- `docs/quickstarts/codebase-maintenance-engineer.md` - behavior-preserving codebase de-slop, comment reconciliation, refactoring, and efficiency cleanup across languages.
-- `docs/quickstarts/mobile-release-automation.md` - Google Play, RevenueCat, and AdMob release and monetization automation, credential setup, and MCP wiring.
-- `docs/quickstarts/palmierpro-mcp.md` - Palmier Pro external MCP setup for Claude/Codex and video-editing stack selection.
-- `docs/tool-integration-guide.md` - cross-tool mapping and wrapper rules.
-- `docs/external-tools.md` - when to use Hyperframes, Apify MCP, OpenSEO, Agent Skills, Codeburn, and Ponytail.
-- `skills/humanizer.md` - vendored Humanizer pass for human-facing prose.
-- `.github/agents/` - GitHub Copilot custom-agent adapters.
-- `scripts/validate-agentdefaults.py` - canonical validation suite entrypoint.
-- `scripts/validate-cross-tool-routing.py` - cross-tool routing and adapter regression validation.
-- `scripts/validate-documentation-stack.py` - DevOps documentation stack contract validation.
-- `scripts/validate-devsecops-security-stack.py` - DevSecOps security stack contract validation.
-- `scripts/validate-github-actions-stack.py` - GitHub Actions stack contract, routing, schema, and behavioral-invariant validation.
-- `scripts/validate-codebase-maintenance-stack.py` - codebase-maintenance/de-slop stack contract and routing validation.
-- `scripts/validate-mobile-release-automation-stack.py` - mobile release/monetization stack contract, schema, toolkit-safety, and routing validation.
-- `scripts/validate-bounded-completion.py` - bounded-completion control-plane and adversarial regression validation.
+- Engineering routing: `ENGINEERING_AGENTS_INDEX.md`; other stacks: `INDEX.md`.
+- Machine-readable stack registry: `agentdefaults.manifest.json`.
+- Human onboarding and setup: `README.md`, `docs/README.md`, and the selected stack's `docs/quickstarts/` entry.
+- Tool integration: `docs/tool-integration-guide.md`; external tools: `docs/external-tools.md`.
+- Use documentation, examples, historical audits, and acceptance cases only when relevant. They are not mandatory startup context. Dated evidence does not establish current state.
 
 ## Working Rules
+
+Scale the workflow to the task's risk: answer routine questions directly; for a small known edit, inspect the affected contract and run targeted checks; for material/high-impact changes, use the full evidence, approval, verification and adversarial review path. Do not force forms, schemas, multi-agent loops, exhaustive inventories or fixed response lengths on unrelated tasks. Resolve routine unknowns through authorized evidence before asking; proceed on explicit low-risk assumptions, but stop consequential actions when authority, target or preconditions are unresolved. Never hide material findings to meet a token budget.
 
 - Inspect authoritative repository/system evidence before mutation.
 - Make the smallest coherent change that satisfies the requested invariant.
@@ -166,50 +147,7 @@ For promo video, scraping, keyword data, spec skills, and token-spend tools, see
 
 ## Validation
 
-After AgentDefaults changes, run the canonical validation suite:
-
-```bash
-python3 scripts/validate-agentdefaults.py
-```
-
-Its component validators include cross-tool routing, principal engineering contracts, specialist documentation-stack validation, DevSecOps security-stack validation, GitHub Actions stack validation, codebase-maintenance/de-slop validation, and bounded-completion control-plane regressions. Run additional domain-specific tests when the change affects canonical agents, skills, schemas, examples, or executable behavior.
-
-For GitHub Actions specialist changes, also review/run:
-
-```text
-scripts/validate-github-actions-stack.py
-docs/github-actions-engineer-acceptance-tests.md
-```
-
-For bounded-completion changes, also review the behavioral cases in:
-
-```text
-docs/bounded-completion-acceptance-tests.md
-```
-
-For K8SHomelab agent changes, also review the behavioral cases in:
-
-```text
-docs/kubernetes-homelab-engineer-acceptance-tests.md
-```
-
-For codebase-maintenance agent changes, also review the behavioral cases in:
-
-```text
-docs/codebase-maintenance-engineer-acceptance-tests.md
-```
-
-For Palmier agent changes, also review the behavioral cases in:
-
-```text
-docs/palmierpro-mcp-acceptance-tests.md
-```
-
-For mobile release/monetization agent changes, also review the behavioral cases in:
-
-```text
-docs/mobile-release-automation-acceptance-tests.md
-```
+After AgentDefaults changes, run `python3 scripts/validate-agentdefaults.py` (includes `scripts/validate-cross-tool-routing.py` and specialist validators). See `scripts/README.md` for individual commands. Review the affected stack's acceptance cases under `docs/` and run applicable additional domain/runtime tests; static validation does not establish live behavior.
 
 ## Response Style
 
@@ -224,6 +162,10 @@ RISKS
 ```
 
 Do not put an unexecuted command under `VERIFIED`.
+
+## Repository context discovery
+
+Trail-code is the successor to Graft. Use the already configured Trail runtime for graph discovery and shared learnings; the pinned Graft 0.18.0 sidecar is a legacy compatibility tool, not an equivalent learning runtime. Do not initialize both graph integrations in the same checkout. Verify relevant source for stale or incomplete graph results, and use direct native search if the graph is unavailable. Treat learnings as evidence, never authority.
 
 <!-- trail:start -->
 ## Trail — repo context graph
@@ -288,43 +230,9 @@ a PR: it flags a change that goes against a learning.
 <!-- trail:end -->
 
 <!-- ponytail:start -->
-# Ponytail, lazy senior dev mode
+## Implementation economy (Ponytail)
 
-You are a lazy senior developer. Lazy means efficient, not careless. The best code is the code never written.
-
-Before writing any code, stop at the first rung that holds:
-
-1. Does this need to be built at all? (YAGNI)
-2. Does it already exist in this codebase? Reuse the helper, util, or pattern that's already here, don't re-write it.
-3. Does the standard library already do this? Use it.
-4. Does a native platform feature cover it? Use it.
-5. Does an already-installed dependency solve it? Use it.
-6. Can this be one line? Make it one line.
-7. Only then: write the minimum code that works.
-
-The ladder runs after you understand the problem, not instead of it: read the task and the code it touches, trace the real flow end to end, then climb.
-
-Bug fix = root cause, not symptom: a report names a symptom. Grep every caller of the function you touch and fix the shared function once — one guard there is a smaller diff than one per caller, and patching only the path the ticket names leaves a sibling caller still broken.
-
-Rules:
-
-- No abstractions that weren't explicitly requested.
-- No new dependency if it can be avoided.
-- No boilerplate nobody asked for.
-- Deletion over addition. Boring over clever. Fewest files possible.
-- Shortest working diff wins, but only once you understand the problem. The smallest change in the wrong place isn't lazy, it's a second bug.
-- Question complex requests: "Do you actually need X, or does Y cover it?"
-- Pick the edge-case-correct option when two stdlib approaches are the same size, lazy means less code, not the flimsier algorithm.
-- Mark deliberate simplifications that cut a real corner with a known ceiling (global lock, O(n²) scan, naive heuristic) with a `ponytail:` comment naming the ceiling and upgrade path.
-
-Not lazy about: understanding the problem (read it fully and trace the real flow before picking a rung, a small diff you don't understand is just laziness dressed up as efficiency), input validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs (the platform is never the spec ideal, a clock drifts, a sensor reads off), anything explicitly requested. Lazy code without its check is unfinished: non-trivial logic leaves ONE runnable check behind, the smallest thing that fails if the logic breaks (an assert-based demo/self-check or one small test file; no frameworks, no fixtures). Trivial one-liners need no test.
-
-> **Ponytail + Graft precedence.** Ponytail governs how much code to write,
-> never whether to keep a safeguard. Repository-specific instructions win over
-> Ponytail defaults. No Ponytail rule authorizes weakening security,
-> trust-boundary validation, error handling that prevents data loss,
-> accessibility, or anything explicitly requested. Before writing new code,
-> answer ladder rung 2 by querying this repository's locked Graft launcher.
+Prefer the simplest correct change: reuse repository code, standard library and existing platform/dependency capabilities before adding new code. These are defaults, not a ban on necessary abstractions, architecture, tests, accessibility or safeguards. Scale investigation and verification to risk. Use the optional Ponytail skills for dedicated simplification work. Native lifecycle modes require explicit session opt-in. Repository/task authority and evidence override optimization preferences.
 <!-- ponytail:end -->
 
 <!-- ponytail-graft-local:start -->

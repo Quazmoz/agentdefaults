@@ -2,24 +2,12 @@
 
 ## Purpose
 
-Track usability improvements for this repository.
+Track current usability work; this file is planning context, not agent startup policy. Existing features and completed work are discoverable through the manifest, repository tree, CI and Git history.
 
-## Completed
+## Current priorities
 
-- Validation script.
-- User guide.
-- Quickstarts.
-- Examples.
-- Patterns.
-- Manifest.
-- README refresh.
-- INDEX refresh.
-- Discoverability reconciliation: Wear OS (development and release), travel, and Google Play growth packs registered in `INDEX.md`, `README.md`, the manifest, and the validator.
-- Factual refresh against 2026 sources: Palmier MCP tool names verified against source, Wear OS Watch Face Format / 64-bit / Material 3, Comet 2026 security reality, ETIAS/EES/REAL ID travel status, and Copilot usage-based billing.
-
-## Next
-
-- Add stronger benchmark tooling.
-- Add a visual repo map.
-- Add a demo capture.
-- Add versioned releases.
+- Keep shared entrypoints thin; select one owner and load only relevant skill sections.
+- Prevent context growth through static footprint reporting and explicit review of increased budgets.
+- Use the [adaptive regression cases](benchmarks/adaptive-agent-contract-cases.md) to compare live models on routine and complex tasks before claiming savings.
+- Maintain portable, pinned runtime integration and on-demand historical evidence.
+- Revisit priorities only with actual task traces, user feedback or observed regressions; no blanket rework of stable stacks.
