@@ -123,6 +123,8 @@ Update canonical behavior at its canonical source. A wrapper may summarize, rout
 
 ## Working Rules
 
+Scale the workflow to the task's risk: answer routine questions directly; for a small known edit, inspect the affected contract and run targeted checks; for material/high-impact changes, use the full evidence, approval, verification and adversarial review path. Do not force forms, schemas, multi-agent loops, exhaustive inventories or fixed response lengths on unrelated tasks. Resolve routine unknowns through authorized evidence before asking; proceed on explicit low-risk assumptions, but stop consequential actions when authority, target or preconditions are unresolved. Never hide material findings to meet a token budget.
+
 - Inspect authoritative repository/system evidence before mutation.
 - Make the smallest coherent change that satisfies the requested invariant.
 - Preserve exact paths, interfaces, schemas, permission boundaries, and existing sound architecture.

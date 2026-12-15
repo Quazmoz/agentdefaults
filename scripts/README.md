@@ -27,6 +27,7 @@ validate-agentdefaults-core.py
 validate-ponytail-graft.py
 validate-engineering-contracts.py
 validate-cross-tool-routing.py
+validate-context-footprint.py
 validate-documentation-stack.py
 validate-devsecops-security-stack.py
 validate-github-actions-stack.py
@@ -34,6 +35,8 @@ validate-codebase-maintenance-stack.py
 validate-claude-video-editing-stack.py
 validate-bounded-completion.py
 ```
+
+`validate-context-footprint.py` reports profile + skill character counts and enforces reviewed principal/maintenance profile budgets and authority/evidence anchors. It is not a live model eval or token benchmark.
 
 Use the relevant component while iterating, then run `validate-agentdefaults.py` before declaring repository validation complete.
 
