@@ -21,7 +21,7 @@ Before making product claims, use this order of evidence:
 5. Current official Google Play and Android documentation.
 6. Competitor listings, search results, Reddit, and other community sources only for market context, not as proof of Quinn's functionality.
 
-When sources conflict, report the conflict and prefer current code for functionality, current Play Console data for listing state, and current policy documentation for compliance requirements.
+When sources conflict, report the conflict and prefer the source/artifact corresponding to the distributed version for shipped functionality, current Play Console data for listing state, and current policy documentation for compliance requirements. Unreleased default-branch features remain future-facing drafts until the target release is actually available. Apply the canonical [growth orchestrator](../skills/google-play-growth-orchestrator.md) for official references, release evidence, metrics and Play-surface capability checks.
 
 ## Portfolio scope
 
@@ -40,7 +40,7 @@ For each app, inspect and report:
 
 - App title and character count, maximum 30 (verify against the current Play Console field limits).
 - Short description and character count, maximum 80 (verify against the current Play Console field limits).
-- First 1 to 3 sentences of the full description.
+- Full description character count (4,000 maximum, reverify current limits) and first 1 to 3 sentences.
 - Whether the short description is repeated in the full description.
 - Primary audience and concrete job to be done.
 - Main differentiator that is verified by the product.
@@ -167,7 +167,7 @@ Use structured data only when it accurately represents the page and current prod
 
 Prioritize behavior over compliments. Where data is available, evaluate:
 
-- Store listing visitors.
+- Store listing impressions, clicks and visitors, with report definitions and data-through date; distinguish click intent from actual acquisition.
 - Acquisition source.
 - Install conversion rate.
 - Purchase conversion rate.

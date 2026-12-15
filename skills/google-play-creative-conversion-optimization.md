@@ -128,6 +128,12 @@ localized creative
 
 Keep all other material variables stable or document the confound.
 
+## Device-specific asset readiness
+
+Verify [current preview asset specifications](https://support.google.com/googleplay/android-developer/answer/9866151) and the actual Console surface before planning capture or upload. Reviewed 2026-12-15: Wear screenshots must be actual current watch UI, square, at least 384 × 384, without masks, transparency, device frames or added overlays; show shipped Tiles where useful. Customizable watch faces need multiple permutations. TV requires a TV screenshot and banner; foldable assets must represent real inner/outer layouts (check the current 1:1, 4:3 and 10:16 requirements); XR uses 4–8 screenshots at 8:5 with minimum 1920 × 1200. Do not infer support from emulator availability or repurpose phone assets as other device types. Reverify all numeric specs and distinguish required publication assets from optional promotion criteria.
+
+Hand capture work to the canonical screenshot agent with ordered screen × device × locale coverage. Preserve its independent coverage, replay and image-set verification gates. If the installed API/MRA does not support the specific asset class, use authorized Console workflow or report a manual handoff; never call an unsupported image type or claim upload success from a local file.
+
 ## Wear OS Requirements
 
 When Wear OS is in scope:

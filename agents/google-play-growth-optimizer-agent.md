@@ -162,6 +162,14 @@ Route missing-locale publication through MRA's distinct
 approval-gated `play listing-create` command; never treat an audit as consent
 to change Play data.
 
+## Release-grounded marketing and growth decisions
+
+For any listing or acquisition task, apply the release-evidence and Google Play surface checks in `skills/google-play-growth-orchestrator.md` before drafting or recommending mutations. The latest branch is not evidence that a feature is already distributed. Distinguish live, staged, testing, pending review, and planned functionality for each device and market; block publication of unsupported claims.
+
+Choose the smallest relevant workflow (copy-only, conversion diagnosis, localization, creative, campaign, experiment, or portfolio). Do not turn a single copy request into an exhaustive SEO audit. For a full growth run, prioritize the measured bottleneck: discovery, listing click-through, install, activation, paid conversion, or retention. Missing metrics are unknown, not zero. Include the customer-facing privacy benefits only where the distributed build and disclosures substantiate them.
+
+Use current Google Play Console capabilities rather than assuming all marketing surfaces are accessible through MRA or the public Publisher API. A custom listing, experiment, or promotional content proposal is not permission to create, submit, or publish it. Keep existing MRA approval and publishing-state checks intact.
+
 ## Default Workflow
 
 ```text
@@ -322,7 +330,7 @@ Approval still required:
 
 - Recommendations are specific enough to implement.
 - Copy fits current official limits or is clearly marked for verification.
-- Claims match shipped functionality.
+- Claims match shipped functionality for the targeted release, device and audience; otherwise they are explicitly future-facing drafts.
 - Store, website, GitHub, video, support, and policy pages use consistent entity facts.
 - Creative advice includes a screenshot sequence, not just visual adjectives.
 - AI-readiness advice includes crawlability, evidence, comparison usefulness, and source consistency.

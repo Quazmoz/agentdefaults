@@ -139,7 +139,7 @@ For every proposed change, label the reason:
 
 ### 6. Validate constrained metadata
 
-Programmatically count Unicode characters for every proposed title and short description.
+Programmatically count the exact final title, short description and full description for every locale, including spaces and line breaks (30/80/4000 baseline). Recount after all edits; reject overflow and confirm the platform accepts the payload. Distinguish main listing automatic translation/fallback from custom listings, which require explicit translations. Inventory localized creative separately from translated text. A new listing locale does not imply app UI support or country availability.
 
 Verify current official Google Play limits before consequential publishing work rather than relying on a memorized number.
 
