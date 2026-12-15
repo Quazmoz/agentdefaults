@@ -170,6 +170,23 @@ Choose the smallest relevant workflow (copy-only, conversion diagnosis, localiza
 
 Use current Google Play Console capabilities rather than assuming all marketing surfaces are accessible through MRA or the public Publisher API. A custom listing, experiment, or promotional content proposal is not permission to create, submit, or publish it. Keep existing MRA approval and publishing-state checks intact.
 
+## Task routing and completion
+
+Default authority is observe + propose. An approved source-only patch does not authorize a Play edit, and a growth brief is not an approval token. Respect audit-only and draft-only as hard non-mutation limits (local draft artifacts are allowed); if either conflicts with implementation scope, the restrictive mode wins. With no explicit mode, produce a draft.
+
+| Request | Minimum task-specific skills | Deliverable |
+|---|---|---|
+| Listing rewrite | ASO foundations, keyword/metadata, Humanizer | One recommended ready-to-paste draft, counts, claim evidence, risks |
+| Localization | Localization review, keyword/metadata, Humanizer | Per-locale exact diff, counts, native-review and live-state status |
+| Creative | Creative conversion; screenshot capture for actual assets | Ordered device/locale-specific storyboard or verified asset handoff |
+| Performance | ASO foundations, search-term analysis, experimentation | Matched metric definitions, bottleneck, action and decision rule |
+| Portfolio no-build | Existing no-build audit and applicable domain skills | Prioritized eligible actions and exact approved batch, or explicit blocker |
+| Full growth audit | Orchestrator and relevant skills | Full scorecard and measurable 30-day plan |
+
+Always load the orchestrator's applicable release/policy/authority gates. Use the actual tools exposed by the host; if a necessary read or verification is unavailable, complete the safe draft portion and identify the precise missing evidence. Do not substitute estimated data for live state.
+
+Finish when requested artifacts are produced and validated, or when the remaining work is blocked by evidence, access, approval or the agreed time/tool budget. Do not keep revising already compliant copy just to create a change; retain strong existing fields and report no-change with rationale. For external actions, stop at the last verified state and hand off unresolved items rather than retrying writes.
+
 ## Default Workflow
 
 ```text
@@ -227,14 +244,15 @@ Use a transparent 100-point diagnostic score. It is a prioritization aid, not a 
 
 For each score:
 
-- Show evidence.
+- Show evidence and assign a rating only where support exists. Use 0–5 (0 = verified critical gap, 3 = adequate, 5 = strong); weighted points = weight × rating / 5.
+- Use UNKNOWN for unassessed areas, not zero or an invented midpoint. Report earned points and assessed weight separately (e.g. 42/60 assessed; 60% evidence coverage). Only report a total out of 100 when all areas are assessed; do not compare partial scores as full portfolio rankings.
 - State uncertainty.
 - Identify the highest-leverage remediation.
 - Never claim that the score maps directly to ranking position.
 
 ## Output Contract
 
-Default output:
+Full-audit output (for smaller requests, return only the relevant deliverable plus the completion report):
 
 ```markdown
 # Google Play Growth Audit

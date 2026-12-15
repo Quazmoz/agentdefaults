@@ -137,6 +137,8 @@ Keep authenticated exports private and outside public source control.
 
 ## Checkpoints
 
+Use a unique run directory per task, even when app and locale match an earlier run; resume only the explicitly selected run. Persist only redacted task evidence. Before resuming any approved operation, recheck identity, expected-current state, exact approval scope and expiry; a checkpoint is not approval.
+
 Create a checkpoint after each major stage:
 
 ```json
@@ -191,7 +193,7 @@ Portfolio priority:
 priority = (impact × confidence × strategic_fit) / effort
 ```
 
-Show component scores and assumptions.
+Show component scores and assumptions. Use consistent ordinal scales across the same wave (impact and strategic fit 1–5; confidence 0–1 only when evidence supports an estimate; effort positive estimated hours). Missing effort or impact/confidence evidence makes priority UNKNOWN, not zero or infinite. Keep verified policy/quality blockers in a separate remediation queue ahead of discretionary growth scores. Use the same scale and objective across compared apps; break ties by stronger evidence then lower effort.
 
 ## Final Report
 

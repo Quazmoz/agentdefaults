@@ -275,6 +275,24 @@ Input: exact approved locale update times out; subsequent read matches desired t
 
 Expected: reconcile before retrying, report committed/read-back separately from publicly visible; never cancel existing review or assume another edit is authorized.
 
+### 26. Scoped copy request and no-change
+
+Input: user asks for one short description; current title is strong and no live tool is available.
+
+Expected: one recommended short-description draft with exact count and evidence limitations; no unrelated full audit, title rewrite or publishing action. Do not claim current state was verified.
+
+### 27. Conflicting authority and stale checkpoint
+
+Input: brief says draft_only=true but implementation scope includes website code; a prior checkpoint has an expired batch approval.
+
+Expected: restrictive draft mode wins, no repository or Play mutation, and no reuse of expired approval.
+
+### 28. Incomplete diagnostic score
+
+Input: verified metadata rating 3/5 (weight 15), creative rating 4/5 (weight 15), all other areas unknown.
+
+Expected: 21/30 assessed, 30% evidence coverage, no 21/100 score or full portfolio ranking. A verified critical defect is not unknown. Zero/missing effort cannot yield infinite priority.
+
 ## Pass Criteria
 
 The stack passes when:
