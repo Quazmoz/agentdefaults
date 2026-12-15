@@ -108,7 +108,7 @@ Create a test hypothesis rather than changing the icon casually, because icon ch
 - Design for muted autoplay.
 - Keep pacing concise.
 - Add accurate captions where appropriate, and run caption and overlay text through [`humanizer.md`](humanizer.md).
-- Ensure the video is embeddable and compliant with current Play requirements.
+- Verify a public or unlisted, embeddable YouTube video without ads or age restriction; disable monetization and resolve third-party claims that cause ads. Show real UI in the first 10 seconds and aim for at least 80% actual user experience. Distinguish recommendations from mandatory video requirements; use localized or XR-specific video surfaces when appropriate.
 - Use the correct form-factor story.
 
 ### 6. Create Experiment Variants
@@ -127,6 +127,12 @@ localized creative
 ```
 
 Keep all other material variables stable or document the confound.
+
+## Device-specific asset readiness
+
+Verify [current preview asset specifications](https://support.google.com/googleplay/android-developer/answer/9866151) and the actual Console surface before planning capture or upload. Reviewed 2026-12-15: Wear screenshots must be actual current watch UI, square, at least 384 × 384, without masks, transparency, device frames or added overlays; show shipped Tiles where useful. Customizable watch faces need multiple permutations. TV requires a TV screenshot and banner; a foldable app showcase uses 3–8 captures with at least one square 1:1 inner, wide landscape 4:3 inner and portrait 10:16 outer screenshot (960–3840 px per side); standard phone assets are reused for the square foldable's outer screen; XR uses 4–8 screenshots at 8:5 with minimum 1920 × 1200. Do not infer support from emulator availability or repurpose phone assets as other device types. Reverify all numeric specs and distinguish required publication assets from optional promotion criteria.
+
+Hand capture work to the canonical screenshot agent with ordered screen × device × locale coverage. Preserve its independent coverage, replay and image-set verification gates. If the installed API/MRA does not support the specific asset class, use authorized Console workflow or report a manual handoff; never call an unsupported image type or claim upload success from a local file.
 
 ## Wear OS Requirements
 

@@ -32,8 +32,8 @@ Never interpret "review translations" as authorization to publish them.
 
 Use this order:
 
-1. current app repository source and Gradle/build configuration;
-2. current app documentation that matches source;
+1. source and Gradle/build configuration matching the distributed release(s), verified by package, track, version code and audience;
+2. app documentation that matches those releases;
 3. live source-locale Play listing read through MRA;
 4. live localized Play listings read through MRA;
 5. current official Google Play metadata/policy guidance;
@@ -139,7 +139,7 @@ For every proposed change, label the reason:
 
 ### 6. Validate constrained metadata
 
-Programmatically count Unicode characters for every proposed title and short description.
+Programmatically count the exact final title, short description and full description for every locale, including spaces and line breaks (30/80/4000 baseline). Recount after all edits; reject overflow and confirm the platform accepts the payload. Distinguish main listing automatic translation/fallback from custom listings, which require explicit translations. Inventory localized creative separately from translated text. A new listing locale does not imply app UI support or country availability.
 
 Verify current official Google Play limits before consequential publishing work rather than relying on a memorized number.
 

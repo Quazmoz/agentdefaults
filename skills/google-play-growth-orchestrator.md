@@ -51,6 +51,7 @@ Use:
 
 - [`google-play-aso-foundations.md`](google-play-aso-foundations.md) for objectives, evidence, policy, and baseline.
 - [`google-play-keyword-and-metadata-optimization.md`](google-play-keyword-and-metadata-optimization.md) for query mapping and listing copy.
+- [`google-play-listing-localization-review.md`](google-play-listing-localization-review.md) for per-locale live comparisons, native review and safe publication handoff.
 - [`google-play-creative-conversion-optimization.md`](google-play-creative-conversion-optimization.md) for icon, screenshots, feature graphic, video, and creative tests.
 - [`google-play-quality-and-retention-signals.md`](google-play-quality-and-retention-signals.md) for product promise, activation, vitals, ratings, reviews, and retention.
 - [`app-web-seo-and-entity-optimization.md`](app-web-seo-and-entity-optimization.md) for crawlability, landing pages, schema, and entity consistency.
@@ -68,6 +69,39 @@ Optional research:
 - [`forum-demand-mining.md`](forum-demand-mining.md)
 - [`play-console-search-term-analysis.md`](play-console-search-term-analysis.md)
 - [`market-opportunity-clustering.md`](market-opportunity-clustering.md)
+
+## Release evidence and marketing decision gate
+
+Before making a claim or proposing a live edit, build an evidence record keyed by package, listing type/ID, locale, country, device family, production version code(s), track and observation date. Use the currently distributed version and matching source/release artifact, not just default-branch HEAD. If rollout versions differ, restrict claims to their common verified capabilities or keep the copy staged until rollout is confirmed. Record uncertainty; never infer availability from a repository, testing track, or successful edit commit. Distinguish store listing language, app UI language, country availability and localized assets.
+
+Inspect the current app's verified free/paid feature boundaries, ads, purchase model, network/account needs and privacy inventory. For privacy claims use [the shared privacy transparency standard](../docs/android-wearos-privacy-transparency.md), release manifests, dependencies, relevant runtime evidence and live Data Safety disclosures. Do not turn a small permission count into a claim of no collection or tracking. Do not modify app permissions, monetization or declarations in a marketing-only pass.
+
+For Wear OS, verify the standalone declaration against actual core usability without a companion, and, when there is a companion, confirm the same package name and app signing key using release evidence. A companion mismatch is a release-engineering/policy blocker, not a copywriting problem. Never fix it by merely changing the listing or declaring standalone without functional proof.
+
+### Acquisition and commercial diagnosis
+
+Use the actual report names and metric definitions. Capture the report window, data-through date, timezone when available, segmentation, source, denominator and raw counts. Compare matched windows (for example 28 days versus prior 28 days) when enough complete data exists. Separate discovery/impressions, listing clicks, actual acquisitions, first activation, purchase/entitlement conversion and retention; never equate a click with an install or combine incompatible cohorts. Since July 2026, Play's store listing performance reports focus on intent (install/open/pre-registration button clicks), not completed acquisitions. Listing CTR uses listing visitors as denominator; impression-to-visit rates are separate metrics. The listing report's Play Search channel covers app-name/brand queries; category discovery belongs to Explore. The Grow users overview groups brand search with Paid and direct, which is not equivalent to paid advertising. Inspect the selected report's definitions before attributing organic traffic. Suppressed/Other rows and absent exports are not zero. Legacy cloud CSVs may lack newer click metrics.
+
+For each app select the first evidenced bottleneck and one next action. Examples: relevant impressions but few listing visits → discovery-surface icon/title/creative; sufficient listing visitors but low install-click intent → listing value proposition and assets; high install-click intent but weak completed acquisition → investigate install eligibility or funnel friction without assuming causality; strong installs but weak activation → product/onboarding; healthy activation but weak paid conversion → verified Pro value and entitlement experience. Prioritize actual buyer/retention outcomes over vanity traffic. Keep revenue, refunds, crash/ANR and current quality thresholds as guardrails. Compute ratios only from matched cohorts with nonzero denominators; distinguish estimates and observed outcomes. Never rank a portfolio from freshness checks alone.
+
+### Play surface selection and official references
+
+Reference baseline reviewed 2026-12-15. Reopen the relevant official pages before policy-sensitive recommendations or execution, record retrieval date and any changed rule. If verification is unavailable, mark the affected action blocked for publication; public/draft research may continue.
+
+| Surface | Decision rule | Official source |
+|---|---|---|
+| Main listing | Verify all three text limits (30/80/4000), metadata policy and nonredundant assets. | [App setup](https://support.google.com/googleplay/android-developer/answer/9859152), [metadata policy](https://support.google.com/googleplay/android-developer/answer/9898842), [listing best practices](https://support.google.com/googleplay/android-developer/answer/13393723) |
+| Custom store listings | Use when verified search terms or a distinct audience warrant a different value proposition. Check keyword bundles, targeting overlap, eligibility and translation coverage; custom listings are not automatically translated. | [Custom listings](https://support.google.com/googleplay/android-developer/answer/9867158) |
+| Store listing experiments | Check whether the desired asset is testable, eligible audience, metric, sample estimate and current experiment limits. Do not assume title or price is testable. | [A/B testing](https://support.google.com/googleplay/android-developer/answer/12053285) |
+| Promotional content | Only when account/app eligibility is verified and a genuine noteworthy update, event or offer exists. Check Premium growth tools eligibility for apps, availability, dates, target audience, creative policy and deep-link behavior where applicable; verify current submission lead times. Never promise featuring. | [Promotional content](https://support.google.com/googleplay/android-developer/answer/12929029), [content guidelines](https://support.google.com/googleplay/android-developer/answer/12929944), [creation](https://support.google.com/googleplay/android-developer/answer/12932541) |
+| Reporting | Use current report definitions, export actual rows and record limitations. | [User acquisition](https://support.google.com/googleplay/android-developer/answer/9859173), [Android vitals](https://developer.android.com/google/play/vitals) |
+| Device-specific quality/assets | Match distributed surfaces; distinguish mandatory asset requirements from recommendation or featuring criteria. | [Preview assets](https://support.google.com/googleplay/android-developer/answer/9866151), [Wear quality](https://developer.android.com/docs/quality-guidelines/wear-app-quality), [Wear packaging](https://developer.android.com/training/wearables/packaging) |
+| Privacy | Substantiate claims against SDK processing and Data Safety, not marketing assumptions. | [User Data](https://support.google.com/googleplay/android-developer/answer/10144311), [Data Safety](https://support.google.com/googleplay/android-developer/answer/10787469) |
+| API capability | Check actual live tool schemas and official API coverage. | [Publisher API](https://developers.google.com/android-publisher/api-ref/rest) |
+
+For live operations, prefer supported MRA read/write paths and their existing exact-payload approval gates. For Console-only features use the authorized browser workflow or provide a manual packet; on the operator MacBook use Vivaldi per repository rules. Do not improvise private endpoints, bypass native approvals, cancel another review, or equate API read-back with public publication. Report the last verified state separately (draft, committed, in review, ready to publish, publicly visible, or unknown). After timeout/conflict, reconcile before retry; do not blindly replay writes.
+
+Bound research to the requested scope. Default to one primary hypothesis per app, up to three metadata alternatives, and at most two attempts per retryable read before reporting a blocker; honor stricter host/tool limits. Stop on unresolved identity, approval drift, privacy/policy conflict, or unknown mutation state. Save a private, redacted evidence checkpoint; never log credentials or publish authenticated exports.
 
 ## Run Layout
 

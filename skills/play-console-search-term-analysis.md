@@ -42,7 +42,7 @@ Use this skill when the user asks to analyze search terms, acquisition channels,
 6. Explain the export and request confirmation before downloading.
 7. Parse exported CSV files instead of repeatedly scraping paginated tables.
 8. Preserve source metadata and do not mix apps, countries, date ranges, or traffic sources.
-9. Mark unavailable, sampled, or privacy-thresholded metrics.
+9. Mark unavailable, sampled, or privacy-thresholded metrics. Apply the [growth orchestrator's acquisition definitions](google-play-growth-orchestrator.md#acquisition-and-commercial-diagnosis): since July 2026 listing reports measure button-click intent; legacy cloud exports may still measure completed acquisitions. Brand search, category Explore and Paid and direct have different meanings across report surfaces. Never label the latter as paid advertising alone.
 10. Generate performance and keyword-gap reports from the approved data.
 
 ## Human Handoff Points
@@ -81,6 +81,8 @@ traffic_sources
 exported_at
 source_method
 available_metrics
+metric_definitions_and_denominators
+report_name_and_data_through_date
 unavailable_metrics
 sampling_or_threshold_notes
 private_artifact
