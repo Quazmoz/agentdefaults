@@ -199,7 +199,7 @@ Recommended:
 
 ## Copy handoff
 
-For each changed listing provide the exact final title, short description and full description in separate paste-ready blocks, without annotations inside the copy. State package, locale, main/custom listing identity, evidence cutoff and status outside those blocks. Include all three exact character counts and explain only material changes. Preserve unchanged fields and video/asset metadata; do not infer that a text request authorizes their removal. Where live changes are requested, use the existing MRA payload and approval workflow rather than inventing a new format.
+For a full listing rewrite or mutation packet, provide the exact final title, short description and full description in separate paste-ready blocks, with all three counts. For a field-only draft, provide only the requested fields and their counts; do not invent unavailable unchanged fields. Keep annotations outside copy blocks. State package, locale, main/custom listing identity, evidence cutoff and status; explain only material changes. Preserve unchanged fields and video/asset metadata; do not infer that a text request authorizes their removal. Where live changes are requested, use the existing MRA payload and approval workflow rather than inventing a new format.
 
 ## Validation
 
