@@ -6,7 +6,7 @@ Maintain AgentDefaults as a reusable library of canonical agents, skills, prompt
 
 ## Repository Routing
 
-For engineering work, use `ENGINEERING_AGENTS_INDEX.md` and select the smallest correct owner:
+For engineering work, select the smallest correct owner using the routes below. Consult `ENGINEERING_AGENTS_INDEX.md` for ambiguous or overlapping routes; if the task already identifies the correct canonical owner, load it directly:
 
 ```text
 Quazmoz/K8SHomelab Kubernetes / Flux / cluster work

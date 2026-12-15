@@ -19,7 +19,7 @@ This keeps the intended relationship:
 ```text
 CLAUDE.md
 -> imported AGENTS.md shared rules
--> ENGINEERING_AGENTS_INDEX.md
+-> ENGINEERING_AGENTS_INDEX.md (only if owner selection needs it)
 -> one canonical agent
 -> its required skill
 -> task-specific evidence
@@ -65,19 +65,9 @@ This inference release defect requires both model-serving application changes an
 
 ## Optional `.claude/` Runtime Integration
 
-This repository also contains `.claude/settings.json` and helper scripts for an optional Graft status-line/hook integration.
+The checked-in `.claude/settings.json` configures Ponytail and Trail lifecycle hooks. It does not contain a Graft status line, Graft hooks, or a Graft command allowlist. Local bootstrap may alter effective configuration.
 
-That layer is **runtime integration**, not canonical AgentDefaults behavior:
-
-```text
-CLAUDE.md / @AGENTS.md     -> instruction and agent routing
-.claude/settings.json      -> Claude runtime hooks/status line/command allowlist
-.claude/helpers/*.cjs      -> adapters that delegate to installed @nanonets/graft code
-```
-
-The helpers attempt to resolve an installed Graft package and no-op if its delegated module cannot be loaded. AgentDefaults does not install Graft through these helpers.
-
-Read [`.claude/README.md`](../../.claude/README.md) before changing or troubleshooting this layer. Do not infer Graft hook semantics beyond the installed runtime implementation.
+Read [`.claude/README.md`](../../.claude/README.md) only when changing or troubleshooting Claude runtime integration; use the [pinned tooling guide](../AGENT_TOOLING.md) for bootstrap and Graft invocation. Do not assume untracked generated helpers are present.
 
 ## Context and Permission Boundaries
 
@@ -99,14 +89,14 @@ python3 scripts/validate-cross-tool-routing.py
 
 Use Claude Code's instruction/memory inspection command when diagnosing whether project instructions and imports loaded as expected.
 
-When changing `.claude/` Graft integration, repository validation checks AgentDefaults structure/routing but does not prove the external Graft package is installed or working. Verify that runtime separately.
+When changing Claude runtime integration, repository validation checks structure/routing but does not prove installed tools or effective hooks are working. Verify the local runtime separately.
 
 ## Avoid Context Duplication
 
 Prefer:
 
 ```text
-CLAUDE.md -> @AGENTS.md -> routing index -> selected canonical stack
+CLAUDE.md -> @AGENTS.md -> routing index if needed -> selected canonical stack
 ```
 
 Avoid:

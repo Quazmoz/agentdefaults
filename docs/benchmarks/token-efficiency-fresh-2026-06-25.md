@@ -8,6 +8,8 @@ Document a fresh benchmark of the AgentDefaults token-efficiency stack, run afte
 
 2026-06-25
 
+**Historical evidence only:** these estimates do not establish savings for current agents, models, prompts, or actual provider billing. Do not load this report during ordinary tasks; use it for benchmark comparison only.
+
 ## Scope
 
 Fresh local IDE-agent benchmark using generated baseline and candidate outputs. This run used identical task text for baseline and candidate responses and estimated output tokens with `ceil(characters / 4)`.

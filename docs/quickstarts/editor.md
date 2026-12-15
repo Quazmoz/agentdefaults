@@ -22,7 +22,7 @@ INDEX.md
 ## Starter Prompt
 
 ```text
-Use the AgentDefaults editor rule and the token economy stack. Keep the result compact, exact, and validation-oriented.
+Use the AgentDefaults editor rule and the smallest correct owning agent. Load token-efficiency skills only for tasks that need them. Keep the result compact, exact, and validation-oriented.
 ```
 
 ## Validate
