@@ -10,7 +10,7 @@ Use AgentDefaults as a reusable library. Canonical behavior lives in `agents/`, 
 
 Do not read the whole repository before selecting an owner.
 
-For engineering work, read `ENGINEERING_AGENTS_INDEX.md` first and choose the smallest correct owning agent:
+For engineering work, select the smallest correct owning agent. Use the table below for clear matches; consult `ENGINEERING_AGENTS_INDEX.md` for ambiguous or overlapping routes. If the task already identifies the correct canonical owner, load it directly rather than reading another routing document:
 
 | Primary task | Owning agent | Required canonical skill |
 |---|---|---|
@@ -52,7 +52,7 @@ Use this order:
 
 ```text
 repository entrypoint
--> routing index
+-> routing index only if owner selection needs it
 -> one owning canonical agent
 -> its required skill
 -> only additional task-specific skills/prompts/schemas

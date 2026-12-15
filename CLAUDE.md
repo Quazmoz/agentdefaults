@@ -10,7 +10,7 @@ Do not duplicate canonical agent behavior here.
 
 ## Engineering Routing
 
-For engineering tasks, use `ENGINEERING_AGENTS_INDEX.md` and select exactly one primary owner before loading task-specific context:
+For engineering tasks, select exactly one primary owner before loading task-specific context. Follow the shared routing rules in `AGENTS.md`; use `ENGINEERING_AGENTS_INDEX.md` for ambiguous or overlapping routes:
 
 | Primary task | Canonical agent | Required skill |
 |---|---|---|

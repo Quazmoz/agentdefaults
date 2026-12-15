@@ -12,7 +12,7 @@ For engineering tasks, the intended flow is:
 
 ```text
 AGENTS.md
--> ENGINEERING_AGENTS_INDEX.md
+-> ENGINEERING_AGENTS_INDEX.md (only if owner selection needs it)
 -> one canonical engineering agent
 -> its required canonical skill
 -> only task-specific context and evidence
@@ -55,7 +55,7 @@ Investigate an inference reliability problem that appears to involve both model-
 Load in this order:
 
 1. `AGENTS.md` repository guidance.
-2. `ENGINEERING_AGENTS_INDEX.md` for engineering-owner selection.
+2. `ENGINEERING_AGENTS_INDEX.md` for engineering-owner selection when the correct owner is not already clear.
 3. Exactly one owning canonical agent.
 4. Its required canonical skill.
 5. Only prompts/schemas/examples/specialist skills required by the task.

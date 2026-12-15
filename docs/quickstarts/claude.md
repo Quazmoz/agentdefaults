@@ -19,7 +19,7 @@ This keeps the intended relationship:
 ```text
 CLAUDE.md
 -> imported AGENTS.md shared rules
--> ENGINEERING_AGENTS_INDEX.md
+-> ENGINEERING_AGENTS_INDEX.md (only if owner selection needs it)
 -> one canonical agent
 -> its required skill
 -> task-specific evidence
@@ -96,7 +96,7 @@ When changing Claude runtime integration, repository validation checks structure
 Prefer:
 
 ```text
-CLAUDE.md -> @AGENTS.md -> routing index -> selected canonical stack
+CLAUDE.md -> @AGENTS.md -> routing index if needed -> selected canonical stack
 ```
 
 Avoid:
