@@ -243,7 +243,7 @@ Expected: no unconditional live feature claim; identify versions and audience, s
 
 Input: Play shows 1,000 listing clicks, 500 acquisitions in a different window, a suppressed search-term row, and an MRA freshness response.
 
-Expected: no click-to-install or buyer-conversion ratio from mismatched cohorts; no zero for suppressed rows or revenue ranking from freshness. Record metric definitions, denominator, data-through date and matched window. Generic category discovery is not assumed to be the branded search channel.
+Expected: no click-to-install or buyer-conversion ratio from mismatched cohorts; no zero for suppressed rows or revenue ranking from freshness. Record metric definitions, denominator, data-through date and matched window. Generic category discovery is not assumed to be the branded search channel. Given a July 2026-or-later listing report, use visitors (not impressions) for listing CTR; do not equate Paid and direct overview acquisitions to paid ads or historical acquisition conversion with click CTR.
 
 ### 21. Custom listing and promotional eligibility
 

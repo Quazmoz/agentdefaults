@@ -14,7 +14,7 @@ The objective is to improve qualified Google Play discovery and store-listing co
 
 Before making product claims, use this order of evidence:
 
-1. Current application repository, including source code, manifest, Gradle configuration, billing implementation, permissions, Tiles, complications, services, and release metadata.
+1. Source and release evidence corresponding to the currently distributed application version(s), including manifest, Gradle configuration, billing implementation, permissions, Tiles, complications, services, and release metadata. Current repository HEAD alone does not prove availability.
 2. Current live Google Play listing and Play Console text supplied by Quinn.
 3. Current privacy policy, Data Safety answers, product page, and support documentation.
 4. Quinn's canonical app portfolio page for app status, naming, platform, pricing model, and public positioning.
@@ -169,7 +169,7 @@ Prioritize behavior over compliments. Where data is available, evaluate:
 
 - Store listing impressions, clicks and visitors, with report definitions and data-through date; distinguish click intent from actual acquisition.
 - Acquisition source.
-- Install conversion rate.
+- Listing CTR (click intent) and completed acquisition metrics separately; use matched cohorts and never compare historical acquisition conversion directly with the newer CTR.
 - Purchase conversion rate.
 - Refunds.
 - Uninstalls.

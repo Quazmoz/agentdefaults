@@ -47,7 +47,7 @@ Secondary metrics are guardrails, not substitutes for a primary objective.
 Record:
 
 - Public Play listing and observation date.
-- Current app version and release notes.
+- Distributed version codes by track, audience and form factor, with matching source/artifact evidence and release notes. See the [growth orchestrator](google-play-growth-orchestrator.md) for release and reporting gates.
 - Device and form-factor support.
 - Listing text and graphics by locale.
 - Category and tags.
@@ -92,9 +92,9 @@ Create a baseline table:
 
 Recommended metrics when available:
 
-- Store listing visitors.
-- First-time installers.
-- Store listing conversion rate.
+- Store listing impressions and visitors, where reported.
+- Unique install/open/pre-registration clicks and listing CTR (intent-based reports since July 2026).
+- Actual user/device acquisitions and first-time installers from the appropriate report; do not label button clicks as completed installs or compare historical acquisition conversion rates directly with CTR.
 - Search, explore, third-party, and campaign acquisition.
 - Search terms.
 - Buyer conversion for paid apps or products.

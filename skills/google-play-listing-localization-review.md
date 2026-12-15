@@ -32,8 +32,8 @@ Never interpret "review translations" as authorization to publish them.
 
 Use this order:
 
-1. current app repository source and Gradle/build configuration;
-2. current app documentation that matches source;
+1. source and Gradle/build configuration matching the distributed release(s), verified by package, track, version code and audience;
+2. app documentation that matches those releases;
 3. live source-locale Play listing read through MRA;
 4. live localized Play listings read through MRA;
 5. current official Google Play metadata/policy guidance;
