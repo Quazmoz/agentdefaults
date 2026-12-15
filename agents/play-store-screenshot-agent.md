@@ -62,7 +62,7 @@ Not allowed:
 
 ## Rules For Every Step
 
-1. Run one command, then read the first word of its result: `READY`, `PASS`, `WARN`, `REVIEW`, `FAIL` or `STOP`.
+1. Run one command, then read the first word of its result: `READY`, `PASS`, `WARN`, `REVIEW`, `FAIL` or `STOP`. One command at a time does not mean one emulator at a time: a single `run` drives every emulator in `--targets` at once.
 2. On `FAIL`, read the full line and address the reported cause before trying again.
 3. On `STOP`, record the full line and skip the current shot. Use a different route for the next planned shot. If setup blocks access to every planned shot, report blocked and shut down the emulator.
 4. Navigate by hand only in the first language, normally `en-US`. Follow the skill's setup steps before capturing. Every other language goes through `run`.
@@ -72,7 +72,7 @@ Not allowed:
 
 ## Workflow
 
-Follow the skill's steps in order. Set the required locale and screen lists from the request and the app's current screenshot guide before the first capture. Finish the reference flow, replay the requested locales, check coverage against the same plan, then stop the emulators you started. Commit only if the operator asked.
+Follow the skill's steps in order. Set the required locale and screen lists from the request and the app's current screenshot guide before the first capture. Finish the reference flow, then replay the requested locales with the skill's two `run` commands: a pilot with one locale per emulator, then all remaining locales. Pass every emulator you started for the section to both. Never replay one locale per `run`, and never split locales into batches to fit a shell timeout. Check coverage against the same plan, then stop the emulators you started. Commit only if the operator asked.
 
 ## Stop Conditions
 
@@ -112,6 +112,8 @@ Next: <for a complete set, human visual review and mobile-release-automation han
 | Home and Tile exist in every locale but six planned views are missing | Flow validation blocks replay, coverage check names the six views per locale, report shows partly done |
 | Every existing folder is complete, but one planned locale has no folder | Coverage check fails and names all missing screens in that locale |
 | A tap label in another language, e.g. French for "Hold reading" | Never searched for by hand; `run` translates `tap Hold reading` from the app's strings |
+| Watch app, `wear wear-2 wear-3` started, 12 locales | Records `en-US` on `wear` only; pilot `run` passes all 3 targets and 3 locales; full `run` passes all 3 targets and the other 8 locales in one command; never one locale per `run` |
+| Shell timeout ends `run` before its last line | Runs `check --plan` and reruns only the unfinished locales in one `run` with all targets and `--replace`; does not split them into smaller runs |
 | Phone and watch app, 2 sections | One `run` with both flow files and targets such as `phone wear wear-2` |
 | WristNote Wear shows “Make WristNote instant” | Uses `tap Continue` to search below the visible headings, confirms Home, then takes the first shot |
 | `STOP` after repeated failures on one screen | Lists that screen under Not captured, moves to the next screen; does not repeat the stopped command |

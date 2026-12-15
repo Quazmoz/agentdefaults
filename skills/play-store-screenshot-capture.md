@@ -115,13 +115,13 @@ Use a fresh output folder for a refresh, or preserve existing captures unless th
 
 ### 2. Start the emulators
 
-Start one emulator per section, plus extra ones of the same kind to share the languages:
+Start one emulator per section, plus extra ones of the same kind to share the languages. Start no more emulators of a kind than that section has locales:
 
 ```sh
 PLAYSHOT avd wear wear-2 wear-3
 ```
 
-They boot together. Expect one `READY` line for each. The first start can take 7 minutes. If `avd` prints `FAIL`, stop and report that line. Never kill emulator processes or restart adb yourself; other emulators may belong to someone else.
+Write down every target you started. Step 5 passes all of them to `run`. They boot together. Expect one `READY` line for each. The first start can take 7 minutes. If `avd` prints `FAIL`, stop and report that line. Never kill emulator processes or restart adb yourself; other emulators may belong to someone else.
 
 ### 3. Capture the first language by hand
 
@@ -130,6 +130,8 @@ Use the first target of each section, normally in `en-US`:
 ```sh
 PLAYSHOT app wear --apk APK --locale en-US --theme light
 ```
+
+Only this first emulator is used while you record. The others stay idle until `run` in step 5, which is expected. Do not record the same flow on them.
 
 Expect `READY wear package=PKG ...`. Copy `PKG`. The app starts with its data cleared, the same way every other language will start, so go through any welcome screens as part of the flow. From here on the tool records every step that works.
 
@@ -178,16 +180,28 @@ Expect `PASS saved ...: N steps, M screenshots`. If the flow is missing a planne
 
 ### 5. Run every other language
 
-Pilot one additional requested locale before the full run. Verify the intended screens, translated UI text and legible framing. Prefer views that open at a stable visible position, since translations change list heights. Run the remaining locales on the available emulators.
+`run` is the parallel step. It replays on every emulator in `--targets` at the same time, and each emulator takes the next waiting locale. An emulator with no locale left sits idle. So replay each locale list with two `run` commands: a pilot, then the full run.
+
+**Pilot.** Use every emulator you started for the section and give it one new locale per emulator, so 3 emulators get 3 locales. Then check the intended screens, translated UI text and legible framing. Prefer views that open at a stable visible position, since translations change list heights.
 
 ```sh
-PLAYSHOT run OUT/wear.flow --plan PLAN --targets wear wear-2 wear-3 --locales de-DE fr-FR --out OUT
+PLAYSHOT run OUT/wear.flow --plan PLAN --targets wear wear-2 wear-3 --locales de-DE fr-FR ja-JP --out OUT
 ```
 
-- Combine sections in one `run` when they need the same batch of locales. Use separate `run` calls for sections with different locale lists. A successful batch only covers the named locales.
+**Full run.** Use the same targets and every remaining locale in one command:
+
+```sh
+PLAYSHOT run OUT/wear.flow --plan PLAN --targets wear wear-2 wear-3 --locales es-ES it-IT ko-KR pt-BR ru-RU tr-TR zh-CN --out OUT
+```
+
+- `--targets` lists every emulator you started for that section, including the one you recorded on. Never pass one target when you started more.
+- Never replay one locale per `run`, and never split the locale list into small batches. Never start another `run` before the current one prints its last line.
+- `run` can take many minutes. Give the shell command the longest timeout it allows, or run it in the background and wait for the last line, `PASS run ...` or `FAIL run ...`. Do not shrink the locale list to fit a short timeout.
+- If the shell ended `run` before its last line, run `PLAYSHOT check OUT --plan PLAN` to find the unfinished locales. Rerun only those, in one `run` with all targets and `--replace`; those files came from this job.
+- Combine sections in one `run` when they need the same batch of locales, passing both flows and all their targets, such as `--targets phone phone-2 wear wear-2`. Use separate `run` calls for sections with different locale lists. A successful batch only covers the named locales.
 - A label from the first language is translated with the app's own strings, so `tap Hold reading` also works in French.
 - A language that fails is retried once on its own. The last line says which languages finished.
-- If a language fails twice, do not try to fix it by hand in that language. Put it under Not captured with its `FAIL` line, unless the failing line is wrong in every language. In that case fix the first language (step 3), save the flow again, and rerun only the failed languages with `--replace`.
+- If a language fails twice, do not try to fix it by hand in that language. Put it under Not captured with its `FAIL` line, unless the failing line is wrong in every language. In that case fix the first language (step 3), save the flow again, and rerun only the failed languages in one `run` with all targets and `--replace`.
 
 ### 6. Check
 
