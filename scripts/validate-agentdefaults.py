@@ -19,6 +19,7 @@ VALIDATORS = [
     ROOT / "scripts/validate-codebase-maintenance-stack.py",
     ROOT / "scripts/validate-mobile-release-automation-stack.py",
     ROOT / "scripts/validate-claude-video-editing-stack.py",
+    ROOT / "scripts/validate-palmier-video-editing-stack.py",
     ROOT / "scripts/validate-bounded-completion.py",
     ROOT / "scripts/test-review-privacy-inventory.py",
     ROOT / "tools/android-play-screenshots/test_playshot.py",
