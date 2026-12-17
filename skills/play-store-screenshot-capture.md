@@ -75,20 +75,15 @@ Content rules:
 ### 1. Gather inputs
 
 - **Sections:** use the ones the operator named. Otherwise read the app's screenshot guide and the manifests of its application modules. An app with separate phone and Wear listings can need both sets. Add tablet, TV and foldables when specified by the job or the app's guide.
-- **Languages:** use the operator's list or the app's documented listing locales for each section. If neither is available, inspect the section's app locale configuration and translated string catalogs. Turn resource folder names into Play codes with this table. For an all-language set include `en-US` when English is listed. If recording in English for a job that requests only other locales, capture the reference in a separate folder and replay only the requested locales into `OUT`.
+- **Languages:** use the operator's list or the app's documented listing locales for each section. If neither is available, find the section's string resource folders and map them to Play codes with the tool:
 
-| Folder | Play code | Folder | Play code | Folder | Play code |
-|---|---|---|---|---|---|
-| `values` | `en-US` | `values-ja` | `ja-JP` | `values-tr` | `tr-TR` |
-| `values-ar` | `ar` | `values-ko` | `ko-KR` | `values-uk` | `uk` |
-| `values-de` | `de-DE` | `values-nl` | `nl-NL` | `values-zh-rCN` | `zh-CN` |
-| `values-es` | `es-ES` | `values-pl` | `pl-PL` | `values-zh-rTW` | `zh-TW` |
-| `values-fr` | `fr-FR` | `values-pt-rBR` | `pt-BR` | `values-it` | `it-IT` |
-| `values-in` | `id` | `values-ru` | `ru-RU` | `values-hi` | `hi-IN` |
-| `values-iw` or `values-he` | `iw-IL` | `values-sv` | `sv-SE` | `values-b+es+419` | `es-419` |
-| `values-vi` | `vi` | `values-th` | `th` | `values-pt-rPT` | `pt-PT` |
+  ```bash
+  PLAYSHOT locales /full/path/app/src/main/res
+  ```
 
-For a folder that is not in this table, ask the operator for its Play code. Do not guess.
+  It prints `PASS <folder> -> <Play code>` for every folder that maps to one of Play's 86 listing languages. That includes Android's old or alternate spellings (`values-in` -> `id`, `values-iw`/`values-he` -> `iw-IL`, `values-nb`/`values-no` -> `no-NO`, `values-tl` -> `fil`), script folders (`values-b+zh+Hant` -> `zh-TW`) and languages with one listing (`values-da` -> `da-DK`). A `REVIEW` line means the folder has several possible listings, such as `values-pt` (`pt-BR` or `pt-PT`) or `values-zh`, or Play has no listing for that language. Ask the operator only about those folders, and capture the rest. The default `values` folder maps to `en-US`; if its strings are not English, ask. For an all-language set include `en-US` when English is listed. If recording in English for a job that requests only other locales, capture the reference in a separate folder and replay only the requested locales into `OUT`.
+
+  Always pass Play codes to `app`, `run` and the plan. The tool sets the matching Android locale on the emulator, such as `nb-NO` for `no-NO`, and names output folders with the Play code. `run` and the plan reject codes that are not Play listing languages.
 
 - **Latest code:** only if the operator asked, run `git pull --ff-only` in the app repository first. If it fails, stop and report the line.
 - **APK:** use the operator's path. If none was given, run `./gradlew :app:assembleDebug` in the app repository; the APK is `app/build/outputs/apk/debug/app-debug.apk`. If the module is not `app`, find it with `ls */build.gradle*`. If the build fails, stop and report the last 20 lines.

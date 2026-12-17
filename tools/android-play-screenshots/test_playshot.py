@@ -249,6 +249,30 @@ class NavigationTest(unittest.TestCase):
         self.assertEqual(["id", "in"], playshot.configs("id"))
         self.assertEqual(["iw-rIL", "b+iw+IL", "he-rIL", "b+he+IL", "iw", "he"], playshot.configs("iw-IL"))
         self.assertEqual(["pt-rBR", "b+pt+BR", "pt"], playshot.configs("pt-BR"))
+        self.assertEqual(["no-rNO", "b+no+NO", "nb-rNO", "b+nb+NO", "no", "nb"], playshot.configs("no-NO"))
+        self.assertEqual(["fil", "tl"], playshot.configs("fil"))
+        self.assertEqual(["zh-rHK", "b+zh+HK", "b+zh+Hant+HK", "b+zh+Hant", "zh-rTW", "zh"], playshot.configs("zh-HK"))
+
+    def test_any_play_language_maps_from_its_resource_folder(self):
+        cases = {"values": "en-US", "values-da": "da-DK", "values-nb": "no-NO", "values-no": "no-NO",
+                 "values-tl": "fil", "values-fil": "fil", "values-in": "id", "values-he": "iw-IL", "values-iw": "iw-IL",
+                 "values-ar-rEG": "ar", "values-fr-rCA": "fr-CA", "values-fr": "fr-FR", "values-es": "es-ES",
+                 "values-b+es+419": "es-419", "values-es-rUS": "es-US", "values-b+zh+Hans": "zh-CN",
+                 "values-b+zh+Hant": "zh-TW", "values-zh-rHK": "zh-HK", "values-b+sr+Latn": "sr", "values-fa": "fa",
+                 "values-sw": "sw", "values-ka": "ka-GE", "values-da-night": "da-DK"}
+        self.assertEqual(cases, {folder: playshot.play_locale(folder)[0] for folder in cases})
+        for folder in ("values-pt", "values-zh", "values-en-rNZ", "values-eo", "values-zu"):
+            code, reason = playshot.play_locale(folder)
+            self.assertIsNone(code, folder)
+            self.assertTrue(reason)
+        self.assertEqual((None, "no language qualifier"), playshot.play_locale("values-night"))
+
+    def test_android_and_play_spell_some_languages_differently(self):
+        self.assertEqual("nb-NO", playshot.android_locale("no-NO"))
+        self.assertEqual("da-DK", playshot.android_locale("da-DK"))
+        for reported, play in (("he-IL", "iw-IL"), ("nb-NO", "no-NO"), ("in", "id"), ("da-DK", "da-DK")):
+            adb = lambda *a, r=reported: f"Locales for com.example for user 0 are [{r}]\n".encode()
+            self.assertEqual(play, playshot.app_locale(adb, "com.example"))
 
     def test_strings_translate_default_labels(self):
         table = playshot.parse_strings(AAPT2)

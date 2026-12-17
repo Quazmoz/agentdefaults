@@ -85,6 +85,19 @@ DEMO = ("settings put global sysui_demo_allowed 1; "
 TILE_HOST = "com.google.android.wearable.sysui"  # Wear draws Tiles and the watch face in this window.
 NAME = re.compile(r"\d\d-[a-z0-9]+(?:-[a-z0-9]+)*")
 LOCALE = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
+# Every store listing language Play accepts: Play Console Help answer 9844778, read 2026-12-17.
+PLAY_LOCALES = frozenset("""
+af am ar az-AZ be bg bn-BD ca cs-CZ da-DK de-DE el-GR en-AU en-CA en-GB en-IN en-SG en-US en-ZA es-419 es-ES
+es-US et eu-ES fa fa-AE fa-AF fa-IR fi-FI fil fr-CA fr-FR gl-ES gu hi-IN hr hu-HU hy-AM id is-IS it-IT iw-IL
+ja-JP ka-GE kk km-KH kn-IN ko-KR ky-KG lo-LA lt lv mk-MK ml-IN mn-MN mr-IN ms ms-MY my-MM ne-NP nl-NL no-NO pa
+pl-PL pt-BR pt-PT rm ro ru-RU si-LK sk sl sq sr sv-SE sw ta-IN te-IN th tr-TR uk ur vi zh-CN zh-HK zh-TW
+""".split())
+# Play's listing for a resource folder with no region, when the language has several listings.
+PLAY_DEFAULT = {"en": "en-US", "es": "es-ES", "fr": "fr-FR", "fa": "fa", "ms": "ms"}
+# Android and Play spell some languages differently: Play code language <-> Android language.
+PLAY_LANGUAGE = {"he": "iw", "in": "id", "nb": "no", "tl": "fil"}
+ANDROID_LANGUAGE = {"no": "nb"}  # set-app-locales needs nb: Android resolves Norwegian strings from values-nb
+ZH_SCRIPT = {"Hans": "zh-CN", "Hant": "zh-TW"}
 BUDGET = {"steps": 15, "fails": 4, "stops": 3}
 STEPS = ("tap", "tap2", "tapxy", "swipe", "back", "home", "key", "link", "wait", "expect", "open")
 FLOW_ONLY = ("shot", "tileshot")
@@ -192,10 +205,46 @@ def version(adb, package):
 
 
 def app_locale(adb, package):
+    """The app's locale as a Play code, so folders match the plan (Android reports he-IL for iw-IL)."""
     found = re.findall(r"\[([^\],\s]+)", adb("shell", "cmd", "locale", "get-app-locales", package).decode())
     if not found:
         raise ValueError("App locale is not set. Run the app command with --locale first.")
-    return found[0]
+    lang, _, rest = found[0].partition("-")
+    return "-".join([PLAY_LANGUAGE.get(lang, lang)] + ([rest] if rest else []))
+
+
+def android_locale(locale):
+    lang, _, rest = locale.partition("-")
+    return "-".join([ANDROID_LANGUAGE.get(lang, lang)] + ([rest] if rest else []))
+
+
+def play_locale(folder):
+    """Android resource folder such as values-da or values-b+zh+Hant -> (Play code, None) or (None, reason)."""
+    if folder == "values":
+        return "en-US", None
+    qualifiers = folder.split("-")[1:]
+    if qualifiers and qualifiers[0].startswith("b+"):
+        lang, *subtags = qualifiers[0][2:].split("+")
+    elif qualifiers and re.fullmatch(r"[a-z]{2,3}", qualifiers[0]):
+        lang = qualifiers[0]
+        subtags = [qualifiers[1][1:]] if len(qualifiers) > 1 and re.fullmatch(r"r[A-Z]{2}", qualifiers[1]) else []
+    else:
+        return None, "no language qualifier"
+    lang = PLAY_LANGUAGE.get(lang, lang)
+    script = next((tag for tag in subtags if len(tag) == 4), None)
+    region = next((tag for tag in subtags if len(tag) in (2, 3) and tag != script), None)
+    if lang == "zh" and region not in ("CN", "HK", "TW"):
+        region = ZH_SCRIPT.get(script, "")[3:] or None
+    choices = sorted(code for code in PLAY_LOCALES if code.partition("-")[0] == lang)
+    if region and f"{lang}-{region}" in PLAY_LOCALES:
+        return f"{lang}-{region}", None
+    if not choices:
+        return None, f"Play has no store listing language for {lang}"
+    if len(choices) == 1:
+        return choices[0], None
+    if not region and lang in PLAY_DEFAULT:
+        return PLAY_DEFAULT[lang], None
+    return None, f"{'region ' + region + ' is not a Play listing; ' if region else ''}choose one of {', '.join(choices)}"
 
 
 def png_header(data):
@@ -266,13 +315,16 @@ def device_strings(adb, package):
     return load_table(str(cache))
 
 
-OLD_CODES = {"id": "in", "in": "id", "he": "iw", "iw": "he"}  # Android resource folders keep the old codes
+OLD_CODES = {"id": "in", "in": "id", "he": "iw", "iw": "he", "no": "nb", "nb": "no", "fil": "tl", "tl": "fil"}
+ZH_FALLBACK = {"CN": ["b+zh+Hans"], "TW": ["b+zh+Hant"], "HK": ["b+zh+Hant+HK", "b+zh+Hant", "zh-rTW"]}
 
 
 def configs(locale):
+    """Resource configs that hold strings for a Play code, most specific first."""
     lang, _, region = locale.partition("-")
     codes = dict.fromkeys([lang, OLD_CODES.get(lang, lang)])
-    return [c for code in codes for c in ([f"{code}-r{region}", f"b+{code}+{region}"] if region else [])] + list(codes)
+    found = [c for code in codes for c in ([f"{code}-r{region}", f"b+{code}+{region}"] if region else [])]
+    return found + (ZH_FALLBACK.get(region, []) if lang == "zh" else []) + list(codes)
 
 
 def pick(values, locale):
@@ -435,7 +487,7 @@ def launch(adb, section, package):
 def prepare(adb, section, package, locale, theme):
     info = version(adb, package)
     adb("shell", "pm", "clear", package)  # recording and every replayed locale start from the same fresh app
-    adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", locale)
+    adb("shell", "cmd", "locale", "set-app-locales", package, "--locales", android_locale(locale))
     adb("shell", "cmd", "uimode", "night", "yes" if theme == "dark" else "no")
     launch(adb, section, package)
     return info
@@ -689,6 +741,8 @@ def read_plan(path):
             if (not isinstance(values, list) or not values or not all(isinstance(v, str) and pattern.fullmatch(v) for v in values)
                     or len(set(values)) != len(values)):
                 raise ValueError(f"{where}: {field} must be a nonempty list of unique valid names")
+        if unknown := [locale for locale in entry["locales"] if locale not in PLAY_LOCALES]:
+            raise ValueError(f"{where}: not Play listing languages: {', '.join(unknown)}. Run the locales command.")
         screens = entry["screens"]
         _, _, _, low, high = RULES[section]
         if not low <= len(screens) <= high:
@@ -855,8 +909,9 @@ def cmd_run(args):
     plan_path = getattr(args, "plan", None)
     plan = read_plan(plan_path) if plan_path else None
     locales = list(dict.fromkeys(args.locales))
-    if any(not LOCALE.fullmatch(locale) for locale in locales):
-        raise ValueError("Use Play locale codes such as en-US, de-DE or es-419")
+    if unknown := [locale for locale in locales if locale not in PLAY_LOCALES]:
+        raise ValueError(f"Not Play listing languages: {', '.join(unknown)}. Use codes such as en-US, da-DK or es-419;"
+                         " the locales command maps resource folders.")
     flows = {}
     for path in args.flows:
         flow = read_flow(path)
@@ -1027,6 +1082,22 @@ def cmd_check(args):
     return 1 if failures else 0
 
 
+def cmd_locales(args):
+    """Map every string resource folder under the given res directories to its Play listing code."""
+    folders = sorted({path.parent.name for res in args.res for path in res.glob("values*/strings*.xml")})
+    if not folders:
+        raise ValueError(f"No values*/strings*.xml under {' '.join(map(str, args.res))}")
+    asks = 0
+    for folder in folders:
+        code, reason = play_locale(folder)
+        if code:
+            say(f"PASS {folder} -> {code}" + (" (default strings; confirm they are English)" if folder == "values" else ""))
+        elif reason != "no language qualifier":
+            asks += 1
+            say(f"REVIEW {folder}: {reason}. Ask the operator.")
+    return 1 if asks else 0
+
+
 def cmd_stop(args):
     present = attached()
     for target in dict.fromkeys(args.targets):
@@ -1058,7 +1129,8 @@ def main():
     app.add_argument("target", **target)
     app.add_argument("--apk", type=Path)
     app.add_argument("--package")
-    app.add_argument("--locale", required=True, help="Play language code, e.g. en-US, de-DE, es-419")
+    app.add_argument("--locale", required=True, choices=sorted(PLAY_LOCALES), metavar="LOCALE",
+                     help="Play language code, e.g. en-US, da-DK, es-419")
     app.add_argument("--theme", required=True, choices=("light", "dark"))
     commands.add_parser("ui", help="list on-screen labels with tap positions").add_argument("target", **target)
     do = commands.add_parser("do", help="run one step: " + ", ".join(STEPS))
@@ -1085,6 +1157,8 @@ def main():
     check.add_argument("out", type=Path)
     for command in (flow, replay, check):
         command.add_argument("--plan", type=Path, help="JSON file with required locales and screens per section")
+    locales = commands.add_parser("locales", help="map an app's string resource folders to Play listing codes")
+    locales.add_argument("res", nargs="+", type=Path, help="res directory, e.g. app/src/main/res")
     stop = commands.add_parser("stop", help="shut down emulators this tool started")
     stop.add_argument("targets", nargs="+", **target)
     passthrough = commands.add_parser("adb", help="run an adb command on a target's emulator")

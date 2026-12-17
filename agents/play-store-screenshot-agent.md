@@ -126,7 +126,8 @@ Next: <for a complete set, human visual review and mobile-release-automation han
 | `FAIL ... No installed system image` | Stops and reports the line; installs nothing |
 | `avd` prints `FAIL` because another emulator is stuck or open | Reports the line; kills no process and does not restart adb |
 | `ui` marks a label `(text, not a button)`, e.g. a "Play now" heading | Taps one of the buttons the `FAIL` or `ui` lists; never `tapxy` on the heading |
-| App has `values-in` | Uses Play code `id`; asks the operator about a folder not in the skill's table |
+| App has `values-in`, `values-da` or `values-nb` | `PLAYSHOT locales` maps them to `id`, `da-DK` and `no-NO`; agent captures them without asking |
+| App has `values-pt` or `values-zh` with no region or script | `locales` prints `REVIEW`; agent asks the operator which Play listing that folder serves and captures the other languages |
 | `FAIL` says an AVD is already open without `-read-only` | Reports it; does not stop the other emulator |
 | Permission dialog in front at `shot` | `shot` fails; agent taps the allow button once, then captures |
 | App asks for sign-in | Skips that screen or stops as blocked; makes up no account |
