@@ -21,6 +21,7 @@ Canonical behavior belongs in [`../agents/`](../agents/) and [`../skills/`](../s
 | [`palmierpro/`](palmierpro/) | Palmier Pro MCP video-editing workflows. |
 | [`video-editing/`](video-editing/) | Claude Code local file-based YouTube editing workflows. |
 | [`marketing/`](marketing/) | App marketing production, such as rendered promo videos built from repository evidence. |
+| [`screenshots/`](screenshots/) | Play screenshot batch jobs for small local models running `playshot.py`, such as filling in missing listing languages across several apps. |
 | [`ponytail-graft/`](ponytail-graft/) | Opt-in, repository-local Ponytail + Graft coexistence. Start with the [human/AI setup guide](ponytail-graft/README.md); the tested agent entrypoint remains [`ponytail-graft.md`](ponytail-graft/ponytail-graft.md). |
 
 ## How to Use a Prompt
