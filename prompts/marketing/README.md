@@ -4,7 +4,7 @@
 
 Copy/paste prompts for app marketing production. Each prompt is a plain `.txt` file that contains only the prompt text, so you can copy the whole file straight into a coding agent.
 
-The three original prompts (`app-promo-video.txt`, `app-promo-video-real-usage.txt`, `app-launch-film.txt`) are generated from `src/`. Edit their source files and shared guardrails, then run `python3 scripts/build-marketing-prompts.py`; CI checks freshness. The newer v2 and silent-film prompts remain standalone sources.
+The three original prompts (`app-promo-video.txt`, `app-promo-video-real-usage.txt`, `app-launch-film.txt`) and the two Google Play preview-video prompts are generated from `src/`; the Play pair also shares `src/_play-promo-core.txt`. Edit their source files and shared guardrails, then run `python3 scripts/build-marketing-prompts.py`; CI checks freshness. The newer v2 and silent-film prompts remain standalone sources.
 
 | Prompt | Use |
 |---|---|
@@ -14,6 +14,8 @@ The three original prompts (`app-promo-video.txt`, `app-promo-video-real-usage.t
 | [`app-launch-film-v2.txt`](app-launch-film-v2.txt) | Revised launch film prompt that detects phone, watch, or phone + Wear OS companion, and adapts the story, device staging, and claims to that mode, with explicit QC gates. |
 | [`app-product-film-silent.txt`](app-product-film-silent.txt) | Produce a 25–35 s narration-free product film in the style of an Apple app ad: the app's own UI lifted out of the device and demonstrating itself, almost no on-screen text, music on a beat grid. |
 | [`app-product-film-silent-phone-watch.txt`](app-product-film-silent-phone-watch.txt) | The narration-free product film with a hard requirement: when the product has both an Android phone app and a Wear OS app, the film must feature both, each demonstrating its own real UI. |
+| [`play-promo-video-instant-proof.txt`](play-promo-video-instant-proof.txt) | Google Play listing preview video (30 s or less) plus its matching feature graphic. Opens on the app's best real result, then shows how little it takes. Fits utilities, trackers, timers, and most Wear OS apps. |
+| [`play-promo-video-moment-story.txt`](play-promo-video-moment-story.txt) | Google Play listing preview video (30 s or less) plus its matching feature graphic. Opens on a moment the viewer recognizes and lets the real app resolve it. Fits habit and wellbeing apps and watch apps used while the hands are busy. |
 
 ## App Promo Video
 
@@ -61,7 +63,21 @@ The voice rules were tightened after the MedTick film shipped with a voice that 
 
 [`app-product-film-silent-phone-watch.txt`](app-product-film-silent-phone-watch.txt) is the same film for products that ship on the phone and the wrist. It defines when each app counts as present (a watch module needs a real user surface; a setup-only phone module or a headless watch module doesn't count) and can read a second repository through `COMPANION_REPO`. When both are present, each device must be the focal subject for at least 25% of the running time and perform at least one real action and result. A shared shot at real relative scale is required, and both devices have to be established within 8 s. The story budget swaps in separate phone and watch beats. Without a runtime-proven link (`PAIR_INDEPENDENT`), nothing may cross between the devices on screen, and the tagline can't imply they work together. A watch that can't be captured is rebuilt from source with partial fidelity instead of being dropped, and gate G5.10 fails the film if either app is missing.
 
+## Google Play Preview Video
+
+[`play-promo-video-instant-proof.txt`](play-promo-video-instant-proof.txt) and [`play-promo-video-moment-story.txt`](play-promo-video-moment-story.txt) make the preview video for a Google Play listing, together with its feature graphic. The other prompts in this folder are cut for social feeds or YouTube. Reused on Play, their end cards ask viewers to download, some run past the 30 s that autoplays, and none of them produce the cover image.
+
+Both prompts follow Google's Play Console Help page on preview assets, read on 2026-12-18. Play may autoplay the video muted for its first 30 s on the listing, home, and search pages. When it doesn't autoplay, Play shows the feature graphic with a play button over it, so the feature graphic is the video's cover. Each prompt designs that cover from the same promise as frame 0 and keeps the film at 30 s or less, readable muted and at 360 px wide, with at least 80% real captured UI. Hands, calls to action, store badges, and words such as "Free" or "Best" are left out. The music is original, because a Content ID claim can put ads on the video and Play won't show a video with ads.
+
+Before the full build, a hook lab mocks up three openings and shows the cover and the first 3 s of each to an independent model with no context. The opening it reads correctly wins, and the other two become alternative feature graphics for a store listing experiment. Every run also writes `UPLOAD.md`, a YouTube and Play checklist for whoever is authorized to publish, and `MEASURE.md`. Play's experiments can test feature graphics but not videos, so the two films can only be compared one after the other, and `MEASURE.md` sets up that before-and-after readout.
+
+Instant Proof opens on the app's best real result and then shows how few steps it takes. It suits utilities, trackers, timers, and most Wear OS apps. Moment Story opens on a specific moment the viewer will recognize and lets the app resolve it, with real UI legible by 2.5 s. It suits habit and wellbeing apps and watch apps used while the hands are busy. It adds `TONE` (warm, playful, or driven) and an optional `VOICE=recording` for a human read, and it never synthesizes narration.
+
+The video plays in a small inline player, so in watch shots the round screen fills at least 85% of the frame width. Phone plus watch products show both devices under the same cross-device proof rules as the v2 launch film.
+
+The styles borrow patterns from Apple's App Store preview guidance, Google and Kantar's ABCD study of about 11,000 YouTube ads, TikTok's performance-ad guidance, and ads from Calm, Headspace, Duolingo, and Apple Watch. The prompts describe those patterns and forbid copying the ads. Published conversion lifts for store videos are mostly vendor figures that disagree with each other, so judge a new video by its `MEASURE.md` readout.
+
 Notes:
 
-- A Google Play store-listing video is a YouTube URL with its own content rules. Check the current Play Console guidance before reusing this 9:16 cut there, and treat uploading it as a separate, explicitly authorized step.
+- For the Google Play listing video, use one of the two Play prompts above instead of reusing a social cut. Uploading to YouTube and setting the listing's video URL stay separate, explicitly authorized steps.
 - Pair with [`../implementation/wearos-app-development.md`](../implementation/wearos-app-development.md) when the watch UI itself needs fixing before capture.

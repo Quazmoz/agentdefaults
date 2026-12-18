@@ -110,6 +110,7 @@ Create a test hypothesis rather than changing the icon casually, because icon ch
 - Add accurate captions where appropriate, and run caption and overlay text through [`humanizer.md`](humanizer.md).
 - Verify a public or unlisted, embeddable YouTube video without ads or age restriction; disable monetization and resolve third-party claims that cause ads. Show real UI in the first 10 seconds and aim for at least 80% actual user experience. Distinguish recommendations from mandatory video requirements; use localized or XR-specific video surfaces when appropriate.
 - Use the correct form-factor story.
+- The feature graphic is the video's cover whenever the video does not autoplay, so design them as a pair. For production, use `prompts/marketing/play-promo-video-instant-proof.txt` or `prompts/marketing/play-promo-video-moment-story.txt`.
 
 ### 6. Create Experiment Variants
 
