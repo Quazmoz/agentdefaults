@@ -177,7 +177,7 @@ Then use [the MRA quickstart](docs/quickstarts/mobile-release-automation.md) for
 | Build or release Wear OS software | [`WEAROS_DEVELOPMENT_INDEX.md`](WEAROS_DEVELOPMENT_INDEX.md) / [`WEAROS_INDEX.md`](WEAROS_INDEX.md) |
 | Edit local YouTube footage with Claude Code | [`docs/quickstarts/claude-video-editing.md`](docs/quickstarts/claude-video-editing.md) |
 | Make human-facing copy (listings, release notes, posts, emails) read naturally | [`skills/humanizer.md`](skills/humanizer.md) |
-| Decide when to use Hyperframes, Apify MCP, OpenSEO, Agent Skills, Codeburn, or Ponytail | [`docs/external-tools.md`](docs/external-tools.md) |
+| Decide when to use Hyperframes, Google Flow, Apify MCP, OpenSEO, Agent Skills, Codeburn, or Ponytail | [`docs/external-tools.md`](docs/external-tools.md) |
 | Add the AgentDefaults pointer block to an app repo's `AGENTS.md` | [`docs/snippets/downstream-agents-pointer.md`](docs/snippets/downstream-agents-pointer.md) |
 | Browse every featured stack | [`INDEX.md`](INDEX.md) |
 

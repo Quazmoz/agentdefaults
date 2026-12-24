@@ -12,6 +12,7 @@ Facts below were checked against each project's README or pricing page on 2026-1
 |---|---|
 | Make human-facing copy read like a person wrote it | [Humanizer](#humanizer-vendored) |
 | Promo video, Shorts, or a Play preview video from HTML | [Hyperframes](#hyperframes) |
+| Generate a photo or video clip with Google Flow credits | [Google Flow](#google-flow-flow-mcp) (off by default) |
 | Scrape Reddit, Instagram, TikTok, or competitor pages at scale | [Apify MCP](#apify-mcp-server) |
 | Web keyword volume and SERP data for landing pages and YouTube | [OpenSEO](#openseo) |
 | Spec and plan a new app before code | [Agent Skills](#addy-osmanis-agent-skills) |
@@ -33,6 +34,72 @@ Facts below were checked against each project's README or pricing page on 2026-1
 - Setup: Needs Node.js 22+ and FFmpeg. `npx hyperframes init my-video`, then `npx hyperframes preview` and `npx hyperframes render`. For agents: `npx hyperframes skills update` installs the core skill set; the Claude Code plugin is `claude plugin marketplace add heygen-com/hyperframes` then `claude plugin install hyperframes@hyperframes`.
 - Cost: The open-source renderer has no per-render fees or commercial-use thresholds. HeyGen-hosted cloud rendering and AWS Lambda rendering are optional and bill separately; their prices were not checked here.
 - Catches: A non-interactive `npx skills add heygen-com/hyperframes` without `--skill` installs all 21 published skills, which bloats context. The skills.sh registry can lag `main` by hours. Use real app UI captures, not invented screens, and keep claims in the video as truthful as the listing (see [`../skills/google-play-creative-conversion-optimization.md`](../skills/google-play-creative-conversion-optimization.md)).
+
+## Google Flow (flow-mcp)
+
+Off by default. Checked against the upstream docs and version 2.22.0 on 2026-12-24.
+
+- What it is: [ByteLandTechnology/flow-mcp](https://github.com/ByteLandTechnology/flow-mcp), a stdio MCP server that drives the Google Flow website (Veo video, Imagen and Nano Banana images) over the Chrome DevTools Protocol. It spends Google Flow credits and needs no Gemini or Vertex API key. MIT.
+- When to use it: Only when Quinn explicitly asks for Google Flow photo or video generation. A general request for a promo video goes to [Hyperframes](#hyperframes).
+- Before every job: Generation, edit, extend, character, and retry calls spend credits. State the prompt, image or video, model, duration, output count, and expected credits, then wait for a yes. Set `count` yourself, because `flow_generate` makes 2 outputs when it is omitted. Never set the Flow Agent's `confirm_before_generating` to `never`. Read `flow.credits` from `flow_status` before and after.
+- Prerequisites: Node.js 18+, a Chromium-based browser, and a Google account with Flow access. On this Mac the browser is Vivaldi, so `FLOW_MCP_CHROME` must always point to [`tools/flow-mcp/vivaldi-launcher.sh`](../tools/flow-mcp/vivaldi-launcher.sh). Without the variable flow-mcp picks Google Chrome. Pointing it straight at the Vivaldi binary fails with `Timed out waiting for CDP command Page.enable`; the launcher's header explains why. Run the check, confirm its `chrome` line names Vivaldi and `flow-build` is `ok`, then sign in once in the Vivaldi window that opens:
+
+  ```sh
+  export FLOW_MCP_CHROME="$PWD/tools/flow-mcp/vivaldi-launcher.sh"  # from the agentdefaults root
+  npx -y @flow-mcp/cli@2.22.0 doctor --home "$HOME/.flow-mcp"
+  npx -y @flow-mcp/cli@2.22.0 login --home "$HOME/.flow-mcp"
+  ```
+
+- Cost: The tool is free. Credits come from the signed-in Google account's Flow plan. On 2026-12-24 Google listed [images at 0 credits](https://support.google.com/flow/answer/16729550) with daily limits, and [Veo 3.1 Lite at 10 credits](https://support.google.com/flow/answer/16526234) (5 on Ultra) for a clip of up to 8 seconds. A test that day of one Nano Banana 3 image and one 8-second Veo 3.1 Lite clip used 10 credits. Re-check the pages before quoting a cost.
+
+### Turn it on and off
+
+Register it per machine and leave it disabled. Do not add it to the committed MCP configs in this repo, and do not install the upstream agent plugin, which registers the server for you and only warns above 4 outputs.
+
+| Agent | Register, disabled | Turn on | Turn off |
+|---|---|---|---|
+| Claude Code | Command below, then `/mcp disable flow-mcp` | `/mcp enable flow-mcp` | `/mcp disable flow-mcp` |
+| Codex | `~/.codex/config.toml` block below | `codex -c mcp_servers.flow-mcp.enabled=true` | Automatic, the override lasts one run |
+| Antigravity, Cline | JSON below in the client's MCP settings file | Set `disabled` to `false` | Set `disabled` to `true` |
+
+```sh
+claude mcp add --scope local flow-mcp -e FLOW_MCP_PAUSE=25,70 \
+  -e FLOW_MCP_CHROME="$PWD/tools/flow-mcp/vivaldi-launcher.sh" -- \
+  npx -y @flow-mcp/cli@2.22.0 serve --home "$HOME/.flow-mcp"
+```
+
+```toml
+[mcp_servers.flow-mcp]
+command = "npx"
+args = ["-y", "@flow-mcp/cli@2.22.0", "serve", "--home", "/Users/<you>/.flow-mcp"]
+env = { FLOW_MCP_PAUSE = "25,70", FLOW_MCP_CHROME = "/path/to/agentdefaults/tools/flow-mcp/vivaldi-launcher.sh" }
+enabled = false
+```
+
+```json
+{
+  "mcpServers": {
+    "flow-mcp": {
+      "command": "npx",
+      "args": ["-y", "@flow-mcp/cli@2.22.0", "serve", "--home", "/Users/<you>/.flow-mcp"],
+      "env": {
+        "FLOW_MCP_PAUSE": "25,70",
+        "FLOW_MCP_CHROME": "/path/to/agentdefaults/tools/flow-mcp/vivaldi-launcher.sh"
+      },
+      "disabled": true
+    }
+  }
+}
+```
+
+### Catches
+
+- `~/.flow-mcp` holds a live Google session, a dedicated browser profile (separate from the everyday Vivaldi profile), and downloads. Keep it out of every repo. `.flow-mcp/` is git-ignored here as a backstop.
+- It automates a website and is not a Google product. Upstream documents an `account_flagged` error for "unusual activity"; stop all jobs if it appears. Avoid signing in with the Google account that owns Play Console.
+- The version is pinned because the project is new and holds a Google session. Review the changelog before bumping it. Even when pinned, the server downloads signed runtime updates from GitHub unless `FLOW_MCP_NO_COMPAT_UPDATE=1` is set.
+- One process at a time can use a `--home`. Do not close or use its browser window while a job runs, and do not pass `--headless`, which Flow can reject, or `--cdp-port`, which bypasses the Vivaldi launcher's wait.
+- In Vivaldi, `flow_agent` (Flow Agent chat) fails with `Timed out waiting for CDP command Page.enable`, because it opens a background tab. `flow_generate`, `flow_projects`, `flow_new_project`, `flow_wait`, and `flow_status` worked; the other tools are untested.
+- On `outcome_unknown`, list the project's assets before trying again. The first job may have finished and spent credits.
 
 ## Apify MCP server
 

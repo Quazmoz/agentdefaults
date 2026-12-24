@@ -35,3 +35,6 @@ tools/mobile-release-automation/*.egg-info/
 .agent-tools/ponytail-graft/state/
 .claude/.ponytail-active
 .claude/.ponytail-statusline-nudged
+
+# flow-mcp state: Google session cookies, browser profile, downloads. Belongs in ~/.flow-mcp.
+.flow-mcp/

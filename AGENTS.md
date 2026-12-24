@@ -145,6 +145,8 @@ Run the Humanizer pass in [`skills/humanizer.md`](skills/humanizer.md) on prose 
 
 For promo video, scraping, keyword data, spec skills, and token-spend tools, see [`docs/external-tools.md`](docs/external-tools.md).
 
+Google Flow (`flow-mcp`) is off by default. Enable or call it only when the user explicitly asks for Google Flow photo or video generation, and get the user's confirmation before every job that spends Flow credits. Setup and the confirmation checklist are in [`docs/external-tools.md`](docs/external-tools.md#google-flow-flow-mcp).
+
 ## Validation
 
 After AgentDefaults changes, run `python3 scripts/validate-agentdefaults.py` (includes `scripts/validate-cross-tool-routing.py` and specialist validators). See `scripts/README.md` for individual commands. Review the affected stack's acceptance cases under `docs/` and run applicable additional domain/runtime tests; static validation does not establish live behavior.
