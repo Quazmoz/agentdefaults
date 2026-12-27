@@ -30,6 +30,7 @@ Copilot CLI and other local clients register the same command as a local stdio s
 - VS Code's own Allow prompt for an MCP tool call is not MRA approval. The native macOS dialog opened by the server is the only approval gate for high-risk writes.
 - VS Code may show tool names with a server prefix. The names in the canonical catalog are the server's own names.
 - Start every session with `doctor`, `approval_policy`, and `profile_get(profile)`.
+- For screenshots, use the `google_play_images` field in `doctor` or `play_image_capabilities`. Foldable screenshots have **no public Play API backend**, including inventory, dry-run, upload, replacement and verification. Treat `unsupported_by_api` as non-retryable; stage native captures and use authorized browser automation in the dedicated Google Play Console section, outside MRA. Verify the exact app, locale, saved images and order in the UI. Hand off manually only when browser access, files, identity or authorization is blocked; never substitute phone/tablet screenshots, call private endpoints or bypass permissions/approval.
 - Leave `dry_run` at its default `true` until the operator has authorized the exact write, then pass `dry_run=false` and read the result back.
 - Never chain committed Play writes for one app (several locales, several carousels, phone plus Wear promotion). After the first commit sends changes to review, the rest are refused as `changes_in_review`.
 - If a result has `status: human_approval_required`, stop and tell the operator. Do not retry or route around it.

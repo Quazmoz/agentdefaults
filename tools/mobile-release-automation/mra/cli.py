@@ -89,7 +89,10 @@ def parse_notes(values: list[str] | None) -> dict[str, str] | None:
 
 
 def cmd_doctor(args: argparse.Namespace) -> int:
-    report: dict[str, Any] = {"credential_home": str(config.home()), "checks": {}}
+    report: dict[str, Any] = {
+        "credential_home": str(config.home()), "checks": {},
+        "google_play_images": play_management.image_capabilities(),
+    }
 
     def record(name: str, probe: Callable[[], Any]) -> None:
         try:

@@ -26,13 +26,92 @@ RELEASE_NOTES_LIMIT = 500
 # Play screenshot rules: JPEG or 24-bit PNG without alpha, 320-3840 px, long
 # side at most twice the short side, up to 8 per device type; Wear OS is 1:1
 # and at least 384 px. https://support.google.com/googleplay/android-developer/answer/9866151
+# API list/upload supports the documented AppImageType enum, except the
+# unspecified sentinel. Atomic replacement is limited to MRA-validated sets.
 SCREENSHOT_TYPES = ("phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots", "wearScreenshots")
+IMAGE_TYPES = (*SCREENSHOT_TYPES, "tvScreenshots", "icon", "featureGraphic", "tvBanner")
+IMAGE_TYPE_REFERENCE = "https://developers.google.com/android-publisher/api-ref/rest/v3/AppImageType"
+FOLDABLE_DETAIL = (
+    "Google Play's public Android Publisher API has no foldable screenshot image type. "
+    "MRA cannot list, upload, replace, dry-run, or verify the dedicated foldable Console section. "
+    "Phone and tablet screenshots do not populate it."
+)
+FOLDABLE_NEXT_ACTION = (
+    "Capture native screenshots with tools/android-foldable-capture/capture.py, "
+    "review the assets and provenance, then use authorized browser automation in the "
+    "dedicated Google Play Console foldable section to upload and verify them. "
+    "If browser access, exact target identity, or authorization is unavailable, stop "
+    "and hand off to the operator. Do not use private endpoints or substitute image types."
+)
 MAX_SCREENSHOTS = 8
+
+
+def foldable_fallback() -> dict[str, Any]:
+    """A narrow, authorized browser route outside the API-only MRA server."""
+    return {
+        "execution_surface": "browser_automation",
+        "target": "google_play_console",
+        "scope": "dedicated_foldable_screenshots",
+        "authorization_required": True,
+        "verification": "console_ui_readback_after_save",
+        "if_unavailable": "manual_operator_handoff",
+    }
+
+
+def image_capabilities() -> dict[str, Any]:
+    """Documented, credential-independent capabilities (not live account access)."""
+    return {
+        "source": IMAGE_TYPE_REFERENCE,
+        "basis": "documented_api_and_mra_implementation",
+        "list_image_types": list(IMAGE_TYPES),
+        "upload_image_types": list(IMAGE_TYPES),
+        "replace_image_set_types": list(SCREENSHOT_TYPES),
+        "foldable_screenshots": {
+            "status": "unsupported_by_api",
+            "api_backend": False,
+            "list": False,
+            "upload": False,
+            "replace": False,
+            "dry_run": False,
+            "read_back": False,
+            "retryable": False,
+            "detail": FOLDABLE_DETAIL,
+            "next_action": FOLDABLE_NEXT_ACTION,
+            "fallback": foldable_fallback(),
+        },
+    }
+
+
+class ImageTypeError(play_module.PlayError):
+    """Local capability/argument refusal; no vendor request was attempted."""
+
+    def __init__(self, image_type: str, *, screenshot_set: bool = False) -> None:
+        self.supported_types = SCREENSHOT_TYPES if screenshot_set else IMAGE_TYPES
+        # Recognize common agent guesses and the local capture posture names.
+        # Do not convert them into a different Play image type.
+        normalized = image_type.casefold()
+        foldable = "fold" in normalized or normalized in (
+            "inner-1x1", "inner-4x3", "outer-10x16",
+        )
+        self.classification = "unsupported_by_api" if foldable else "unsupported_image_type"
+        kind = "screenshot type" if screenshot_set else "image type"
+        detail = FOLDABLE_DETAIL if foldable else (
+            f"unsupported {kind} {image_type!r}; "
+            f"supported types: {', '.join(self.supported_types)}"
+        )
+        super().__init__(detail)
+
+
+def require_image_type(image_type: str, *, screenshot_set: bool = False) -> None:
+    """Fail closed before local file access, edit creation or vendor requests."""
+    supported = SCREENSHOT_TYPES if screenshot_set else IMAGE_TYPES
+    if image_type not in supported:
+        raise ImageTypeError(image_type, screenshot_set=screenshot_set)
 
 
 def _image_info(data: bytes) -> tuple[str, int, int]:
     """Return (format, width, height) from a PNG or JPEG header."""
-    if data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
+    if len(data) >= 26 and data[:8] == b"\x89PNG\r\n\x1a\n" and data[12:16] == b"IHDR":
         width, height = struct.unpack(">II", data[16:24])
         bit_depth, color_type = data[24], data[25]
         if (bit_depth, color_type) != (8, 2) or b"tRNS" in data[: data.find(b"IDAT")]:
@@ -52,8 +131,7 @@ def _image_info(data: bytes) -> tuple[str, int, int]:
 
 def local_screenshot_set(image_type: str, image_paths: list[Path]) -> list[dict]:
     """Validate an ordered screenshot set against Play's rules and hash it."""
-    if image_type not in SCREENSHOT_TYPES:
-        raise play_module.PlayError(f"unsupported screenshot type {image_type!r}")
+    require_image_type(image_type, screenshot_set=True)
     paths = [Path(path).expanduser().resolve() for path in image_paths]
     if not 1 <= len(paths) <= MAX_SCREENSHOTS:
         raise play_module.PlayError(f"a screenshot set needs 1-{MAX_SCREENSHOTS} images")
@@ -378,6 +456,7 @@ class PlayManagementClient:
     # ---- images ------------------------------------------------------------
 
     def list_images(self, language: str, image_type: str) -> list[dict]:
+        require_image_type(image_type)
         with self.client.edit(commit=False, validate=False) as edit_id:
             payload = self.client._request(  # noqa: SLF001
                 "GET",
@@ -387,6 +466,7 @@ class PlayManagementClient:
             return payload.get("images", [])
 
     def _upload(self, edit_id: str, language: str, image_type: str, path: Path) -> dict:
+        require_image_type(image_type)
         content_type = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         upload_url = self.client._url(  # noqa: SLF001
             f"/edits/{edit_id}/listings/{language}/{image_type}",
@@ -412,6 +492,7 @@ class PlayManagementClient:
         *,
         dry_run: bool = True,
     ) -> dict:
+        require_image_type(image_type)
         path = image_path.expanduser()
         if not path.is_file():
             raise play_module.PlayError(f"image not found: {path}")
@@ -435,18 +516,24 @@ class PlayManagementClient:
         image_paths: list[Path],
         *,
         expected_current: list[str] | None = None,
+        expected_desired: list[str] | None = None,
         dry_run: bool = True,
     ) -> dict:
         """Replace one locale's screenshot carousel in a single Play edit.
 
         ``expected_current`` is the ordered sha256 list of the live set the
         caller reviewed; a commit requires it so a set changed by someone else
-        is never overwritten. Every check runs inside the edit, which is
-        deleted unless the final commit succeeds, so Play never sees a partial
-        set. An identical live set is reported and nothing is written.
+        is never overwritten. The MCP wrapper also supplies
+        ``expected_desired`` so local file changes after approval cannot replace
+        the approved hashes. The edit is deleted unless the final commit
+        succeeds; Play never sees a partial set. An identical set is skipped.
         """
         desired = local_screenshot_set(image_type, image_paths)
         want = [item["sha256"] for item in desired]
+        if expected_desired is not None and want != expected_desired:
+            raise play_module.PlayError(
+                "local screenshot files changed after preflight; inspect them and obtain fresh approval"
+            )
         if not dry_run and expected_current is None:
             raise play_module.PlayError(
                 "a committed image-set replacement requires expected_current"
@@ -511,7 +598,11 @@ class PlayManagementClient:
                   "committed": not dry_run}
         if dry_run:
             return {**result, "status": "validated_dry_run"}
-        after = self.list_images(language, image_type)
+        try:
+            after = self.list_images(language, image_type)
+        except Exception as error:  # noqa: BLE001 - the commit already happened
+            return {**result, "status": "committed_readback_unavailable",
+                    "read_back_matches": None, "read_back_error": str(error)}
         matches = _hashes(after) == want
         return {
             **result,

@@ -320,6 +320,19 @@ case, agents should use the operator CLI and `--yes` for those exact actions,
 avoiding a duplicate popup. The prompt must name the target/scope; `--yes`
 must never be generalized beyond it.
 
+## Dedicated Foldable Screenshot Uploads
+
+The public Android Publisher API has no dedicated foldable screenshot backend.
+Call `play_image_capabilities` or inspect `doctor.google_play_images` for
+documented support. Do not send foldable images to MRA. Stage reviewed native
+assets using [android-foldable-capture](../../tools/android-foldable-capture/README.md),
+then use authorized browser automation through the official Google Play Console
+UI for that section only. Confirm exact app, locale, section, ordered files and
+authority; save only approved changes and revisit the UI to verify the saved
+set. Hand off manually if browser access, files, identity or authorization
+is unavailable. Saved changes are not necessarily published. Never use private
+endpoints, cookie replay or approval/review bypasses.
+
 ## What Is Not Automatable
 
 State these plainly rather than working around them:
@@ -330,7 +343,7 @@ State these plainly rather than working around them:
 - Reading Play installs, uninstalls, acquisitions, store-listing performance, purchases, refunds, or subscriptions from an API. The Play Developer Reporting API publishes Android vitals metric sets only; those datasets exist solely as monthly CSV/ZIP exports in the developer's Play bulk-report Cloud Storage bucket, whose id no public API exposes.
 - Reading what the Play Console UI currently shows. Any "the API is fresher than Console" claim needs a Console cutoff the operator supplies.
 
-Scripting a vendor console UI is not an approved workaround for any of these.
+Browser automation is not an approved workaround for the above operations. The narrow foldable screenshot exception is described separately; it never bypasses an account or review gate.
 
 ## Verification Baseline
 

@@ -206,7 +206,8 @@
       "properties": {
         "surface": {
           "type": "string",
-          "enum": ["local_cli", "first_party_mcp", "local_mcp"]
+          "enum": ["local_cli", "first_party_mcp", "local_mcp", "browser_automation"],
+          "description": "browser_automation is reserved for explicitly authorized dedicated Google Play foldable screenshot upload/read-back when no public API backend is available; never use it to bypass an account or approval gate."
         },
         "credential_home": {"type": "string", "minLength": 1},
         "admob_access_probed": {

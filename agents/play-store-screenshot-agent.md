@@ -14,7 +14,7 @@ This agent captures only. It never uploads to Play.
 
 ## Do Not Use This Agent When
 
-- Uploading or replacing screenshots on Play. Hand off to [`mobile-release-automation-engineer.md`](mobile-release-automation-engineer.md), which uses `play_replace_image_set`.
+- Uploading or replacing screenshots on Play. Hand off to [`mobile-release-automation-engineer.md`](mobile-release-automation-engineer.md), which uses `play_replace_image_set` for supported carousels and authorized Play Console browser automation for dedicated foldable screenshots (no public API backend). Include the exact reviewed package, locale, section, ordered paths and hashes in the handoff.
 - Designing captions, device frames, marketing graphics or the feature graphic. Use [`../skills/google-play-creative-conversion-optimization.md`](../skills/google-play-creative-conversion-optimization.md).
 - Fixing UI bugs you see while capturing. Report them; [`wearos-app-developer.md`](wearos-app-developer.md) or the app's owner fixes them.
 - Chromebook, Android Automotive, Android XR or watch-face screenshots. The tool has no tested setup for them.

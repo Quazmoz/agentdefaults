@@ -231,6 +231,8 @@ Set `SHA` to the source revision of the installed build. Repeat on `foldable_4_3
 
 Before capture, list every foldable locale, posture and screen required. Compare the saved PNGs and sidecars to that list. Verify all three postures per locale and the same build throughout the set. Report any missing row. PlayShot replay and coverage checks cover phone, tablet, Wear and TV.
 
+Foldable capture is local staging, not Play upload. The public Android Publisher API has no dedicated foldable image type. After visual review, hand off the package, locale, section, ordered paths and hashes to the Mobile Release and Monetization Automation Engineer, who routes authorized foldable uploads to Play Console browser automation and verifies the saved section in the visible UI. Do not upload from this capture-only skill, use phone/tablet slots as substitutes, or claim publication from capture coverage.
+
 ## Not Covered
 
 Chromebook, Android Automotive, Android XR, watch faces, feature graphics and app icons. Report these as not captured.

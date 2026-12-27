@@ -94,6 +94,21 @@ If the artifact would change, it is not a promotion. Preserve package name, vers
 - A new offer is created in `DRAFT` and must be activated before new subscribers see it.
 - Price and billing terms are user-visible and constrained after activation. Creating or activating any of these is `mutate_irreversible`.
 
+## Store Image Capability
+
+The public Android Publisher [AppImageType enum](https://developers.google.com/android-publisher/api-ref/rest/v3/AppImageType)
+does not expose a dedicated foldable screenshot type. Read MRA's
+`play_image_capabilities` matrix before planning image operations. Foldable
+image listing, upload, replacement, dry-run and read-back are unsupported by
+the API and must be reported as such. Prepare reviewed native foldable captures
+with `tools/android-foldable-capture/capture.py`; route the upload to authorized
+browser automation in the dedicated Play Console section outside MRA. Confirm the
+target app and locale, save only approved assets, and reopen the section to read
+back count/order. Manual operator handoff is for unavailable browser/file access,
+ambiguous UI or missing authorization. Phone/tablet slots are not substitutes;
+never use private endpoints or bypass permission/review gates. Do not claim
+foldable publication from API success or a saved draft.
+
 ## Data Safety Declarations
 
 `POST /applications/{package}/dataSafety` writes the app's Safety Labels from

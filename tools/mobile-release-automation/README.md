@@ -88,7 +88,7 @@ MRA is **optional executable tooling**, not just an agent prompt. Use it only af
 | Platform | Authentication | Automation status |
 |---|---|---|
 | Android release signing | macOS Keychain + local JKS/upload key | Clean-worktree release AAB builds can use Android Studio-compatible injected signing properties without exposing passwords to the agent. |
-| Google Play | Google Cloud service account | Releases, tracks, products, listings, images, tester groups, reviews/replies, country availability, and deobfuscation artifacts are API-driven. |
+| Google Play | Google Cloud service account | Releases, tracks, products, listings, documented API image types, tester groups, reviews/replies, country availability, and deobfuscation artifacts are API-driven. Dedicated foldable screenshots remain Console-only. |
 | RevenueCat | Browser OAuth through the official RevenueCat CLI | Projects, apps, products, entitlements, offerings, packages, product wiring, and webhook integrations are automatable across projects authorized to the RevenueCat account. |
 | AdMob | OAuth user credentials | Inventory and reporting are broadly automatable. App/ad-unit and mediation writes exist in the public API but are limited-access per AdMob account. |
 
@@ -470,18 +470,49 @@ MRA currently automates:
 - approval-bound localized one-time-product pricing plans
 - localized store listings
 - read-only listing inventory/single-locale fetch for translation audits
-- screenshots/images; `play_replace_image_set` swaps one locale's whole
-  phone or Wear carousel in a single edit: it checks the live set against
+- screenshots/images; `play_image_capabilities` and the `google_play_images`
+  field in `doctor` expose the documented image-type matrix without an account probe.
+  `play_replace_image_set` swaps one locale's whole phone, 7-inch tablet,
+  10-inch tablet or Wear carousel in a single edit: it checks the live set against
   the caller's sha256 snapshot, uploads in filename order, verifies hashes
   in the edit, validates, commits once and reads back. An identical set is
-  skipped; any failure discards the edit. Dry-run first, then pass its
-  `before` hashes as `expected_current`
+  skipped; pre-commit failures discard the edit. Dry-run first, then pass its
+  `before` hashes as `expected_current`. The approved local file hashes are checked
+  again before opening the edit. A post-commit read-back failure reports
+  `committed_readback_unavailable`; do not retry the write without fresh state.
 - Google Group tester configuration
 - country availability
 - reviews and developer replies
 - ProGuard/R8 and native deobfuscation uploads
 
-Read-only operations discard their temporary edit. Dry-run edit mutations are
+**Foldable screenshots: no public API backend.** Google's [AppImageType enum](https://developers.google.com/android-publisher/api-ref/rest/v3/AppImageType)
+does not expose the dedicated foldable screenshot section. The supported
+list/upload types are phone, 7-inch tablet, 10-inch tablet, Wear, TV, icon,
+feature graphic and TV banner; atomic screenshot replacement supports only
+the four sets listed above. The capability matrix is documented support,
+not proof of account permissions.
+
+All three image tools reject foldable types (even dry runs) before credentials,
+file access, approval or a Play edit. The result has
+`status: unsupported_by_api`, `api_backend: false`, `retryable: false`,
+`executed: false` and `committed: false`. It is not an empty inventory,
+an authorization issue or a successful upload. Never map foldable captures to
+phone/tablet slots or call private endpoints. Stage genuine emulator captures
+and provenance with [android-foldable-capture](../android-foldable-capture/README.md).
+After visual review, use the returned `fallback.execution_surface: browser_automation`:
+the agent uses the authenticated Google Play Console UI, outside MRA, to upload
+and read back the exact authorized package, locale, ordered files and dedicated
+foldable section. Do not guess selectors or call undocumented endpoints; inspect
+the rendered UI, verify identity and existing assets before changing them, save
+only the approved changes, then revisit the section to confirm the result.
+Never bypass sign-in, MFA, permissions, review gates or approval. Do not submit
+unrelated changes or send for review without separate authority. If the browser,
+local files, authorization or correct Console section is unavailable, stop and
+provide a manual operator handoff. Mark staged assets as staged, not uploaded;
+only observed Console UI read-back can confirm the foldable listing state,
+and saved changes are not necessarily published. Keep adaptive-layout QA separate.
+
+Read-only operations discard their temporary edit. Supported dry-run edit mutations are
 validated and discarded. A committed public-facing change is approval-gated.
 
 For separate phone and Wear AABs that share one Play package, publish both in

@@ -301,7 +301,11 @@ class NavigationTest(unittest.TestCase):
 
     def test_retaken_shot_saves_a_valid_flow(self):
         serial = f"emulator-{playshot.TARGETS['wear'][1]}"
-        with tempfile.TemporaryDirectory() as state, mock.patch.object(playshot, "STATE", Path(state)):
+        with (
+            tempfile.TemporaryDirectory() as state,
+            mock.patch.object(playshot, "STATE", Path(state)),
+            mock.patch.object(playshot, "device", return_value=(None, serial)),
+        ):
             playshot.record(serial, start={"section": "wear", "package": "com.example", "locale": "en-US",
                                                  "apk": None, "steps": []})
             for line in ("shot 05-timer", "tap Stop Timer", "tap2 Stop Timer", "shot 05-timer", "swipe up"):

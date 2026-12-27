@@ -222,7 +222,7 @@ In addition to bundles, tracks, promotions, subscriptions, and one-time
 products, MCP can manage/read:
 
 - localized Store listings
-- Store images/screenshots
+- Store images/screenshots for documented public API image types (not foldable screenshots)
 - Google Group tester configuration
 - country availability
 - reviews and developer replies
@@ -232,6 +232,19 @@ products, MCP can manage/read:
 Committed public listing/image/tester changes and review replies are approval
 gated. Dry-run listing/image/tester operations use a Play edit that is validated
 and then discarded.
+
+Call `play_image_capabilities` (also available under `google_play_images` in
+`doctor`) before planning screenshot automation. A dedicated foldable
+screenshot image type is absent from the public Android Publisher API.
+`play_list_images`, `play_upload_image` and `play_replace_image_set` return
+`unsupported_by_api` locally for foldable types, including dry runs; do not
+retry, substitute phone/tablet types, or script private endpoints. Capture
+native assets with the foldable capture helper, review them, and route the
+authorized upload to browser automation in the dedicated Google Play Console
+section. Verify the exact package, locale and image order before and after save.
+This is an external browser workflow, not an MRA API call; hand off manually
+only if browser access, files, target identity or authorization is blocked.
+Do not bypass credentials, private endpoints, review or approval gates.
 
 `play_set_data_safety_labels` is the one write here with no corresponding read:
 Google publishes no GET for safety labels, so its result reports

@@ -55,7 +55,7 @@ Ad units: <display name, format, ad types>
 Do any of these ids ship in the next build: <yes | no>
 
 EXECUTION SURFACE
-<local_cli | first_party_mcp | local_mcp>
+<local_cli | first_party_mcp | local_mcp | browser_automation (dedicated Play foldable screenshots only)>
 Credential home: <path>
 RevenueCat OAuth: <verified official rc CLI OAuth | first-party MCP OAuth | not yet verified>
 
@@ -97,7 +97,12 @@ RULES
   `mra --yes` CLI path for those mutations instead of triggering a redundant
   MCP/native approval popup. Do not use `--yes` for anything outside the
   prompt's approved_actions.
-- Never script a vendor console UI to work around a missing API.
+- For dedicated foldable screenshots, the Play API has no backend; use
+  authorized browser automation in the official Play Console UI instead of MRA.
+  Verify package, locale, section, approved files and existing assets; save only
+  approved changes and read back the same section. If blocked, hand off manually.
+  Never automate other missing-API operations or bypass a permission, review or
+  approval gate. Do not call private endpoints or substitute another image type.
 - Never widen a credential's scope to make a call succeed.
 - Never write credentials, OAuth tokens, refresh tokens, or keys into the repo,
   logs, prompts, or transcripts.

@@ -9,7 +9,7 @@ from . import admob_credentials, android_signing, config, human_approval, play_c
 from . import mcp_admob_tools, mcp_play_monetization, mcp_play_mutations
 from . import mcp_revenuecat_mutations
 from . import play as play_module
-from . import play_reporting
+from . import play_management, play_reporting
 from . import revenuecat as rc_module
 from . import revenuecat_cli
 from . import secrets as secret_provider
@@ -111,12 +111,13 @@ def _rc_read(
 
 @server.tool()
 def doctor() -> dict[str, Any]:
-    """Check credential bindings, approval capability, and OAuth readiness."""
+    """Check credential bindings, approval capability, OAuth and Play image support."""
     profiles = config.load_profiles()
     return redaction.redact(
         {
             "bitwarden": secret_provider.bitwarden_status(),
             "google_play_publisher": _probe(play_credentials.publisher_status),
+            "google_play_images": play_management.image_capabilities(),
             "revenuecat_google_play": _probe(play_credentials.revenuecat_status),
             "revenuecat_api": _probe(_revenuecat_api_status),
             "admob": _probe(admob_credentials.status),

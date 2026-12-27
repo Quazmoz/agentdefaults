@@ -34,4 +34,4 @@ Tool: `tools/android-play-screenshots/playshot.py`. Foldables also use `tools/an
 
 ## Authority
 
-This adapter cannot widen the canonical agent's authority. Uploading screenshots belongs to `agents/mobile-release-automation-engineer.md`.
+This adapter cannot widen the canonical agent's authority. Uploading screenshots belongs to `agents/mobile-release-automation-engineer.md`: supported sets use MRA; the dedicated foldable section has no API backend and uses authorized Play Console browser automation.

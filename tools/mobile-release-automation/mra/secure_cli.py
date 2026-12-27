@@ -13,6 +13,7 @@ import json
 import sys
 
 from . import admob_credentials, android_signing, auth, config, play_credentials, redaction, revenuecat_cli
+from . import play_management
 from . import revenuecat as rc_module
 from . import secrets as secret_provider
 
@@ -63,6 +64,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
         {
             "bitwarden": secret_provider.bitwarden_status(),
             "google_play_publisher": _probe(play_credentials.publisher_status),
+            "google_play_images": play_management.image_capabilities(),
             "revenuecat_google_play": _probe(play_credentials.revenuecat_status),
             "revenuecat_api": _probe(_revenuecat_api_status),
             "admob": _probe(admob_credentials.status),

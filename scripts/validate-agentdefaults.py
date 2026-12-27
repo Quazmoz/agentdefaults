@@ -26,6 +26,7 @@ VALIDATORS = [
     ROOT / "scripts/test-review-privacy-inventory.py",
     ROOT / "tools/android-play-screenshots/test_playshot.py",
     ROOT / "tools/android-play-screenshots/test_fillgaps.py",
+    ROOT / "tools/android-foldable-capture/test_capture.py",
 ]
 
 

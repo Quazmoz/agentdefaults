@@ -147,6 +147,8 @@ python3 -m venv .venv
 
 Then use [the MRA quickstart](docs/quickstarts/mobile-release-automation.md) for Bitwarden UUID bindings, RevenueCat browser OAuth, profiles, agent MCP registration, and approval rules. `mra` is the operator CLI; `mra-agent` is the restricted agent-facing CLI; `mra-mcp` and `mra-agent-mcp` both launch the supported risk-gated MCP server. **Never paste credentials into chat, prompts, or repository files.** Even though MRA redacts known secret formats, a coding agent with unrestricted shell access under your macOS account might be able to read Keychain credentials directly; see [MRA's trust boundary](tools/mobile-release-automation/SECURITY.md#trust-boundary).
 
+**Play foldable screenshots:** MRA has no public API backend for the dedicated foldable section. Use `play_image_capabilities` to discover supported types and [the foldable capture helper](tools/android-foldable-capture/README.md) to stage reviewed assets. Use authorized browser automation in the dedicated Console foldable section for upload and read-back; hand off manually only if browser access or authorization is blocked.
+
 **Video helpers:** these are not installed by cloning and require their own model/backend dependencies and FFmpeg as appropriate. Start with the [local video-editing quickstart](docs/quickstarts/claude-video-editing.md); for a safe command overview, run `python3 tools/video/edl.py --help` from the repository root.
 
 ## Full Quickstart Directory

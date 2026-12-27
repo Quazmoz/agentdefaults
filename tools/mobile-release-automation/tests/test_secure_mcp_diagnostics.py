@@ -59,6 +59,46 @@ class SecureMcpDiagnosticsTest(unittest.TestCase):
 
         self.assertEqual(unreachable, {}, f"mcp modules whose tools are not served: {unreachable}")
 
+    def test_image_capability_and_foldable_refusal_over_registered_mcp(self) -> None:
+        import asyncio
+        import json
+
+        tools = {tool.name: tool for tool in asyncio.run(secure_mcp.server.list_tools())}
+        self.assertIn("play_image_capabilities", tools)
+        for name in ("play_list_images", "play_upload_image", "play_replace_image_set"):
+            self.assertIn("foldable", tools[name].description.lower())
+
+        async def call(name, args):
+            response = await secure_mcp.server.call_tool(name, args)
+            # SDK versions with structured output return a (content, data) tuple.
+            content = response[0] if isinstance(response, tuple) else response
+            return json.loads(content[0].text)
+
+        matrix = asyncio.run(call("play_image_capabilities", {}))
+        self.assertFalse(matrix["foldable_screenshots"]["api_backend"])
+        self.assertEqual(matrix["foldable_screenshots"]["fallback"]["execution_surface"],
+                         "browser_automation")
+        result = asyncio.run(call("play_list_images", {
+            "profile": "not-configured", "language": "en-US", "image_type": "foldableScreenshots",
+        }))
+        self.assertEqual(result["status"], "unsupported_by_api")
+        self.assertFalse(result["executed"])
+        self.assertEqual(result["fallback"], matrix["foldable_screenshots"]["fallback"])
+
+    def test_doctor_reports_image_capabilities_separately_from_credentials(self) -> None:
+        from mra import play_management
+
+        with (
+            patch.object(secure_mcp.config, "load_profiles", return_value={}),
+            patch.object(secure_mcp.secret_provider, "bitwarden_status", return_value={}),
+            patch.object(secure_mcp, "_probe", return_value={"status": "not-ready"}),
+            patch.object(secure_mcp.android_signing, "all_identity_statuses", return_value={}),
+            patch.object(secure_mcp.human_approval, "status", return_value={}),
+        ):
+            result = secure_mcp.doctor()
+        self.assertEqual(result["google_play_images"], play_management.image_capabilities())
+        self.assertEqual(result["google_play_publisher"]["status"], "not-ready")
+
     def test_profile_create_persists_only_package_identity(self) -> None:
         with tempfile.TemporaryDirectory() as tempdir, patch.dict(
             os.environ, {"MRA_HOME": tempdir}

@@ -61,10 +61,46 @@ def play_get_listing(profile: str, language: str = "en-US") -> dict:
     return _read(lambda: _client(profile).get_listing(language))
 
 
-def play_list_images(profile: str, language: str, image_type: str) -> list[dict]:
-    """List Play Store images/screenshots for one locale and image type."""
-    return _read(lambda: _client(profile).list_images(language, image_type))
+def play_image_capabilities() -> dict:
+    """Discover API image types and the browser fallback for foldables without credentials."""
+    return play_management.image_capabilities()
 
+
+def _image_refusal(error: play_management.ImageTypeError, image_type: str, risk: str) -> dict:
+    foldable = error.classification == "unsupported_by_api"
+    result = {
+        "status": "unsupported_by_api" if foldable else "refused",
+        "platform": "play",
+        "classification": error.classification,
+        "image_type": image_type,
+        "detail": str(error),
+        "supported_types": list(error.supported_types),
+        "retryable": False,
+        "executed": False,
+        "committed": False,
+    }
+    if foldable:
+        result.update(
+            api_backend=False,
+            read_back="unsupported_by_api",
+            next_action=play_management.FOLDABLE_NEXT_ACTION,
+            fallback=play_management.foldable_fallback(),
+        )
+    return _tag(result, risk)
+
+
+def play_list_images(profile: str, language: str, image_type: str) -> Any:
+    """List one locale's documented API image type. Foldable screenshots are Console-only.
+
+    Use play_image_capabilities first if uncertain. An unsupported type returns
+    a structured refusal, not an empty image inventory. For foldables inspect
+    the dedicated Play Console section via authorized browser automation.
+    """
+    try:
+        play_management.require_image_type(image_type)
+    except play_management.ImageTypeError as error:
+        return _image_refusal(error, image_type, "observe")
+    return _read(lambda: _client(profile).list_images(language, image_type))
 
 def play_get_testers(profile: str, track: str = "internal") -> dict:
     """Read Google Groups configured as testers for a Play track."""
@@ -191,7 +227,16 @@ def play_upload_image(
     image_path: str,
     dry_run: bool = True,
 ) -> dict:
-    """Upload a Play Store image; a committed public asset change requires approval."""
+    """Upload one supported Play API image; committed writes require approval.
+
+    Foldable screenshots have no public API backend; use authorized browser
+    automation in the dedicated Play Console section instead. Do not substitute
+    phone/tablet types.
+    """
+    try:
+        play_management.require_image_type(image_type)
+    except play_management.ImageTypeError as error:
+        return _image_refusal(error, image_type, "observe" if dry_run else "high")
     if not dry_run:
         approved, refusal = _gate(
             "Approve Google Play image update",
@@ -226,16 +271,25 @@ def play_replace_image_set(
     """Atomically replace one locale's screenshot set in one Play edit.
 
     Run with dry_run first; pass its ``before`` sha256 list as
-    ``expected_current`` for the approval-gated commit.
+    ``expected_current`` for the approval-gated commit. Supported sets: phone,
+    seven-inch tablet, ten-inch tablet, Wear. Foldable uses the authorized
+    Console browser automation fallback, not this API.
     """
+    try:
+        play_management.require_image_type(image_type, screenshot_set=True)
+    except play_management.ImageTypeError as error:
+        return _image_refusal(error, image_type, "observe" if dry_run else "high")
     try:
         if _package(profile) != package_name:
             raise play_module.PlayError(
                 f"profile {profile!r} is not package {package_name!r}; refusing"
             )
+        if not dry_run and expected_current is None:
+            raise play_module.PlayError("a committed image-set replacement requires expected_current")
         desired = play_management.local_screenshot_set(image_type, [Path(p) for p in image_paths])
-    except (play_module.PlayError, ValueError) as error:
-        return {"status": "refused", "detail": str(error)}
+    except (play_module.PlayError, config.ConfigError, ValueError, OSError) as error:
+        return _tag({"status": "refused", "detail": str(error), "committed": False},
+                    "observe" if dry_run else "high")
     if not dry_run:
         approved, refusal = _gate(
             "Approve Google Play screenshot set replacement",
@@ -254,9 +308,10 @@ def play_replace_image_set(
             image_type,
             [Path(p) for p in image_paths],
             expected_current=expected_current,
+            expected_desired=[item["sha256"] for item in desired],
             dry_run=dry_run,
         )
-    except play_module.PlayError as error:
+    except (play_module.PlayError, OSError) as error:
         return _failure(error, "observe" if dry_run else "high", approved)
     return _tag(result, "observe" if dry_run else "high", approved)
 
@@ -348,6 +403,7 @@ def play_upload_deobfuscation_file(
 
 def register(server) -> None:
     for tool in (
+        play_image_capabilities,
         play_list_listings,
         play_get_listing,
         play_list_images,

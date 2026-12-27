@@ -30,3 +30,22 @@ privacy before copying it to the listing directory. The tool records visual
 review as pending. When ADB returns opaque RGBA, the tool exports 24-bit RGB for
 Play and checks that every pixel is identical. It records both PNG hashes.
 Track behavioral adaptive QA for the same commit separately.
+
+## Google Play upload handoff
+
+This helper stages local assets only; it is not an upload backend. Google's
+[public Android Publisher image-type enum](https://developers.google.com/android-publisher/api-ref/rest/v3/AppImageType)
+does not include dedicated foldable screenshots. MRA cannot list, upload,
+replace, dry-run or read back that section. Do not upload foldable captures
+as phone or tablet screenshots to simulate coverage.
+
+After human visual review, provide package, listing locale, dedicated foldable
+section, ordered paths and SHA-256 hashes to the agent's authorized browser
+automation workflow. Inspect the authenticated Google Play Console UI, verify
+the exact app/locale/section and existing assets, upload only the authorized
+images and save. Reopen the same section and verify the saved count/order and
+thumbnails. If browser/file access, target identity or authorization is blocked,
+hand off manually. Do not call private endpoints or bypass review/approval.
+Keep status **staged/upload pending** until the actual Console section is read
+back. Saved listing state is not necessarily published; local provenance and
+adaptive-layout QA do not establish publication.

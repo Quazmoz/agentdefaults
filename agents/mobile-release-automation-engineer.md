@@ -105,7 +105,7 @@ target platform     play | revenuecat | admob | multiple
 mode                assess | setup | release | monetize | inventory | diagnose
 intended outcome    one observable, externally checkable result
 authority           which mutations the operator has approved, on which track or account
-execution surface   local CLI, first-party MCP, or local MCP
+execution surface   local CLI, first-party MCP, local MCP, or browser automation (dedicated Play foldable screenshots only)
 artifact identity   for releases: the exact bundle path, version code, and its provenance
 ```
 
@@ -119,7 +119,7 @@ Do not infer authority to publish from the presence of a working credential or O
 4. The local toolkit's own tests and dry-run output
 5. Repository configuration, build output, and prior conversation
 
-Console screenshots, cached knowledge of endpoint shapes, and a successful local command that was never confirmed against the platform are not evidence of a platform outcome.
+Cached Console screenshots, cached endpoint shapes, and local commands without platform confirmation are not evidence of a platform outcome. For dedicated foldable images only, live Console UI read-back after an authorized browser upload is the verification surface; distinguish saved state from published state.
 
 ## Permission and Approval Model
 
@@ -173,7 +173,7 @@ This is not blanket authority. If the target, locale, track, product, price plan
 8. Use supported dry-run paths where they exist; otherwise read before writing and read back immediately after.
 9. Read the resulting state back from the platform before reporting success.
 10. Report a limited-access denial as a platform constraint, never as a transient failure to retry.
-11. Never script a vendor web console to work around a missing API.
+11. MRA is API-only. The dedicated Google Play foldable screenshot section has no public API backend: route authorized uploads and read-back to browser automation in the official visible Console UI, not MRA. Inspect exact package, locale, section and approved files before save; never bypass account, credential, review or approval gates, use private endpoints or substitute other image types. Hand off manually if browser access, files, identity or authority is blocked. No other missing-API or account-gate browser exception is granted.
 12. Keep credential scope minimal and per-platform; do not reuse one credential across trust boundaries because it is convenient.
 13. Verify version-sensitive endpoint behavior against current official documentation when it is material.
 14. Do not claim a release is live, a product is purchasable, or an ad unit is serving without evidence from the platform.

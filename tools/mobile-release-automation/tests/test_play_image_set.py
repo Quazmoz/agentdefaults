@@ -160,6 +160,19 @@ class SuccessTest(ImageSetCase):
         self.assertEqual(commits[0]["params"], {"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"})
         self.assertTrue(any(":validate" in url for url in self.fake.session.urls("POST")))
 
+    def test_commit_survives_failed_readback_without_false_verification(self) -> None:
+        with patch.object(
+            self.api, "list_images",
+            side_effect=[self.api.list_images(LANG, WEAR), play.PlayError("read-back unavailable")],
+        ):
+            result = self.replace()
+        self.assertTrue(result["committed"])
+        self.assertEqual(result["status"], "committed_readback_unavailable")
+        self.assertIsNone(result["read_back_matches"])
+        self.assertEqual(result["read_back_error"], "read-back unavailable")
+        self.assertEqual(self.fake.hashes(), self.want())
+        self.assertEqual(len(self.fake.commits()), 1)
+
     def test_order_follows_filenames(self) -> None:
         self.replace()
         self.assertEqual(self.fake.hashes(), self.want())
@@ -275,6 +288,21 @@ class LocalValidationTest(ImageSetCase):
         for tablet in ("sevenInchScreenshots", "tenInchScreenshots"):
             self.assertEqual(len(play_management.local_screenshot_set(tablet, self.write([png(2560, 1600, tablet)], tablet))), 1)
 
+    def test_truncated_png_is_a_clean_refusal(self) -> None:
+        self.refused(self.write([png(454, 454, "truncated")[:18]], "bad-"), "PNG or JPEG")
+
+    def test_foldable_and_unknown_types_never_reach_play(self) -> None:
+        for image_type in ("foldableScreenshots", "FOLDABLE_4_3", "inner-1x1",
+                           "outer-10x16", "appImageTypeUnspecified", "../phoneScreenshots"):
+            for action in (
+                lambda: self.api.list_images(LANG, image_type),
+                lambda: self.api.upload_image(LANG, image_type, self.dir / "missing.png", dry_run=False),
+                lambda: self.api.replace_image_set(LANG, image_type, [], dry_run=False),
+            ):
+                with self.subTest(image_type=image_type), self.assertRaises(play_management.ImageTypeError):
+                    action()
+        self.assertEqual(self.fake.session.calls, [])
+
     def test_jpeg_dimensions_skip_leading_segments(self) -> None:
         app0 = b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00" + bytes(9)
         sof0 = b"\xff\xc0" + struct.pack(">HBHHB", 11, 8, 1920, 1080, 3) + bytes(6)
@@ -285,6 +313,96 @@ class LocalValidationTest(ImageSetCase):
 
 
 class McpToolTest(ImageSetCase):
+    def test_foldable_refused_before_profile_credentials_files_or_approval(self) -> None:
+        with patch.object(mcp_play_management, "_package") as package, patch.object(
+            mcp_play_management, "_gate"
+        ) as gate, patch.object(mcp_play_management, "_client") as client:
+            for image_type in ("foldableScreenshots", "foldables", "Foldable", "inner-4x3"):
+                results = [mcp_play_management.play_list_images("missing", LANG, image_type)]
+                for dry_run in (True, False):
+                    results.extend((
+                        mcp_play_management.play_upload_image(
+                            "missing", LANG, image_type, "missing.png", dry_run=dry_run
+                        ),
+                        mcp_play_management.play_replace_image_set(
+                            "missing", PACKAGE, LANG, image_type, ["missing.png"], dry_run=dry_run
+                        ),
+                    ))
+                for result in results:
+                    with self.subTest(image_type=image_type, result=result):
+                        self.assertEqual(result["status"], "unsupported_by_api")
+                        self.assertFalse(result["api_backend"])
+                        self.assertFalse(result["retryable"])
+                        self.assertFalse(result["executed"])
+                        self.assertFalse(result["committed"])
+                        self.assertFalse(result["_mra"]["human_approved"])
+                        self.assertEqual(result["read_back"], "unsupported_by_api")
+                        self.assertIn("android-foldable-capture/capture.py", result["next_action"])
+                        self.assertEqual(result["fallback"]["execution_surface"], "browser_automation")
+                        self.assertTrue(result["fallback"]["authorization_required"])
+                        self.assertEqual(result["fallback"]["verification"], "console_ui_readback_after_save")
+            package.assert_not_called()
+            gate.assert_not_called()
+            client.assert_not_called()
+
+    def test_unknown_type_is_refused_not_confused_with_foldable(self) -> None:
+        with patch.object(mcp_play_management, "_client") as client:
+            result = mcp_play_management.play_list_images("example", LANG, "unknownScreenshots")
+        self.assertEqual(result["status"], "refused")
+        self.assertEqual(result["classification"], "unsupported_image_type")
+        self.assertFalse(result["retryable"])
+        client.assert_not_called()
+
+    def test_no_expected_snapshot_does_not_request_approval(self) -> None:
+        with patch.object(mcp_play_management, "_package", return_value=PACKAGE), patch.object(
+            mcp_play_management, "_gate"
+        ) as gate, patch.object(mcp_play_management, "_client") as client:
+            result = mcp_play_management.play_replace_image_set(
+                "example", PACKAGE, LANG, WEAR, [str(p) for p in self.paths], dry_run=False
+            )
+        self.assertEqual(result["status"], "refused")
+        self.assertIn("expected_current", result["detail"])
+        gate.assert_not_called()
+        client.assert_not_called()
+
+    def test_files_changed_during_approval_are_not_uploaded(self) -> None:
+        def approve(*_):
+            self.paths[0].write_bytes(png(454, 454, "changed-during-approval"))
+            return True, {}
+        with patch.object(mcp_play_management, "_package", return_value=PACKAGE), patch.object(
+            mcp_play_management, "_gate", side_effect=approve
+        ), patch.object(mcp_play_management, "_client", return_value=self.api):
+            result = mcp_play_management.play_replace_image_set(
+                "example", PACKAGE, LANG, WEAR, [str(p) for p in self.paths],
+                expected_current=[sha(d) for d in self.old], dry_run=False,
+            )
+        self.assertEqual(result["status"], "error")
+        self.assertIn("changed after preflight", result["detail"])
+        self.assertEqual(self.fake.session.calls, [])
+
+    def test_capability_matrix_matches_validation_and_keeps_legacy_image_types(self) -> None:
+        result = mcp_play_management.play_image_capabilities()
+        expected = {"phoneScreenshots", "sevenInchScreenshots", "tenInchScreenshots",
+                    "wearScreenshots", "tvScreenshots", "icon", "featureGraphic", "tvBanner"}
+        self.assertEqual(set(result["list_image_types"]), expected)
+        self.assertEqual(set(result["upload_image_types"]), expected)
+        self.assertEqual(set(result["replace_image_set_types"]), expected - {
+            "tvScreenshots", "icon", "featureGraphic", "tvBanner"
+        })
+        for image_type in expected:
+            play_management.require_image_type(image_type)
+        for image_type in result["replace_image_set_types"]:
+            play_management.require_image_type(image_type, screenshot_set=True)
+        self.assertFalse(result["foldable_screenshots"]["api_backend"])
+        self.assertEqual(result["foldable_screenshots"]["fallback"], play_management.foldable_fallback())
+
+    def test_supported_listing_still_returns_image_array(self) -> None:
+        with patch.object(mcp_play_management, "_client", return_value=self.api):
+            self.assertEqual(
+                mcp_play_management.play_list_images("example", LANG, WEAR),
+                self.fake.committed[(LANG, WEAR)],
+            )
+
     def test_wrong_package_is_refused_before_approval(self) -> None:
         profile = SimpleNamespace(package_name="com.other.app")
         with patch.object(mcp_play_management.config, "load_profile", return_value=profile), patch.object(
