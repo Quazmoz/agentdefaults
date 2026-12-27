@@ -38,11 +38,17 @@ def _gate(title: str, detail: str) -> tuple[bool, dict[str, Any]]:
     }
 
 
+def _notes(release_notes: dict[str, str] | None, en_us: str | None) -> dict[str, str] | None:
+    """Merge the en-US shorthand into the per-locale notes."""
+    return {**({"en-US": en_us} if en_us else {}), **(release_notes or {})} or None
+
+
 def play_publish_bundles(
     profile: str,
     aab_paths: list[str],
     track: str = "internal",
     release_notes_en_us: str | None = None,
+    release_notes: dict[str, str] | None = None,
     status: str = "completed",
     dry_run: bool = True,
 ) -> dict:
@@ -77,7 +83,7 @@ def play_publish_bundles(
             [Path(path) for path in paths],
             track=track,
             status=status,
-            release_notes={"en-US": release_notes_en_us} if release_notes_en_us else None,
+            release_notes=_notes(release_notes, release_notes_en_us),
             dry_run=dry_run,
         )
     except play_module.PlayError as error:
@@ -89,6 +95,7 @@ def play_publish_track_set(
     profile: str,
     track_aab_paths: dict[str, list[str]],
     release_notes_en_us: str | None = None,
+    release_notes: dict[str, str] | None = None,
     status: str = "completed",
     dry_run: bool = True,
 ) -> dict:
@@ -131,7 +138,7 @@ def play_publish_track_set(
                 for track, paths in normalized.items()
             },
             status=status,
-            release_notes={"en-US": release_notes_en_us} if release_notes_en_us else None,
+            release_notes=_notes(release_notes, release_notes_en_us),
             dry_run=dry_run,
         )
     except play_module.PlayError as error:
@@ -144,6 +151,7 @@ def play_publish_bundle(
     aab_path: str,
     track: str = "internal",
     release_notes_en_us: str | None = None,
+    release_notes: dict[str, str] | None = None,
     status: str = "completed",
     dry_run: bool = True,
 ) -> dict:
@@ -167,7 +175,7 @@ def play_publish_bundle(
             Path(aab_path).expanduser(),
             track=track,
             status=status,
-            release_notes={"en-US": release_notes_en_us} if release_notes_en_us else None,
+            release_notes=_notes(release_notes, release_notes_en_us),
             dry_run=dry_run,
         )
     except play_module.PlayError as error:
@@ -181,9 +189,13 @@ def play_promote(
     target_track: str,
     status: str = "completed",
     user_fraction: float | None = None,
+    release_notes: dict[str, str] | None = None,
     dry_run: bool = True,
 ) -> dict:
-    """Promote a release; non-internal real targets require human approval."""
+    """Promote a release; non-internal real targets require human approval.
+
+    ``release_notes`` maps locales to text. Without it the target release has none.
+    """
     package_name = _package(profile)
     approved = False
     risk = "observe" if dry_run else "contained"
@@ -203,6 +215,7 @@ def play_promote(
             to_track=target_track,
             status=status,
             user_fraction=user_fraction,
+            release_notes=release_notes,
             dry_run=dry_run,
         )
     except play_module.PlayError as error:

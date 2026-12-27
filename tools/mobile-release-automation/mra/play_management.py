@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 import hashlib
+import json
 import mimetypes
 import struct
 
@@ -17,6 +18,10 @@ from . import play as play_module
 # A listing commit must not cancel an unrelated submission already in review,
 # which is what Play's default (CANCEL_IN_REVIEW_AND_SUBMIT) does.
 LISTING_REVIEW_BEHAVIOR = "ERROR_IF_IN_REVIEW"
+
+# Play's text limits; None means no length check.
+LISTING_LIMITS = {"title": 30, "shortDescription": 80, "fullDescription": 4000, "video": None}
+RELEASE_NOTES_LIMIT = 500
 
 # Play screenshot rules: JPEG or 24-bit PNG without alpha, 320-3840 px, long
 # side at most twice the short side, up to 8 per device type; Wear OS is 1:1
@@ -84,6 +89,56 @@ def _brief(images: list[dict]) -> list[dict]:
     return [{"id": image.get("id"), "sha256": image.get("sha256")} for image in images]
 
 
+def _units(text: str) -> int:
+    return len(text.encode("utf-16-le")) // 2
+
+
+def check_release_request(
+    tracks: dict[str, list[int]], release_notes: dict[str, str], listings: dict[str, dict[str, str]]
+) -> None:
+    """Reject a bad request before the operator is asked to approve it."""
+    if not tracks and not listings:
+        raise play_module.PlayError("nothing to submit: pass tracks, listings, or both")
+    if release_notes and not tracks:
+        raise play_module.PlayError("release notes need a track")
+    for track, version_codes in tracks.items():
+        if not version_codes:
+            raise play_module.PlayError(f"track {track!r} needs at least one version code")
+    for language, text in release_notes.items():
+        if not text.strip() or _units(text) > RELEASE_NOTES_LIMIT:
+            raise play_module.PlayError(
+                f"release notes {language}: {_units(text)} characters (must be 1..{RELEASE_NOTES_LIMIT})"
+            )
+    for language, fields in listings.items():
+        unknown = sorted(set(fields) - set(LISTING_LIMITS))
+        if unknown or not fields:
+            raise play_module.PlayError(
+                f"listing {language}: use only {', '.join(LISTING_LIMITS)}; got {unknown or 'nothing'}"
+            )
+        for field, text in fields.items():
+            limit = LISTING_LIMITS[field]
+            if not isinstance(text, str) or (limit and _units(text) > limit):
+                raise play_module.PlayError(f"listing {language}: {field} must be text up to {limit} characters")
+
+
+def _state_digest(listings: dict, tracks: dict) -> str:
+    return hashlib.sha256(json.dumps([listings, tracks], sort_keys=True).encode()).hexdigest()
+
+
+def _release_matches(
+    track: dict, version_codes: list[int], status: str, notes: dict[str, str],
+    user_fraction: float | None,
+) -> bool:
+    """Match one release only: Play may keep the previous one beside a draft or rollout."""
+    return any(
+        {int(code) for code in release.get("versionCodes", [])} == set(version_codes)
+        and release.get("status") == status
+        and release.get("userFraction") == user_fraction
+        and {n["language"]: n["text"] for n in release.get("releaseNotes", [])} == notes
+        for release in track.get("releases", [])
+    )
+
+
 class PlayManagementClient:
     def __init__(self, package_name: str, client: play_module.PlayClient | None = None) -> None:
         self.client = client or play_module.PlayClient(package_name)
@@ -115,28 +170,38 @@ class PlayManagementClient:
         dry_run: bool = True,
         expected_current: dict[str, Any] | None = None,
     ) -> dict:
+        """Write one locale. ``video=None`` keeps the live video; ``""`` removes it."""
         body: dict[str, Any] = {
             "language": language,
             "title": title,
             "shortDescription": short_description,
             "fullDescription": full_description,
         }
-        if video:
-            body["video"] = video
         with self.client.edit(
             commit=not dry_run, validate=True, changes_in_review_behavior=LISTING_REVIEW_BEHAVIOR
         ) as edit_id:
+            current: dict[str, Any] = {}
+            if expected_current is not None or video is None:
+                try:
+                    current = self.client._request(  # noqa: SLF001
+                        "GET", f"/edits/{edit_id}/listings/{language}",
+                        f"compare listing {language}",
+                    )
+                except play_module.PlayError as error:
+                    # A locale that does not exist yet has no video to keep.
+                    if expected_current is not None or getattr(error, "status_code", None) != 404:
+                        raise
             if expected_current is not None:
-                current = self.client._request(  # noqa: SLF001
-                    "GET", f"/edits/{edit_id}/listings/{language}",
-                    f"compare listing {language}",
-                )
                 fields = ("title", "shortDescription", "fullDescription")
                 if any(current.get(field) != expected_current.get(field) for field in fields):
                     raise play_module.PlayError(f"listing {language} drifted before update")
                 # Fail closed if an unrecorded promo video would be cleared.
                 if current.get("video") != expected_current.get("video"):
                     raise play_module.PlayError(f"listing {language} video drifted before update")
+            # PUT replaces the whole listing, so an omitted video would be deleted.
+            kept_video = current.get("video") if video is None else video
+            if kept_video:
+                body["video"] = kept_video
             result = self.client._request(  # noqa: SLF001
                 "PUT",
                 f"/edits/{edit_id}/listings/{language}",
@@ -188,6 +253,127 @@ class PlayManagementClient:
                 json=body,
             )
         return {"listing": result, "dry_run": dry_run, "committed": not dry_run}
+
+    # ---- listings and tracks in one edit -----------------------------------
+
+    def _release_state(self, edit_id: str) -> tuple[dict[str, dict], dict[str, dict]]:
+        payload = self.client._request(  # noqa: SLF001
+            "GET", f"/edits/{edit_id}/listings", "read store listings"
+        )
+        listings = {
+            item["language"]: {field: item.get(field) or "" for field in LISTING_LIMITS}
+            for item in payload.get("listings", [])
+        }
+        tracks = {item["track"]: item for item in self.client.list_tracks(edit_id)}
+        return listings, tracks
+
+    def submit_release(
+        self,
+        *,
+        tracks: dict[str, list[int]] | None = None,
+        release_notes: dict[str, str] | None = None,
+        listings: dict[str, dict[str, str]] | None = None,
+        status: str = "completed",
+        user_fraction: float | None = None,
+        release_name: str | None = None,
+        send_for_review: bool = True,
+        expected_state: str | None = None,
+        dry_run: bool = True,
+    ) -> dict:
+        """Write listing text and track releases in one edit with one commit.
+
+        Separate commits cannot be chained: the first starts a review and Play
+        then refuses the rest. Listings are partial, so an omitted field keeps
+        its live value. A commit needs the ``state`` a dry run returned, and is
+        refused when live listings or tracks changed since.
+        """
+        tracks, release_notes, listings = tracks or {}, release_notes or {}, listings or {}
+        check_release_request(tracks, release_notes, listings)
+        if not dry_run and not expected_state:
+            raise play_module.PlayError("a commit needs expected_state from a dry run")
+
+        result: dict[str, Any] = {
+            "package_name": self.package_name, "dry_run": dry_run, "committed": False,
+            "sent_for_review": False,
+        }
+        with self.client.edit(
+            commit=not dry_run,
+            changes_not_sent_for_review=not send_for_review,
+            validate=False,  # validated below, because commit mode skips it
+            changes_in_review_behavior=LISTING_REVIEW_BEHAVIOR if send_for_review else None,
+        ) as edit_id:
+            live_listings, live_tracks = self._release_state(edit_id)
+            state = _state_digest(live_listings, live_tracks)
+            if expected_state and expected_state != state:
+                raise play_module.PlayError(
+                    "live listings or tracks changed since the dry run; nothing was committed"
+                )
+            unknown = sorted(set(tracks) - set(live_tracks))
+            if unknown:
+                raise play_module.PlayError(f"unknown Play tracks: {', '.join(unknown)}")
+
+            wanted = dict(live_listings)
+            for language, fields in listings.items():
+                merged = {field: "" for field in LISTING_LIMITS}
+                merged.update(live_listings.get(language, {}))
+                merged.update(fields)
+                missing = [f for f in LISTING_LIMITS if f != "video" and not merged[f].strip()]
+                if missing:
+                    raise play_module.PlayError(f"listing {language} needs {', '.join(missing)}")
+                wanted[language] = merged
+                self.client._request(  # noqa: SLF001
+                    "PUT", f"/edits/{edit_id}/listings/{language}", f"update listing {language}",
+                    json={"language": language, **{k: v for k, v in merged.items() if v}},
+                )
+            for track, version_codes in tracks.items():
+                self.client.set_track_release(
+                    edit_id, track, version_codes, status=status, release_notes=release_notes,
+                    user_fraction=user_fraction, release_name=release_name,
+                )
+
+            def differences(found_listings: dict, found_tracks: dict) -> list[str]:
+                found = [f"listing {language}" for language in sorted(set(wanted) | set(found_listings))
+                         if wanted.get(language) != found_listings.get(language)]
+                for track in sorted(set(live_tracks) | set(found_tracks)):
+                    if track not in tracks:
+                        same = live_tracks.get(track) == found_tracks.get(track)
+                    else:
+                        same = _release_matches(
+                            found_tracks.get(track, {}), tracks[track], status, release_notes,
+                            user_fraction,
+                        )
+                    if not same:
+                        found.append(f"track {track}")
+                return found
+
+            wrong = differences(*self._release_state(edit_id))
+            if wrong:
+                raise play_module.PlayError(
+                    "read-back inside the edit differs; nothing was committed: " + ", ".join(wrong)
+                )
+            # Validation has no "not sent for review" option, so Play rejects an
+            # unsent edit there even though its commit is allowed.
+            if send_for_review:
+                self.client._request(  # noqa: SLF001
+                    "POST", f"/edits/{edit_id}:validate", "validate edit"
+                )
+            result.update(
+                state=state,
+                validated=send_for_review,
+                changed_listings=sorted(k for k in listings if wanted[k] != live_listings.get(k)),
+                tracks=tracks,
+            )
+        if dry_run:
+            return result
+
+        result.update(committed=True, sent_for_review=send_for_review)
+        try:
+            with self.client.edit(commit=False, validate=False) as edit_id:
+                wrong = differences(*self._release_state(edit_id))
+            result["read_back"] = {"matches": not wrong, "differences": wrong}
+        except Exception as error:  # noqa: BLE001 - the commit already happened
+            result["read_back"] = {"matches": None, "error": str(error)}
+        return result
 
     # ---- images ------------------------------------------------------------
 

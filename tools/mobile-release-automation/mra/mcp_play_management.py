@@ -99,7 +99,11 @@ def play_update_listing(
     video: str | None = None,
     dry_run: bool = True,
 ) -> dict:
-    """Create/update localized store copy; a real public change requires approval."""
+    """Create/update one locale's store copy; a real public change requires approval.
+
+    Omitting ``video`` keeps the live promo video; an empty string removes it.
+    For several locales, or copy plus a release, use ``play_submit_release``.
+    """
     if not dry_run:
         approved, refusal = _gate(
             "Approve Google Play listing update",
@@ -122,6 +126,62 @@ def play_update_listing(
     except play_module.PlayError as error:
         return _failure(error, "observe" if dry_run else "high", approved)
     return _tag(result, "observe" if dry_run else "high", approved)
+
+
+def play_submit_release(
+    profile: str,
+    tracks: dict[str, list[int]] | None = None,
+    release_notes: dict[str, str] | None = None,
+    listings: dict[str, dict[str, str]] | None = None,
+    status: str = "completed",
+    user_fraction: float | None = None,
+    release_name: str | None = None,
+    send_for_review: bool = True,
+    expected_state: str | None = None,
+    dry_run: bool = True,
+) -> dict:
+    """Commit listing text and track releases together in one Play edit.
+
+    ``tracks`` maps track ids to version codes already on Play; nothing is
+    uploaded. ``release_notes`` maps locales to text. ``listings`` maps locales
+    to any of title, shortDescription, fullDescription and video; omitted fields
+    keep their live value. Dry-run first, then pass its ``state`` as
+    ``expected_state``. ``send_for_review=false`` commits without review: the
+    operator must then use Send for review in Publishing overview.
+    """
+    risk = "observe" if dry_run else "high"
+    approved = False
+    try:
+        play_management.check_release_request(tracks or {}, release_notes or {}, listings or {})
+        if not dry_run:
+            if not expected_state:
+                raise play_module.PlayError("a commit needs expected_state from a dry run")
+            approved, refusal = _gate(
+                "Approve Google Play submission",
+                f"Profile: {profile}\nPackage: {_package(profile)}\n"
+                + "".join(f"Track {track}: {codes}\n" for track, codes in (tracks or {}).items())
+                + f"Status: {status}\nUser fraction: {user_fraction}\n"
+                f"Release notes: {', '.join(sorted(release_notes or {})) or 'none'}\n"
+                f"Listings: {', '.join(sorted(listings or {})) or 'none'}\n"
+                + ("Sent to Google for review." if send_for_review
+                   else "NOT sent for review: you must send it from Publishing overview."),
+            )
+            if not approved:
+                return refusal
+        result = _client(profile).submit_release(
+            tracks=tracks,
+            release_notes=release_notes,
+            listings=listings,
+            status=status,
+            user_fraction=user_fraction,
+            release_name=release_name,
+            send_for_review=send_for_review,
+            expected_state=expected_state,
+            dry_run=dry_run,
+        )
+    except play_module.PlayError as error:
+        return _failure(error, risk, approved)
+    return _tag(result, risk, approved)
 
 
 def play_upload_image(
@@ -295,6 +355,7 @@ def register(server) -> None:
         play_country_availability,
         play_list_reviews,
         play_update_listing,
+        play_submit_release,
         play_upload_image,
         play_replace_image_set,
         play_update_testers,

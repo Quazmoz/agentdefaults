@@ -69,14 +69,18 @@ Every Play write tool defaults to `dry_run=true`. Pass `dry_run=false` only afte
 
 Every committed Play write tool opens its own edit and commits it with `changesInReviewBehavior=ERROR_IF_IN_REVIEW`. Once one commit sends changes to review, the next committed call for that app is refused as `changes_in_review`, internal-track uploads included.
 
-So these cannot be chained through MCP for one app:
+So do not chain committed calls for one app. Use `play_submit_release` to put these in one commit:
 
-- several listing locales (`play_update_listing` per locale)
+- several listing locales
+- a phone and a Wear promotion
+- listing copy plus a release of version codes already on Play
+
+Screenshots are not covered. These still cannot be combined through MCP:
+
 - several screenshot carousels (`play_replace_image_set` per locale or type)
-- a phone and a Wear promotion (`play_promote` per track)
-- screenshots or listing copy plus a release or promotion
+- screenshots plus listing copy, a release, or a promotion
 
-Make the one call that matters, or stop and tell the operator that a single-edit change needs operator tooling. Never ask for a review to be cancelled to get past the refusal; that decision belongs to the operator.
+For those, make the one call that matters, or stop and tell the operator that a single-edit change needs operator tooling. Never ask for a review to be cancelled to get past the refusal; that decision belongs to the operator.
 
 ## Tool Catalog
 
@@ -117,7 +121,10 @@ Risk is the tier the server tags at run time. A slashed value depends on the arg
 | `play_publish_bundle` | obs/cont/high | Single-AAB legacy form. Prefer `play_publish_bundles` |
 | `play_publish_bundles` | obs/cont/high | Atomic AAB set on one track (default `internal`). Contained on internal, high elsewhere |
 | `play_publish_track_set` | obs/cont/high | Phone and Wear on separate tracks in one edit: `track_aab_paths={"internal": [...], "wear:internal": [...]}` |
-| `play_promote` | obs/cont/high | Move the newest release on `source_track` to `target_track` as-is, one track per commit. Sends no release notes and no release name; say so. Never rebuild to promote |
+| `play_promote` | obs/cont/high | Move the newest release on `source_track` to `target_track` as-is, one track per commit. Pass `release_notes={"en-US": "...", "de-DE": "..."}` or the target has none. Sends no release name. Never rebuild to promote |
+| `play_submit_release` | obs/high | Listing text for any locales plus releases on any tracks, in one commit. Uploads nothing: `tracks={"wear:production": [30]}` names version codes already on Play. See the recipe |
+
+The publish tools also take `release_notes` by locale; `release_notes_en_us` is shorthand for en-US only.
 
 Release `status` is one of `draft`, `inProgress`, `halted`, `completed` (default). `inProgress` is a staged rollout and needs `user_fraction` between 0 and 1.
 
@@ -125,7 +132,7 @@ Release `status` is one of `draft`, `inProgress`, `halted`, `completed` (default
 
 | Tool | Risk | Use |
 |---|---|---|
-| `play_update_listing` | obs/high | One locale's `title`, `short_description`, `full_description`, optional `video`. Each committed call is its own edit |
+| `play_update_listing` | obs/high | One locale's `title`, `short_description`, `full_description`, optional `video` (omitted keeps the live video, `""` removes it). Each committed call is its own edit |
 | `play_upload_image` | obs/high | One image. Never loop it to swap a carousel |
 | `play_replace_image_set` | obs/high | Replace one locale's carousel atomically. `image_type` is `phoneScreenshots` or `wearScreenshots`; `package_name` must match the profile |
 | `play_update_testers` | obs/high | Set Google Groups on a track. Console email lists are not reachable by API |
@@ -244,9 +251,21 @@ play_promote(profile, "internal", "production", dry_run=false) # dialog
 play_list_tracks(profile)                                      -> same version code on the target
 ```
 
-Staged rollout: `status="inProgress", user_fraction=0.1`. Phone plus Wear production is two tracks and two commits: see One Commit Per Call.
+Staged rollout: `status="inProgress", user_fraction=0.1`. For phone plus Wear production, use `play_submit_release` with both tracks.
 
 A committed `completed` release still waits for Play review, and for a Console Publish click when managed publishing is on. The API shows neither, so report it as submitted, not live.
+
+### Listings and a release in one submission
+
+```text
+play_list_tracks(profile), play_list_listings(profile)      -> snapshot
+play_submit_release(profile, tracks, release_notes, listings)                       # dry run -> "state"
+play_submit_release(<same arguments>, expected_state=<state>, dry_run=false)        # dialog
+```
+
+- `listings` is partial: `{"de-DE": {"fullDescription": "..."}}` keeps that locale's title, short description, and video. A new locale needs all three text fields.
+- The commit is refused if live listings or tracks changed since the dry run, or if the read-back inside the edit differs. After a commit, check `read_back.matches`; `committed: true` with a failed read-back still means committed.
+- `review_submission_blocked` on the dry run: stop and tell the operator. Only if they choose to stage the changes unsent, repeat the dry run and commit with `send_for_review=false`. Play cannot validate that edit first (`validated: false`), and the operator must then use Send for review in Publishing overview. Report it as not submitted until they do.
 
 ### One listing locale
 
@@ -257,7 +276,7 @@ play_update_listing(..., dry_run=false)              # dialog
 play_get_listing(profile, language)                  -> every field matches
 ```
 
-Several locales of one app: do not loop `play_update_listing` (see One Commit Per Call).
+Several locales of one app: use `play_submit_release` with `listings` only.
 
 ### Screenshot carousel
 
@@ -313,7 +332,7 @@ Play `classification` values:
 | Classification | Meaning | Action |
 |---|---|---|
 | `changes_in_review` | A submission is in review. Nothing was committed | Stop and ask the operator. No MCP tool cancels a review |
-| `review_submission_blocked` | Play will not send this edit for review automatically. Nothing was committed | Operator resolves it in Publishing overview and Policy status |
+| `review_submission_blocked` | Play will not send this edit for review automatically. Nothing was committed | Operator resolves it in Publishing overview and Policy status, or explicitly chooses `play_submit_release` with `send_for_review=false` |
 | `edit_invalidated` | Another edit (another machine, tool, or a Console change) deleted this one. Nothing was committed | Retry a read freely. Re-read live state before retrying a write |
 | `authorization_denied`, `credential_not_accepted` | Permission or credential problem | Report it. Never widen a scope or swap credentials to pass |
 | `malformed_request` | Bad arguments or precondition | Fix arguments. `FAILED_PRECONDITION` "This Edit has been deleted" here is concurrency, not a bad request |

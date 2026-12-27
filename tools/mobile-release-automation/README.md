@@ -601,10 +601,16 @@ resubmit everything. Two related refusals have their own classifications:
   or resolve it in Publishing overview.
 - `review_submission_blocked`: Play will not send this edit for review
   automatically, which usually follows a rejection or a Console state that
-  needs a manual send. Nothing was committed. MRA never sets
-  `changesNotSentForReview` on listing writes, because that would queue the
-  change unsent behind other pending work. Resolve it in Publishing overview
-  and Policy status first.
+  needs a manual send. Nothing was committed. Resolve it in Publishing overview
+  and Policy status first. Listing writes never set `changesNotSentForReview`
+  on their own, because that queues the change unsent behind other pending
+  work. The one exception is the MCP tool `play_submit_release` with
+  `send_for_review=false`: the approval dialog says the changes are not sent,
+  and the operator must then use Send for review in Publishing overview.
+
+To change several locales, or listings plus a release, use the MCP tool
+`play_submit_release`. It makes one commit, so a review started by the first
+change cannot block the rest.
 
 ### No-build portfolio growth audit — live MRA verification required
 
