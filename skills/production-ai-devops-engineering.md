@@ -6,14 +6,7 @@ Provide the reusable engineering procedure used by the Principal AI and DevOps E
 
 ## Trigger Conditions
 
-Use when the task involves one or more of:
-
-- infrastructure, cloud, IaC, configuration management, CI/CD, containers, Kubernetes, networking, identity, observability, or automation
-- production software debugging, reliability, incident response, release qualification, or operational hardening
-- LLM applications, agents, MCP, RAG, inference, evaluations, prompt/runtime integration, or AI observability
-- cross-layer failures where application, platform, data, model, provider, or deployment evidence must be reconciled
-
-Do not use when a narrower specialist skill completely owns the request and no cross-domain reasoning is needed.
+Use only when one task requires coordinated changes to both AI application behavior and infrastructure/platform behavior, or when a cross-layer failure cannot be attributed to one side without evidence from both. For single-domain work use `skills/production-ai-engineering.md` or `skills/production-devops-engineering.md`.
 
 ## Required Inputs
 

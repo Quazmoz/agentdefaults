@@ -70,8 +70,11 @@ class SecureMcpDiagnosticsTest(unittest.TestCase):
 
         async def call(name, args):
             response = await secure_mcp.server.call_tool(name, args)
-            # SDK versions with structured output return a (content, data) tuple.
-            content = response[0] if isinstance(response, tuple) else response
+            # The return shape varies by SDK: mcp 2.x gives a CallToolResult, 1.x a
+            # (content, data) tuple or a bare content list.
+            if isinstance(response, tuple):
+                response = response[0]
+            content = getattr(response, "content", response)
             return json.loads(content[0].text)
 
         matrix = asyncio.run(call("play_image_capabilities", {}))

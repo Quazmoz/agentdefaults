@@ -74,15 +74,21 @@ def _run(
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
 ) -> CommandResult:
     command = [_binary(), *_global_args(), *args]
-    completed = subprocess.run(
-        command,
-        input=stdin,
-        capture_output=True,
-        text=True,
-        timeout=timeout,
-        env=_environment(),
-        check=False,
-    )
+    try:
+        completed = subprocess.run(
+            command,
+            input=stdin,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            env=_environment(),
+            check=False,
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RevenueCatCliError(
+            f"RevenueCat CLI timed out after {timeout}s; the outcome is unknown, "
+            "re-read state before retrying a write"
+        ) from error
     stdout = completed.stdout.strip()
     stderr = completed.stderr.strip()
     payload: Any = {}
@@ -166,4 +172,10 @@ def api_call(
         args.extend(["--body", "@-"])
         stdin = json.dumps(body, separators=(",", ":"))
 
-    return _run(args, stdin=stdin, timeout=timeout).payload
+    result = _run(args, stdin=stdin, timeout=timeout)
+    if result.stdout:
+        try:
+            json.loads(result.stdout)
+        except json.JSONDecodeError as error:
+            raise RevenueCatCliError("RevenueCat CLI returned non-JSON output; outcome unknown") from error
+    return result.payload

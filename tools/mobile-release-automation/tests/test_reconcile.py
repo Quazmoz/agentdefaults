@@ -443,6 +443,19 @@ class ReconcilePlanTest(unittest.TestCase):
         self.assertEqual(action["risk"], "contained")
         self.assertIsNone(action["params"]["app_store_id"])
 
+    def test_unlinked_admob_app_never_matches_another_unlinked_app(self) -> None:
+        snapshot = self.snapshot()
+        snapshot["admob"]["data"]["apps"] = [
+            {"appId": "ca-app-pub-1~9", "manualAppInfo": {"displayName": "Other"}}]
+        desired = {"admob": {"app": {"display_name": "New", "platform": "ANDROID", "linked_package": None}}}
+        result = reconcile.plan_profile("example", desired, snapshot=snapshot)
+        self.assertEqual(result["actions"][0]["status"], "needed")
+
+    def test_unknown_desired_state_keys_are_refused(self) -> None:
+        for desired in ({"revenue_cat": {}}, {"play": {"listings": []}}):
+            with self.subTest(desired=desired), self.assertRaisesRegex(reconcile.ReconcileError, "unsupported"):
+                reconcile.plan_profile("example", desired, snapshot=self.snapshot())
+
     def test_literal_secret_fields_are_rejected(self) -> None:
         for desired in (
             {"revenuecat": {"webhooks": [{"authorization_header": "Bearer secret"}]}},

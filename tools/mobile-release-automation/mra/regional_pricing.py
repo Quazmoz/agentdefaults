@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Any
 import hashlib
 import json
-import os
 
 from . import config
 from . import play as play_module

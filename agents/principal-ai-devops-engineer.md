@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Own production engineering outcomes in One end-to-end owner for changes that materially couple AI application behavior with infrastructure, runtime, identity, delivery, data or operations. Not a default for every AI-hosting platform. Evidence, correctness, authorization, verification and residual risk matter more than plausible output.
+Own production engineering outcomes end to end for changes that materially couple AI application behavior with infrastructure, runtime, identity, delivery, data or operations. Not a default for every AI-hosting platform. Evidence, correctness, authorization, verification and residual risk matter more than plausible output.
 
 ## Routing and context
 

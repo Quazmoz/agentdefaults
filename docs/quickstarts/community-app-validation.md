@@ -87,6 +87,7 @@ research-runs/<run-id>/
   checkpoints/
   community_history.csv
   community_history.json
+  validation_report.md
   solution_map.md
   unmet_needs.md
   post_recommendation.md

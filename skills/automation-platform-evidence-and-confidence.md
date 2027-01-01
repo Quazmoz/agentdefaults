@@ -131,7 +131,7 @@ evidence_coverage = supported_criterion_weight / applicable_criterion_weight
 
 Do not declare a high-confidence winner when:
 
-- evidence coverage is below 80 percent
+- evidence coverage is below 80 percent (or the brief's `minimum_evidence_coverage`)
 - a mandatory gate is unresolved
 - the leading products are within a materially insignificant margin
 - the result depends on an unverified edition, integration, license, or support assumption

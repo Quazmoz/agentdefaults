@@ -71,4 +71,4 @@ The control plane executes configured verification as argv arrays without shell 
 
 ## Completion Criteria
 
-Completion requires a valid active contract, satisfied required criteria, fresh passing required verification, no unresolved blocking finding, resolution evidence for accepted blockers, current final diff and integrity inspections, current final review, real visual evidence where required, trusted provenance for all required approvals, and all configured limits respected.
+Completion requires a valid active contract, satisfied required criteria, fresh passing required verification, no unresolved blocking finding, resolution evidence for accepted blockers, current final diff and integrity inspections, a recorded plan challenge, a current final review (with confirmed distinct-model identity when `require_distinct_reviewer_model` is true, the default), real visual evidence where required, trusted provenance for all required approvals, and all configured limits respected.

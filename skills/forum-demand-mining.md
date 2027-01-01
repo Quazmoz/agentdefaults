@@ -49,7 +49,7 @@ Galaxy Watch app for
 2. Capture surrounding context, not isolated phrases.
 3. Record source URL, publication date, community, device, and engagement signal.
 4. Distinguish original requests from replies recommending existing products.
-5. Classify each signal as solved, partly solved, unresolved, or unknown.
+5. Classify each signal as solved, partly solved, unresolved, abandoned, or unknown.
 6. Record requested solution, current workaround, and recommended existing app.
 7. Deduplicate cross-posts and quoted copies.
 8. Redact usernames from the main report unless attribution is materially necessary.

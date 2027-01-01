@@ -21,7 +21,7 @@ current target manifests/runtime evidence
 
 1. Confirm repository/branch and whether the user wants analysis, repo implementation, deployment, or live remediation.
 2. Read `AGENTS.md`.
-3. If working from a local checkout with Graft, run `graft map` when needed and `graft ask "<task>" --source` before broad source reading.
+3. From a local checkout, use the context-graph tool `AGENTS.md` names before broad source reading (Trail when last checked: `trail map`, then `trail ask "<task>" --source`).
 4. Read only the task-relevant repo-local skill and exact manifests.
 5. Treat current source/runtime evidence as authoritative; flag documentation drift rather than inheriting stale Oracle/WireGuard assumptions.
 6. If live cluster access is needed, verify the homelab kube context and use explicit `--context`.

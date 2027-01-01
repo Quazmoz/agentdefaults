@@ -30,7 +30,7 @@ Classify authoritative sources, generated outputs, vendored code, lockfiles and 
 
 ## Characterization Tests and Incidental Behavior
 
-Classify observed behavior as contractual, intentional compatibility, incidental but intentionally preserved, suspected defect or unknown. Never freeze a suspected defect into characterization tests without checking specs, consumers/history and owner. Report unauthorized behavior changes rather than hiding them in tests.
+Classify observed behavior as contractual, intentional compatibility, incidental but authorized to preserve, suspected defect or unknown. Never freeze a suspected defect into characterization tests without checking specs, consumers/history and owner. Report unauthorized behavior changes rather than hiding them in tests.
 
 ## Maintenance Economics
 

@@ -156,6 +156,7 @@ class PlayListingUpdateCliTest(unittest.TestCase):
             title="New",
             short_description="Short",
             full_description="Full",
+            expected_current={**self.CURRENT, "video": self.CURRENT.get("video")},
             dry_run=False,
         )
         self.assertEqual(client.get_listing.call_count, 2)
@@ -306,7 +307,8 @@ class PlayListingCreateCliTest(unittest.TestCase):
                 code = args.func(args)
         self.assertEqual(code, 0)
         self.assertEqual(
-            client.update_listing.call_args.kwargs["video"], "https://youtu.be/abc123"
+            client.update_listing.call_args.kwargs["expected_current"]["video"],
+            "https://youtu.be/abc123",
         )
 
 

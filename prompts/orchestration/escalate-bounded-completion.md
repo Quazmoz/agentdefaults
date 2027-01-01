@@ -10,4 +10,4 @@ Use:
 python3 scripts/bounded-completion.py escalate --reason "<specific blocker>"
 ```
 
-Report the current status, incomplete acceptance criteria, active blocking findings, verification failures and log paths, actions attempted, why further autonomous attempts are unlikely to help, the smallest user decision/input required, safe options, and whether the task can resume from existing state.
+Report the current status, incomplete acceptance criteria, active blocking findings, verification failures and log paths, actions attempted, why further autonomous attempts are unlikely to help, the smallest user decision/input required, safe options, and that continuing requires `init --replace-active` (the prior state is archived).

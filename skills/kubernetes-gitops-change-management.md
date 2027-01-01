@@ -23,13 +23,13 @@ Before writing:
 
 1. establish repository and branch
 2. read repo `AGENTS.md`
-3. if local Graft is available, use `graft map` / `graft ask ... --source` as required by the repo
+3. use the context-graph tool that file names (Trail when last checked), when it is available
 4. inspect the relevant repo-local `.github/skills/*/SKILL.md`
 5. inspect the exact target manifests and parent Kustomization/HelmRelease path
 6. determine whether the target branch is Flux-watched and whether `prune` applies
 7. establish whether the user authorized repo mutation, deployment, and live-cluster mutation
 
-Remote GitHub-only runtimes must not fabricate Graft output; state the limitation and continue from exact current GitHub files.
+Remote GitHub-only runtimes must not fabricate graph output; state the limitation and continue from exact current GitHub files.
 
 ## Evidence Rules
 
@@ -68,14 +68,7 @@ Requires deployment/runtime authority plus a verified homelab context. High-risk
 
 Never overwrite kubeconfig and never assume the current context is the homelab.
 
-Before live mutation:
-
-```bash
-kubectl config get-contexts
-kubectl config current-context
-kubectl --context <homelab-context> cluster-info
-kubectl --context <homelab-context> get nodes -o wide
-```
+Run the agent's Cluster-Identity and Kubeconfig Safety checks before live commands.
 
 Prefer explicit `--context <homelab-context>` on subsequent runtime commands. If identity is ambiguous, stop before mutation.
 
@@ -165,17 +158,7 @@ After deployment, verify the specific app and dependency chain rather than relyi
 
 ## Output Contract
 
-```text
-STATUS
-DISCOVERED
-CHANGE
-RISK
-IMPLEMENTED
-VERIFIED
-UNVERIFIED
-ROLLBACK
-USER ACTION
-```
+Use the owning agent's Final Output Contract. Put change and risk class under `DISCOVERED`.
 
 ## Completion Criteria
 

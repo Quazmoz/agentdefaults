@@ -67,7 +67,7 @@ Check:
 - touch targets are at least 48x48dp where practical
 - scrollable views show a scrollbar or position indicator when interacted with
 - swipe-to-dismiss or back navigation works where expected
-- black background is used for apps and tiles unless intentionally designed otherwise
+- black background is used for apps and tiles (WO-V13)
 - splash screen uses the app icon on a black background
 
 ### 4. Review Wear-specific surfaces
@@ -192,7 +192,7 @@ Avoid fixed-height text containers. Ensure text wraps, scrolls, or scales withou
 
 ### Grey background
 
-Prefer black backgrounds for app screens, tiles, and splash screens unless the product intentionally uses another color and still passes visual review.
+Use black backgrounds for app screens, tiles and splash screens (WO-V13).
 
 ### Screenshot rejection risk
 

@@ -4,6 +4,7 @@ import io
 import json
 import struct
 import tempfile
+import threading
 import unittest
 import zlib
 from pathlib import Path
@@ -183,6 +184,29 @@ class CoverageTest(unittest.TestCase):
         prepare.assert_called_once_with(None, "wear", "com.example", "fr-FR", "light")
         self.assertEqual(lines, [call.args[1] for call in step.call_args_list])
         self.assertIn("PASS run wear.flow: 1 of 1 locales finished", report.getvalue())
+
+    def test_dead_emulator_leaves_its_locales_to_the_others(self):
+        path = self.root / "wear.flow"
+        path.write_text("section wear\npackage com.example\n" + "\n".join(
+            "tileshot 02-tile com.example.Tile" if name == "02-tile" else f"shot {name}" for name in self.screens))
+        args = SimpleNamespace(out=self.root, plan=self.plan, flows=[path], targets=["wear", "wear-2"],
+                               locales=["en-US", "fr-FR", "ko-KR"], theme="light", replace=False)
+        died = threading.Event()
+
+        def prepare(adb, *_):
+            if adb == "wear-2":
+                died.set()
+                raise ValueError("device offline")
+            died.wait(5)  # the healthy emulator is still busy when the other one dies
+
+        report = io.StringIO()
+        with mock.patch.object(playshot, "require"), mock.patch.object(playshot, "budget"), \
+                mock.patch.object(playshot, "device", side_effect=lambda target: (target, target)), \
+                mock.patch.object(playshot, "attached", return_value={"wear": "device", "wear-2": "offline"}), \
+                mock.patch.object(playshot, "prepare", side_effect=prepare), mock.patch.object(playshot, "step"), \
+                contextlib.redirect_stdout(report):
+            self.assertEqual(0, playshot.cmd_run(args), report.getvalue())
+        self.assertIn("3 of 3 locales finished", report.getvalue())
 
     def test_invalid_tile_and_unplanned_replay_locale_fail(self):
         flow = {"path": "wear.flow", "section": "wear",

@@ -47,15 +47,17 @@ def prepare(adb, args):
     installed = adb("install", "--no-incremental", "-r", str(args.apk), timeout=120).decode()
     if "Success" not in installed.splitlines():
         raise ValueError(installed)
-    component = args.component
+    component, launcher = args.component, ()
     if component is None:
+        # Apps that enforce intent filters refuse a launch without the launcher action and category.
+        launcher = ("-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER")
         resolved = adb("shell", "cmd", "package", "resolve-activity", "--brief",
                        "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER",
                        "-p", args.package).decode()
         component = resolved.strip().rpartition("\n")[2]
     if not component.startswith(args.package + "/"):
         raise ValueError(f"Could not resolve a launcher activity for {args.package}")
-    adb("shell", "am", "start", "-W", "-n", component)
+    adb("shell", "am", "start", "-W", *launcher, "-n", component)
     poll(lambda: foreground(adb, args.package), f"{args.package} to become focused")
 
 

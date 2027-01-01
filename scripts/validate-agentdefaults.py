@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import subprocess
 import sys
@@ -30,13 +31,19 @@ VALIDATORS = [
 ]
 
 
+def run(validator: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run([sys.executable, str(validator)], cwd=ROOT, check=False, text=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
 def main() -> int:
     failed: list[str] = []
-    for validator in VALIDATORS:
-        print(f"\n==> {validator.relative_to(ROOT)}", flush=True)
-        result = subprocess.run([sys.executable, str(validator)], cwd=ROOT, check=False)
-        if result.returncode != 0:
-            failed.append(str(validator.relative_to(ROOT)))
+    # Validators are independent processes; run a few at once, report in listed order.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for validator, result in zip(VALIDATORS, pool.map(run, VALIDATORS)):
+            print(f"\n==> {validator.relative_to(ROOT)}\n{result.stdout}", end="", flush=True)
+            if result.returncode != 0:
+                failed.append(str(validator.relative_to(ROOT)))
 
     if failed:
         print("\nAgentDefaults validation suite: FAIL")

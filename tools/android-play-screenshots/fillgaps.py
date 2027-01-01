@@ -120,7 +120,8 @@ def module_of(repo, section, flow):
     if flow:
         apk = next((line[4:].strip() for line in flow.read_text().splitlines() if line.startswith("apk ")), "")
         if apk.startswith(f"{repo}/"):
-            return Path(apk).relative_to(repo).parts[0]
+            parts = Path(apk).relative_to(repo).parts
+            return "/".join(parts[:parts.index("build")]) if "build" in parts[1:] else parts[0]
     apps = []
     for gradle in sorted(repo.glob("*/build.gradle*")):
         manifest = gradle.parent / "src/main/AndroidManifest.xml"
@@ -204,6 +205,8 @@ def cmd_plan(args):
         sources = ["the set"] + (["capture-plan.json"] if planned.get("locales") else [])
         res_dirs = args.res or ([repo / module / "src/main/res"] if module else [])
         for res in res_dirs:
+            if not res.is_dir():
+                raise ValueError(f"{res} is not a folder; pass --module or --res")
             sources.append(str(res))
             for folder in sorted({p.parent.name for p in res.glob("values*/strings*.xml")}):
                 code, reason = play_locale(folder)
@@ -250,7 +253,7 @@ def cmd_place(args):
     if outside := [code for code in locales if code not in place["locales"]]:
         raise ValueError(f"{' '.join(outside)} not missing in {args.place}; only missing languages are placed")
     listed = args.place.parent / "placed.txt"
-    done = set(listed.read_text().split()) if listed.is_file() else set()
+    done = set(listed.read_text().splitlines()) if listed.is_file() else set()
     placed = 0
     for locale in locales:
         source = args.stage / locale / section
@@ -275,12 +278,18 @@ def cmd_place(args):
         except (OSError, ValueError) as exc:
             say(f"FAIL {locale} {exc}")
             continue
-        target.mkdir(parents=True, exist_ok=True)
-        for src, dst in copies:
-            shutil.copyfile(src, dst)
-            if dst.read_bytes() != src.read_bytes():
-                raise ValueError(f"copy of {src} to {dst} differs")
-            done.add(dst.relative_to(repo).as_posix())
+        try:
+            target.mkdir(parents=True, exist_ok=True)
+            for src, dst in copies:
+                shutil.copyfile(src, dst)
+                if dst.read_bytes() != src.read_bytes():
+                    raise ValueError(f"copy of {src} to {dst} differs")
+        except (OSError, ValueError) as exc:
+            for _, dst in copies:  # none existed before this loop
+                dst.unlink(missing_ok=True)
+            say(f"FAIL {locale} {exc}")
+            continue
+        done.update(dst.relative_to(repo).as_posix() for _, dst in copies)
         placed += 1
         say(f"PASS placed {locale} -> {target.relative_to(repo)} ({len(names)} screenshots)")
     listed.write_text("".join(f"{path}\n" for path in sorted(done)))

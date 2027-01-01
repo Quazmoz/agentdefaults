@@ -219,9 +219,23 @@ class PlayClient:
 
     def _request(self, method: str, suffix: str, action: str, **kwargs) -> Any:
         kwargs.setdefault("timeout", REQUEST_TIMEOUT_SECONDS)
-        response = self.session.request(method, self._url(suffix), **kwargs)
-        _raise_for_status(response, action)
+        response = self._send(method, self._url(suffix), action, **kwargs)
         return response.json() if response.content else {}
+
+    def _send(self, method: str, url: str, action: str, **kwargs) -> Any:
+        from google.auth.exceptions import GoogleAuthError
+
+        try:
+            response = self.session.request(method, url, **kwargs)
+        except (OSError, GoogleAuthError) as error:  # requests errors are OSErrors
+            failure = PlayError(
+                f"{action}: no response from Play ({type(error).__name__}). "
+                "The outcome is unknown; re-read live state before retrying a write."
+            )
+            failure.classification = "outcome_unknown"
+            raise failure from error
+        _raise_for_status(response, action)
+        return response
 
     def _list_paginated(self, suffix: str, field: str, action: str) -> list[dict]:
         """Read every page from a Play catalog list endpoint."""
@@ -248,7 +262,7 @@ class PlayClient:
         commit: bool,
         changes_not_sent_for_review: bool = False,
         validate: bool = True,
-        changes_in_review_behavior: str | None = None,
+        changes_in_review_behavior: str | None = "ERROR_IF_IN_REVIEW",
     ) -> Iterator[str]:
         """Open a Play edit, and always clean it up.
 
@@ -296,14 +310,15 @@ class PlayClient:
         if not aab_path.is_file():
             raise PlayError(f"bundle not found: {aab_path}")
         with aab_path.open("rb") as handle:
-            response = self.session.post(
+            response = self._send(
+                "POST",
                 self._url(f"/edits/{edit_id}/bundles", base=UPLOAD_BASE),
+                f"upload {aab_path.name}",
                 params={"uploadType": "media"},
                 headers={"Content-Type": "application/octet-stream"},
                 data=handle,
                 timeout=UPLOAD_TIMEOUT_SECONDS,
             )
-        _raise_for_status(response, f"upload {aab_path.name}")
         return response.json()
 
     def get_track(self, edit_id: str, track: str) -> dict:
@@ -748,9 +763,9 @@ def promote(
         codes = list(version_codes or [])
         if not codes:
             source = play.get_track(edit_id, from_track)
-            releases = source.get("releases", [])
+            releases = [r for r in source.get("releases", []) if r.get("status") != "draft"]
             if not releases:
-                raise PlayError(f"track {from_track!r} has no releases to promote")
+                raise PlayError(f"track {from_track!r} has no non-draft release to promote; pass version_codes to promote a draft")
             codes = [int(code) for code in releases[0].get("versionCodes", [])]
             if not codes:
                 raise PlayError(f"track {from_track!r} newest release has no version codes")

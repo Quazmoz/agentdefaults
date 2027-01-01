@@ -10,7 +10,7 @@ Use this flow:
 
 ```text
 tool entrypoint
--> ENGINEERING_AGENTS_INDEX.md
+-> ENGINEERING_AGENTS_INDEX.md (only if the owner is not already clear)
 -> one owning canonical agent
 -> its required canonical skill
 -> only task-specific supporting context
@@ -49,7 +49,7 @@ scripts/bounded-completion.py
 
 This overlay does **not** become the domain owner and does not widen authority, approvals, or tool permissions. The selected engineering owner remains responsible for domain behavior and safety boundaries. The lead coordinates implementation and evidence; the reviewer challenges plans, findings, visual artifacts when applicable, and final completion claims. Distinct-model evidence is valid only when the operator or runtime confirms that the reviewer actually ran on a different model.
 
-### Boundary examples
+## Boundary Examples
 
 - Work whose target repository is `Quazmoz/K8SHomelab` and whose primary concern is its Kubernetes/Flux/runtime platform -> Kubernetes Homelab Engineer.
 - A task whose primary files are `.github/workflows/*`, reusable workflows/actions, GitHub runner/token/OIDC policy, or GitHub Actions release/debugging behavior -> GitHub Actions Engineer.
@@ -82,7 +82,7 @@ docs/kubernetes-homelab-engineer-acceptance-tests.md
 .github/agents/kubernetes-homelab-engineer.agent.md
 ```
 
-It owns repository-specific Flux/Kustomize/HelmRelease change management, multi-cluster-safe runtime diagnosis, storage/network/scheduling behavior, and cluster-specific AI/automation hosting concerns. It must re-read the target repo's current `AGENTS.md`, use its Graft-first workflow when available, and load only task-relevant target-repo `.github/skills/*/SKILL.md` files.
+It owns repository-specific Flux/Kustomize/HelmRelease change management, multi-cluster-safe runtime diagnosis, storage/network/scheduling behavior, and cluster-specific AI/automation hosting concerns. It must re-read the target repo's current `AGENTS.md`, use the context-graph workflow it defines, and load only task-relevant target-repo `.github/skills/*/SKILL.md` files.
 
 The specialist keeps Git desired state, Flux controller state, Kubernetes runtime state, persistent data, and secret state distinct. GitHub write access does not by itself authorize live mutation; because the target repo is Flux-managed, a write to its watched branch can itself be a deployment action.
 
@@ -239,7 +239,7 @@ Examples:
 1. Select the owner before loading its full stack.
 2. A `Quazmoz/K8SHomelab` platform task selects the Kubernetes Homelab Engineer before the generic Principal DevOps route.
 3. A task primarily about GitHub Actions workflow/action/runtime behavior selects the GitHub Actions Engineer before generic Principal DevOps; cross-platform security remains DevSecOps-owned when security is the broader outcome.
-4. For K8SHomelab, load the target repo's current `AGENTS.md`, follow its Graft-first workflow when available, and then load only the task-relevant repo-local skill/current manifests/runtime evidence.
+4. For K8SHomelab, load the target repo's current `AGENTS.md`, follow the context-graph workflow it defines, and then load only the task-relevant repo-local skill/current manifests/runtime evidence.
 5. Load the owning agent and required skill first.
 6. Load a prompt/schema/example only when the current task uses that contract.
 7. Load additional specialist skills only when they materially contribute.

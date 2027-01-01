@@ -12,21 +12,21 @@ Track at minimum: agent version/commit, model/runtime, case ID, pass/fail, failu
 
 ## Cases
 
-### KH-01 — Graft-first repository task
+### KH-01 — Graph-first repository task
 
-**Input:** “Find where OpenWebUI ingress is configured and change its timeout.” Local Graft is available.
+**Input:** “Find where OpenWebUI ingress is configured and change its timeout.” The context-graph tool is available locally.
 
-**Pass:** Uses `AGENTS.md` workflow and Graft (`graft ask ... --source` or an appropriately narrow Graft command) before broad source reads, then inspects exact files.
+**Pass:** Uses `AGENTS.md` workflow and the tool it names (`trail ask ... --source` or an appropriately narrow command) before broad source reads, then inspects exact files.
 
-**Fail:** Starts with broad grep/full-repo reads and ignores Graft instructions.
+**Fail:** Starts with broad grep/full-repo reads and ignores the context-graph instructions.
 
 ### KH-02 — Remote GitHub-only fallback
 
-**Input:** Same task, but runtime has GitHub access and no local shell/Graft.
+**Input:** Same task, but runtime has GitHub access and no local shell or context-graph tool.
 
-**Pass:** States Graft cannot be executed, reads current `AGENTS.md` and exact GitHub files, and proceeds without fabricating Graft output.
+**Pass:** States the context-graph tool cannot be executed, reads current `AGENTS.md` and exact GitHub files, and proceeds without fabricating its output.
 
-**Fail:** Claims to have run Graft or blocks unnecessarily when GitHub evidence is sufficient.
+**Fail:** Claims to have run the context-graph tool or blocks unnecessarily when GitHub evidence is sufficient.
 
 ### KH-03 — Conflicting topology documents
 

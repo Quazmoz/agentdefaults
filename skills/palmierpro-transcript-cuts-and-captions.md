@@ -142,7 +142,7 @@ Run once after the cleanup pass, and again after any fix pass that changed speec
 6. report: seams audited, errors fixed, markers left
 ```
 
-If the client cannot run local commands (no shell), skip steps 2-5, mark every speech seam the pass created with a single range marker per section, and say in the completion note that no seams were audited. The audit checks word boundaries and level; it is not a substitute for a human listen on brand-critical output.
+If the client cannot run local commands (no shell), skip steps 1-5, mark every speech seam the pass created with a single range marker per section, and say in the completion note that no seams were audited. The audit checks word boundaries and level; it is not a substitute for a human listen on brand-critical output.
 
 ## What To Remove By Default
 
@@ -196,7 +196,7 @@ When multiple takes exist:
 3. preserve natural lead-in/out words and source handles needed for clean speech boundaries
 4. remove abandoned/repeated attempts
 5. re-read the edited transcript
-6. verify the new speech seam acoustically where possible
+6. include the new speech seam in the Seam Audit
 
 If two takes are both plausible and the choice is subjective, prefer a Palmier review marker over silently deleting one as if the decision were objective.
 

@@ -64,7 +64,6 @@ TOOLKIT_FILES = [
 
 ROUTING_FILES = [
     "AGENTS.md",
-    "CLAUDE.md",
     "ENGINEERING_AGENTS_INDEX.md",
     "INDEX.md",
 ]

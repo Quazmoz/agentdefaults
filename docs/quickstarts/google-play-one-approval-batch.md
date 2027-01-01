@@ -16,6 +16,7 @@ Do not use this workflow to grant standing permission, schedule future batches, 
 
 - `listing-create` — creates only an absent locale; refuses if another listing has appeared in that language; reads text back.
 - `listing-update` — exact expected-current text (plus optional `video` metadata) checked inside the Play edit; current promotional video cannot silently be removed.
+- Each listing action commits separately, and Play may refuse a later locale of the same app once the first starts a review (it has both accepted and refused this). The batch then stops with a partial result. Prefer `play_submit_release` for several locales of one app.
 - `pricing-apply` — references a separately persisted, source-hashed MRA regional plan for a supported modern `OneTimeProduct`. No arbitrary direct price edits.
 
 Out of scope: release builds/uploads, track changes, app availability, subscription price changes, legacy products, paid-app download prices, review replies, image replacement, or RevenueCat/AdMob mutations. Those require a separately scoped design and authorization; Codex must not improvise them inside this manifest.

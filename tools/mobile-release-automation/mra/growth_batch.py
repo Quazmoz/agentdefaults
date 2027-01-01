@@ -191,13 +191,12 @@ def _inspect_action(action: dict) -> dict:
     ):
         raise BatchError("invalid live Play locale inventory")
     language = action["language"]
-    present = language in {item["language"] for item in listings}
-    if not present:
+    current = next((item for item in listings if item["language"] == language), None)
+    if current is None:
         if kind == "listing-update":
             raise BatchError(f"expected locale {language} is absent")
         status = "ready"
     else:
-        current = manager.get_listing(language)
         if kind == "listing-create":
             if not _match_listing(current, action["desired"]) or current.get("video"):
                 raise BatchError(f"locale {language} already exists with different metadata")

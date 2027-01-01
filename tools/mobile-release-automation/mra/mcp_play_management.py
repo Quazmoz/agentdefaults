@@ -51,7 +51,7 @@ def _gate(title: str, detail: str) -> tuple[bool, dict[str, Any]]:
     }
 
 
-def play_list_listings(profile: str) -> list[dict]:
+def play_list_listings(profile: str) -> Any:
     """List every localized Play Store listing for a profile."""
     return _read(lambda: _client(profile).list_listings())
 
@@ -116,7 +116,7 @@ def play_list_reviews(
     profile: str,
     max_results: int = 100,
     translation_language: str | None = None,
-) -> list[dict]:
+) -> Any:
     """List Play reviews with rating, app version, language and device metadata."""
     return _read(
         lambda: _client(profile).list_reviews(

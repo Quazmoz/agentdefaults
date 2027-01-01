@@ -132,7 +132,8 @@ Know what the renderer does. Every segment seam in edl.py is a hard cut with a 1
 - End with a fade to black of about 0.5 to 0.8 s that starts after my last word, ending together with any music bed's fade_out. The overlay `fade` ramps back out, so it cannot end on black. Bake the ramp into a file that is longer than its placed duration (a file exactly as long runs out early and the last frame pops back), with the ramp a few frames shorter than the placed duration so the final frames are fully black. Match the output size and fps:
      ffmpeg -f lavfi -i "color=c=black:s=1920x1080:r=30:d=1.6" -vf "format=yuva444p10le,fade=t=in:st=0:d=0.7:alpha=1" \
        -c:v prores_ks -profile:v 4444 -pix_fmt yuva444p10le "$P/graphics/end-fade.mov"
-     {"file": "../graphics/end-fade.mov", "at": <program end - 0.8>, "duration": 0.8, "kind": "graphic"}
+     {"file": "../graphics/end-fade.mov", "at": <program end - 0.8, rounded down to 2 decimals>, "duration": 0.84, "kind": "graphic"}
+  The overlay must end just past the program end, or the last frame pops back to full brightness; `plan` rejects more than 0.05 s past it. Recompute it after any segment change.
 - J and L cuts: when the picture should lead or trail the speech (show the result while I am still introducing it, or stay on it while I start the next sentence on camera), don't move a segment boundary into a word. Add an overlay of the other source's picture instead; overlays are picture-only and `start` sets the source time. Those frames may come from footage you cut, so view them first; the privacy rules apply to them.
 - Music beds fade in and out over about 1 to 2 s, and change or stop at a section boundary, never mid-sentence.
 - Record every transition that is not a hard cut in review-notes.md with its output time and reason.

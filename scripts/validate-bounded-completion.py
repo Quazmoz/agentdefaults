@@ -296,6 +296,20 @@ def test_stale_verification_review_diff_integrity() -> None:
         assert_contains(reasons, "final independent review")
 
 
+def test_staged_changes_make_evidence_stale() -> None:
+    for name in ("tracked.txt", "new.txt"):
+        tmp, root, paths = fixture()
+        with tmp:
+            contract = root / "contract.json"
+            write_json(contract, make_contract())
+            prepare_success(root, paths, contract)
+            (root / name).write_text("changed after review\n", encoding="utf-8")
+            run(root, "git", "add", name)
+            passed, reasons, _ = evaluate_gate(paths)
+            assert not passed, f"staged {name} must invalidate evidence"
+            assert_contains(reasons, "stale")
+
+
 def test_visual_requires_real_current_artifact() -> None:
     tmp, root, paths = fixture()
     with tmp:
@@ -457,6 +471,20 @@ def test_stop_hook_json_and_recursion_guard() -> None:
         assert json.loads(second.stdout) == {}
         state = load_json(paths.state)
         assert state["status"] == "ESCALATED"
+        third = run(root, sys.executable, entry, "--root", str(root), "stop-hook", check=False, input_text=json.dumps({"stop_hook_active": False}))
+        assert json.loads(third.stdout) == {}, "an escalated task must let the agent stop"
+
+
+def test_failure_signature_ignores_durations() -> None:
+    tmp, root, paths = fixture()
+    with tmp:
+        contract = root / "contract.json"
+        code = "import time, sys; print(f'Ran 1 test in {time.time() % 100:.6f}s'); sys.exit(1)"
+        write_json(contract, make_contract(command=[sys.executable, "-c", code]))
+        initialize(paths, contract, False)
+        verify(paths)
+        verify(paths)
+        assert load_json(paths.state)["repeated_failure_count"] == 2
 
 
 def test_log_retention() -> None:

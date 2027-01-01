@@ -309,6 +309,10 @@ class LocalValidationTest(ImageSetCase):
         self.assertEqual(play_management._image_info(b"\xff\xd8" + app0 + sof0), ("jpeg", 1080, 1920))
 
     def test_phone_aspect_cap(self) -> None:
+        # Play allows up to 2.3x; 1080x2400 is the native PlayShot phone capture.
+        phone = self.write([png(1080, 2400, "native")], "native-")
+        self.assertEqual(len(play_management.local_screenshot_set("phoneScreenshots", phone)), 1)
+        self.refused(self.write([png(1000, 2301, "over")], "over-"), "outside Play limits", "phoneScreenshots")
         self.refused(self.write([png(400, 1000, "tall")], "tall-"), "outside Play limits", "phoneScreenshots")
 
 

@@ -132,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "stop-hook":
             event = json.load(sys.stdin)
             try:
+                if read_active(paths)[2]["status"] == "ESCALATED":  # waiting for the user; let the agent stop
+                    print("{}")
+                    return 0
                 passed, reasons, state = evaluate_gate(paths, mutate=True)
             except PipelineError:
                 print("{}")

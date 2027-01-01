@@ -34,7 +34,7 @@ Every `PLAYSHOT` result line starts with one word:
 
 `PLAYSHOT adb ...` prints adb's own output. It failed only if it prints `FAIL`.
 
-The budget between screenshots is 15 calls to `ui`, `do`, `shot` or `adb`. After the guard refuses a step, choose a different planned shot. Relaunch with `open` only when it takes you toward that shot.
+Between screenshots you get 15 calls to `ui`, `do`, `shot` or `adb`, or 4 failures, whichever comes first. After 3 STOPs on one emulator, report blocked. After the guard refuses a step, choose a different planned shot. Relaunch with `open` only when it takes you toward that shot.
 
 ## Emulators
 
@@ -158,7 +158,7 @@ For each screen in order:
 Watch apps with a Tile also get a Tile shot. Find the Tile class with `grep -rn -B6 "BIND_TILE_PROVIDER" --include=AndroidManifest.xml .`. Take the `android:name` of that `<service>`. If it starts with a dot, put the module's `namespace` from `build.gradle` or `build.gradle.kts` in front, giving for example `com.example.app.tile.MyTileService`. Then:
 
 ```sh
-PLAYSHOT shot wear PKG 07-tile --out OUT --tile com.example.app.tile.MyTileService
+PLAYSHOT shot wear PKG 05-tile --out OUT --tile com.example.app.tile.MyTileService
 ```
 
 If a permission dialog blocks a shot, run `PLAYSHOT do wear tap Allow` once.
@@ -189,6 +189,7 @@ PLAYSHOT run OUT/wear.flow --plan PLAN --targets wear wear-2 wear-3 --locales de
 PLAYSHOT run OUT/wear.flow --plan PLAN --targets wear wear-2 wear-3 --locales es-ES it-IT ko-KR pt-BR ru-RU tr-TR zh-CN --out OUT
 ```
 
+- If you recorded with `--theme dark`, pass `--theme dark` to every `run` command too. `run` defaults to light, and `check` does not detect a mismatch.
 - `--targets` lists every emulator you started for that section, including the one you recorded on. Never pass one target when you started more.
 - Never replay one locale per `run`, and never split the locale list into small batches. Never start another `run` before the current one prints its last line.
 - `run` can take many minutes. Give the shell command the longest timeout it allows, or run it in the background and wait for the last line, `PASS run ...` or `FAIL run ...`. Do not shrink the locale list to fit a short timeout.

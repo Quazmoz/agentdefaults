@@ -63,14 +63,7 @@ If no project is active and `manage_project` is available, use `manage_project` 
 
 ## Preserve The Original
 
-For a broad first-pass, structural rewrite, short-form variant, or other edit that could materially change pacing or order:
-
-1. Get the exact active `timelineId` from current Palmier state.
-2. Call `create_timeline` with `from=<active timelineId>` and a clear name such as `YouTube Fast Cut`.
-3. Re-read `get_timeline` immediately because every copied clip and track receives new IDs.
-4. Perform the edit on the copy.
-
-Do not duplicate the timeline for a tiny, explicitly requested in-place adjustment.
+Follow Broad Edit Versioning in `skills/palmierpro-mcp-setup-and-safety.md`; name the copy `YouTube Fast Cut`.
 
 ## Inspection Strategy
 
@@ -209,19 +202,7 @@ Use the canonical default in `skills/palmierpro-timeline-editing.md` → Transit
 
 ## Privacy / Sensitive-Content Gate
 
-When the user says particular personal, credential, location, or other context must not appear:
-
-1. Audit retained transcript windows for direct and indirect spoken disclosure.
-2. Inspect the relevant visual intervals; do not infer visual safety from transcript text.
-3. Check the live Palmier schema for the exact masking/effect/tracking capabilities available.
-4. For non-secret personal data, use supported masking/blur only when concealment can be verified across the complete interval, including motion, scrolling, transitions, and boundaries.
-5. For secrets/credentials/authentication or recovery values, use opaque concealment if supported and verifiable, otherwise remove the section.
-6. If moving-data tracking is unavailable, unreliable, or cannot be inspected adequately, cut the section instead of guessing.
-7. For a prohibited location/context, remove the semantic disclosure; a narrow blur is insufficient if the surrounding scene or narration still identifies it.
-8. Re-inspect the final composited timeline after titles, layouts, effects, or b-roll change.
-9. Keep markers/notes category-only. Never copy the sensitive value.
-
-A known privacy exposure is a blocker, not an ordinary open review marker.
+Follow Privacy-Critical Editing in `agents/palmierpro-mcp-video-editor-agent.md`. A known privacy exposure is a blocker, not an ordinary open review marker.
 
 ## Review Markers
 
@@ -238,57 +219,9 @@ Use `manage_markers` with an `open` marker for cases such as:
 
 Only move a marker to `review` after the requested edit has been applied and verified. Mark it `resolved` only after explicit user approval or instruction.
 
-## Paid Generation Boundary
+## Gates And Failures
 
-Do not call:
-
-```text
-generate_image
-generate_video
-generate_audio
-upscale_media
-```
-
-without explicit user approval for the specific generation/upscale action.
-
-Before proposing generation:
-
-1. call `list_models`
-2. confirm `get_timeline.canGenerate`
-3. state the intended asset, model/capability, duration/aspect when relevant, and prompt
-4. wait for approval
-
-Do not retry a failed paid generation blindly.
-
-## Export Boundary
-
-Do not export unless the user asks.
-
-When the user asks for a normal YouTube review/final render and does not specify otherwise, use the live schema with these defaults:
-
-```text
-mode: video
-codec: H.264
-resolution: Match Timeline
-overwrite: false
-```
-
-Omit `outputPath` unless the user provides one.
-
-Use `manage_exports action=list` to report actual status. Never infer that a render succeeded or stalled from elapsed time alone.
-
-## Failure Handling
-
-For a failed tool call:
-
-1. Read the actual error.
-2. Check the live tool schema before changing arguments.
-3. Re-read state when stale IDs, copied timelines, undo, manual user edits, or track changes could be involved.
-4. Retry only when the correction is obvious and safe.
-5. Stop after repeated identical failures instead of looping.
-6. Never retry paid generation automatically.
-
-After `undo`, timeline copy/switch, or any operation documented to invalidate IDs, re-read the required state before the next mutation.
+No paid generation or upscaling without approval of the specific asset, no source deletion, no export unless asked (the seam-QC FCPXML is the only exception), and no automatic retry of a paid call. Procedures and export defaults: `skills/palmierpro-mcp-setup-and-safety.md`.
 
 ## Verification Pass
 

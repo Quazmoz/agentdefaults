@@ -51,6 +51,7 @@ Prefer a specialist below when it owns the task more precisely.
 | Agent | Owns | Use when | Operator guide |
 |---|---|---|---|
 | [`github-actions-engineer.md`](github-actions-engineer.md) | GitHub Actions workflows/actions, event trust, `GITHUB_TOKEN`, OIDC, Dependabot/fork behavior, reusable workflows, runner trust, artifacts/caches, release automation, provenance, concurrency/reruns, Actions cost | GitHub Actions itself is the primary correctness/security/reliability surface | [`../docs/quickstarts/github-actions-engineer.md`](../docs/quickstarts/github-actions-engineer.md) |
+| [`mobile-release-automation-engineer.md`](mobile-release-automation-engineer.md) | Google Play releases, RevenueCat monetization configuration and AdMob inventory | Uploading or promoting builds, or changing store products, entitlements, offerings or ad units | [`../docs/quickstarts/mobile-release-automation.md`](../docs/quickstarts/mobile-release-automation.md) |
 | [`agent-architect-builder.md`](agent-architect-builder.md) | Reusable agent architecture, contracts, skills, tools, permissions, evaluation, stop behavior | Designing, building, or auditing another agent | [`../docs/quickstarts/agent-builder.md`](../docs/quickstarts/agent-builder.md) |
 | [`codebase-maintenance-engineer.md`](codebase-maintenance-engineer.md) | Behavior-preserving de-slop, refactoring, comment reconciliation, dependency/config cleanup, maintenance efficiency | Code works but maintainability has drifted | [`../docs/quickstarts/codebase-maintenance-engineer.md`](../docs/quickstarts/codebase-maintenance-engineer.md) |
 | [`devsecops-security-engineer.md`](devsecops-security-engineer.md) | Security of Terraform/OpenTofu, Ansible/AAP, Jenkins, CI/CD, GitOps, IAM, runners, secrets and supply chain | Security is the primary objective/risk across a broader DevOps trust path | [`../docs/quickstarts/devsecops-security-engineer.md`](../docs/quickstarts/devsecops-security-engineer.md) |
@@ -159,6 +160,7 @@ VS Code/Copilot quickstart: [`../docs/quickstarts/bounded-completion.md`](../doc
 | [`play-store-screenshot-agent.md`](play-store-screenshot-agent.md) | Play Store screenshots of real app UI from phone, tablet, Wear OS, TV and foldable emulators; built for small local models; capture only, no upload | [`../skills/play-store-screenshot-capture.md`](../skills/play-store-screenshot-capture.md) |
 | [`seo-ai-search-optimization-agent.md`](seo-ai-search-optimization-agent.md) | SEO, entity and AI-search discoverability work | Canonical profile |
 | [`palmierpro-mcp-video-editor-agent.md`](palmierpro-mcp-video-editor-agent.md) | Palmier Pro MCP timeline/video-editing workflows | [`../docs/quickstarts/palmierpro-mcp.md`](../docs/quickstarts/palmierpro-mcp.md) |
+| [`claude-code-video-editor-agent.md`](claude-code-video-editor-agent.md) | Local file-based YouTube editing with Claude Code | [`../docs/quickstarts/claude-video-editing.md`](../docs/quickstarts/claude-video-editing.md) |
 | [`us-europe-travel-advisor.md`](us-europe-travel-advisor.md) | Current-source US-Europe travel preparation | [`../TRAVEL_INDEX.md`](../TRAVEL_INDEX.md) |
 
 ### Why Comet has its own quickstart

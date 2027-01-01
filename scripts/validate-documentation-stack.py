@@ -26,7 +26,6 @@ ROUTING_FILES = [
     "AGENTS.md",
     "ENGINEERING_AGENTS_INDEX.md",
     "INDEX.md",
-    "CLAUDE.md",
     ".github/copilot-instructions.md",
 ]
 

@@ -73,15 +73,7 @@ locale: community default plus the user's stated market
 3. Use both community-native search and external `site:` search when available because either source can miss relevant history.
 4. Search titles and comments where the tooling permits.
 5. Separate exact matches from adjacent ideas and generic category discussions.
-6. Classify each relevant thread by intent:
-   - explicit app request
-   - problem or complaint
-   - workaround discussion
-   - recommendation request
-   - competitor launch or promotion
-   - feature request
-   - safety or trust concern
-   - general topic discussion with no product intent
+6. Classify each relevant thread with the types in `skills/subreddit-app-idea-validation.md` (Thread Classification).
 7. Preserve publication dates and distinguish recent evidence from stale evidence.
 8. Read comments before interpreting engagement. Upvotes alone do not establish demand.
 9. Record products, spreadsheets, websites, LLM workflows, professional services, and manual processes offered as substitutes.
@@ -150,13 +142,7 @@ maintenance-heavy data requirements
 unclear path to trustworthy source data
 ```
 
-Use one of these recommendations:
-
-- `post now`: a focused post can answer an unresolved decision.
-- `post, but narrow the question`: the broad idea is known, while one product assumption remains untested.
-- `comment on an existing thread`: a recent active discussion is the better research venue and community rules allow it.
-- `research elsewhere first`: this community is not representative or the evidence base is too thin.
-- `do not post`: the question is already answered, the post would be promotional, or the concept lacks a credible safety/data foundation.
+Recommend one of `post now`, `post, but narrow the question`, `comment on an existing thread`, `research elsewhere first`, or `do not post`, using the criteria in `skills/subreddit-app-idea-validation.md` (Post-Value Decision).
 
 ## Validation-Post Standard
 
@@ -199,6 +185,7 @@ For artifact-producing runs, create:
 ```text
 community_history.csv
 community_history.json
+validation_report.md
 solution_map.md
 unmet_needs.md
 post_recommendation.md

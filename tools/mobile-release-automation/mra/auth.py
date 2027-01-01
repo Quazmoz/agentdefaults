@@ -40,10 +40,6 @@ ADMOB_CLIENT_HINT = (
     "store a Google Desktop OAuth client JSON in Bitwarden and bind it with "
     "`mra-agent auth bind-admob --secret-id <UUID>`"
 )
-REVENUECAT_HINT = (
-    "install the official RevenueCat CLI with `brew install RevenueCat/tap/rc`, "
-    "then run `rc auth login` and choose browser OAuth"
-)
 
 
 def _authorized_session(credentials):
@@ -138,16 +134,6 @@ def _run_admob_consent(scopes: Sequence[str]):
         prompt="consent",
         access_type="offline",
     )
-
-
-def revenuecat_credential_source(profile: config.Profile | None = None) -> str | None:
-    """Return the active RevenueCat credential class without exposing tokens."""
-    del profile
-    try:
-        revenuecat_cli.require_oauth()
-    except (config.ConfigError, revenuecat_cli.RevenueCatCliError):
-        return None
-    return "official-revenuecat-cli-oauth"
 
 
 def revenuecat_key(profile: config.Profile | None = None) -> str:

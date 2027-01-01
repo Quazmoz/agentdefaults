@@ -120,13 +120,14 @@ def snapshot_profile(
             state: dict[str, Any] = {"projects": client.list_projects()}
             if profile.revenuecat_project_id:
                 project_id = profile.revenuecat_project_id
+                wiring = client.inspect_wiring(project_id)
                 state.update(
                     {
                         "apps": client.list_apps(project_id),
                         "products": client.list_products(project_id),
-                        "entitlements": client.list_entitlements(project_id),
-                        "offerings": client.list_offerings(project_id),
-                        "wiring": client.inspect_wiring(project_id),
+                        "entitlements": wiring["entitlements"],
+                        "offerings": wiring["offerings"],
+                        "wiring": wiring,
                         "webhooks": revenuecat_management.RevenueCatManagementClient(
                             client
                         ).list_webhooks(project_id),
@@ -210,6 +211,18 @@ def plan_profile(
     """
     validate_desired_state(desired)
     profile = config.load_profile(profile_slug)
+    allowed = {
+        "play": {"listing", "testers"},
+        "revenuecat": {"project", "app", "products", "entitlements", "offerings", "webhooks"},
+        "admob": {"app", "ad_units"},
+    }
+    unknown = sorted(set(desired) - set(allowed)) + sorted(
+        f"{platform}.{key}"
+        for platform, keys in allowed.items()
+        for key in set(desired.get(platform) or {}) - keys
+    )
+    if unknown:
+        raise ReconcileError(f"unsupported desired_state keys: {', '.join(unknown)}")
     requested_platforms = {
         platform for platform in ("play", "revenuecat", "admob") if platform in desired
     }
@@ -235,7 +248,7 @@ def plan_profile(
             "video": listing.get("video"),
         }
         matches = existing is not None and all(
-            value is None or existing.get(key) == value for key, value in expected.items()
+            value is None or (existing.get(key) or "") == value for key, value in expected.items()
         )
         actions.append(
             _action(
@@ -329,10 +342,15 @@ def plan_profile(
         )
 
     rc_products = (rc_current or {}).get("products", [])
+    rc_app_id = next(
+        (app.get("id") for app in rc_apps if profile.package_name and _play_package(app) == profile.package_name),
+        profile.revenuecat_app_id,
+    )
     product_by_store = {
         item.get("store_identifier"): item
         for item in rc_products
         if item.get("store_identifier")
+        and (not rc_app_id or item.get("app_id") in (None, rc_app_id))
     }
     for product in rc_desired.get("products", []):
         store_id = product.get("store_identifier")
@@ -344,7 +362,7 @@ def plan_profile(
                 "create_product",
                 "satisfied" if existing else ("needed" if project_ready else "blocked"),
                 "contained",
-                dict(product),
+                {**product, "app_id": product.get("app_id") or rc_app_id},
                 "RevenueCat product exists"
                 if existing
                 else "RevenueCat product is missing or the project is not ready",
@@ -544,7 +562,11 @@ def plan_profile(
         name = webhook.get("name")
         existing = next((item for item in rc_webhooks if item.get("name") == name), None)
         comparable = ("url", "environment", "app_id")
-        matches = existing is not None and all(
+        wanted_events = webhook.get("event_types")
+        matches = existing is not None and (
+            wanted_events is None
+            or set(wanted_events) == set(existing.get("event_types") or [])
+        ) and all(
             webhook.get(key) is None or existing.get(key) == webhook.get(key)
             for key in comparable
         )
@@ -579,8 +601,8 @@ def plan_profile(
             (
                 app
                 for app in admob_apps
-                if app.get("linkedAppInfo", {}).get("appStoreId") == linked_package
-                or app.get("manualAppInfo", {}).get("displayName") == display_name
+                if (linked_package and app.get("linkedAppInfo", {}).get("appStoreId") == linked_package)
+                or (display_name and app.get("manualAppInfo", {}).get("displayName") == display_name)
                 or (profile.admob_app_id and app.get("appId") == profile.admob_app_id)
             ),
             None,

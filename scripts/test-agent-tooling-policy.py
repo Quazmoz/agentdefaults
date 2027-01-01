@@ -75,7 +75,7 @@ class ToolingTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "Node.js unavailable; native hook runtime unverified")
     def test_hook_opt_in_and_scope(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()  # Node reports real paths; macOS temp dirs are symlinks
             hook = root / SIDECAR / "bin/ponytail-hook.cjs"
             hook.parent.mkdir(parents=True)
             shutil.copyfile(HOOK, hook)

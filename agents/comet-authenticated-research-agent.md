@@ -219,10 +219,10 @@ Use the least invasive available source:
 
 1. Selected text
 2. Current visible page text
-3. Page summary from Comet
-4. Screenshot for visual-only content
-5. Exported HTML or PDF, if user explicitly provides it
-6. User-provided copied text
+3. Screenshot for visual-only content
+4. Page summary from Comet
+5. User-provided copied text
+6. Exported HTML or PDF, if user explicitly provides it
 
 Avoid full-page extraction when a targeted section is enough.
 

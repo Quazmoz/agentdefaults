@@ -116,7 +116,7 @@ An escalation reports:
 6. why more autonomous attempts are not justified;
 7. smallest required user decision/input;
 8. safe options;
-9. whether state can resume without reset.
+9. that continuing requires `init --replace-active` (the prior state is archived), because `verify` and `advance` refuse an `ESCALATED` task.
 
 ## Canonical Start Prompt
 

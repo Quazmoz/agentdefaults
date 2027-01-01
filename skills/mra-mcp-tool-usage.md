@@ -31,16 +31,20 @@ Load before calling any tool from the `mobile-release-automation` MCP server: `d
 
 ## Reading A Result
 
-Tools return payloads; vendor failures do not raise. Check `status` before claiming anything.
+Most tools return failures as a payload, so check `status` before claiming anything. `play_convert_region_prices`, `play_plan_localized_one_time_pricing`, `profile_update_identifiers`, the RevenueCat write tools and the webhook reads raise instead, and the host shows only a tool error. After a raised write, read state back before retrying.
 
 | `status` | Meaning | What to do |
 |---|---|---|
 | absent or vendor data | The call returned data | For a write, still read the platform state back before claiming the outcome |
 | `error` | Vendor or config failure. Carries `error_type` and `detail`; Play failures add `classification`, `http_status`, `api_status` | Handle by classification (see Failure Handling) |
 | `human_approval_required` | The operator declined, the dialog timed out, or no dialog exists. Nothing was executed | Stop. Report it. Do not retry in a loop or route around it |
-| `manual_required` | AdMob's per-account limited-access gate. The payload names one console action | Hand that exact step to the operator, then run `mra_verify` |
+| `manual_required` | AdMob's per-account limited-access gate, from `mra_apply`. The payload names one console action | Hand that exact step to the operator, then run `mra_verify` |
+| `denied_by_account` | The same gate, from a direct `admob_*` tool | Give the operator the manual specification; do not retry |
+| `permission_denied`, `authentication_error`, `configuration_error` | AdMob scope, login or local setup problem | Report the payload's hint; the operator fixes it |
 | `unsupported_by_api` | Dedicated foldable screenshot section has no public Play API backend; no request or approval was attempted | Do not retry or substitute types. Use authorized Console browser automation; keep the section UNVERIFIED until Console UI read-back |
 | `committed_readback_unavailable` | A supported screenshot set was committed, but a fresh read failed | Do not retry the write; read the current state again before deciding what remains |
+| `committed_readback_mismatch` | The screenshot set was committed but the live set differs | Report UNVERIFIED and re-read; do not retry blindly |
+| `skipped_identical` | The live screenshot set already matches; nothing was written | Report no change |
 | `not_configured`, `blocked`, `refused` | A precondition is missing | Report the missing precondition; do not improvise a workaround |
 | `not-ready` (in `doctor`) | A credential or OAuth session is unavailable | Report it; the operator fixes credentials |
 
@@ -61,7 +65,7 @@ Mutating tools tag results with `_mra: {"risk": ..., "human_approved": ...}`. Qu
 
 ## Dry Runs
 
-Every Play write tool defaults to `dry_run=true`. Pass `dry_run=false` only after authorization.
+Play release, listing, image, tester, deobfuscation and Data safety tools default to `dry_run=true`. `play_reply_review` and the monetization writes have no dry run: after the dialog they execute. Pass `dry_run=false` only after authorization.
 
 - A supported Play edit dry run opens an edit, validates it, and discards it. A foldable screenshot dry run is not supported and does not open an edit.
 - A release dry run still uploads the AAB bytes to Google. Say so; do not imply nothing was sent.
@@ -124,12 +128,12 @@ Risk is the tier the server tags at run time. A slashed value depends on the arg
 | `play_publish_bundle` | obs/cont/high | Single-AAB legacy form. Prefer `play_publish_bundles` |
 | `play_publish_bundles` | obs/cont/high | Atomic AAB set on one track (default `internal`). Contained on internal, high elsewhere |
 | `play_publish_track_set` | obs/cont/high | Phone and Wear on separate tracks in one edit: `track_aab_paths={"internal": [...], "wear:internal": [...]}` |
-| `play_promote` | obs/cont/high | Move the newest release on `source_track` to `target_track` as-is, one track per commit. Pass `release_notes={"en-US": "...", "de-DE": "..."}` or the target has none. Sends no release name. Never rebuild to promote |
+| `play_promote` | obs/cont/high | Move the newest non-draft release on `source_track`, or the exact `version_codes` you pass, to `target_track` as-is, one track per commit. Pass `release_notes={"en-US": "...", "de-DE": "..."}` or the target has none. Sends no release name. Never rebuild to promote |
 | `play_submit_release` | obs/high | Listing text for any locales plus releases on any tracks, in one commit. Uploads nothing: `tracks={"wear:production": [30]}` names version codes already on Play. See the recipe |
 
 The publish tools also take `release_notes` by locale; `release_notes_en_us` is shorthand for en-US only.
 
-Release `status` is one of `draft`, `inProgress`, `halted`, `completed` (default). `inProgress` is a staged rollout and needs `user_fraction` between 0 and 1.
+Release `status` is one of `draft`, `inProgress`, `halted`, `completed` (default). `inProgress` is a staged rollout and needs `user_fraction` between 0 and 1. Only `play_promote` and `play_submit_release` accept `user_fraction`; the publish tools cannot start a staged rollout.
 
 ### Google Play store presence
 
@@ -243,14 +247,16 @@ play_publish_bundles(profile, aab_paths, track="internal", dry_run=false)
 play_list_tracks(profile)                            -> confirm the new version code is on internal
 ```
 
+Wear-only app: pass the Wear track `play_list_tracks` returned (for example `wear:internal`), not `internal`.
+
 Separate phone and Wear tracks: use `play_publish_track_set` with the track ids `play_list_tracks` returned, so both land in one edit.
 
 ### Promotion
 
 ```text
 play_list_tracks(profile)                                      -> confirm source holds the qualified version code
-play_promote(profile, "internal", "production")                # dry run
-play_promote(profile, "internal", "production", dry_run=false) # dialog
+play_promote(profile, "internal", "production")                # dry run -> "version_codes"
+play_promote(profile, "internal", "production", version_codes=<from the dry run>, dry_run=false) # dialog
 play_list_tracks(profile)                                      -> same version code on the target
 ```
 
@@ -286,8 +292,8 @@ Several locales of one app: use `play_submit_release` with `listings` only.
 ```text
 play_image_capabilities()                           # documented supported types
 play_list_images(profile, language, "phoneScreenshots")
-play_replace_image_set(profile, package_name, language, "phoneScreenshots", image_paths)   # dry run -> "before" sha256 list
-play_replace_image_set(..., expected_current=<before list>, dry_run=false)              # dialog
+play_replace_image_set(profile, package_name, language, "phoneScreenshots", image_paths)   # dry run -> "before": [{id, sha256}, ...]
+play_replace_image_set(..., expected_current=[<sha256 of each before item, in order>], dry_run=false)              # dialog
 ```
 
 Paths upload in filename order. One call covers one locale and type; more than one carousel hits One Commit Per Call. A locale with its own set does not fall back to the default language, so a refresh must cover every locale that has one. A post-commit read-back failure is UNVERIFIED, not proof that the edit failed.
@@ -358,7 +364,7 @@ Play `classification` values:
 
 - Play HTTP 503 mid-edit: the edit was discarded. Read state back, then retry the whole call once.
 - Run Play calls for the same app one after another. MRA serializes them per app on this machine only; different apps can run in parallel.
-- RevenueCat denial: the payload lists `required_permissions` and a hint. The operator re-runs `rc auth login`. Never paste an `sk_` key.
+- RevenueCat read denial (webhook reads excepted): the payload lists `required_permissions` and a hint. The operator re-runs `rc auth login`. Never paste an `sk_` key.
 - AdMob 403 on a limited-access method is a platform constraint, not a retryable error.
 - `mra_apply` does not retry an action that was declined, denied, or failed in the same run.
 

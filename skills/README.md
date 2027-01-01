@@ -59,6 +59,20 @@ If a skill is required for essentially every invocation of an agent, that relati
 | [`codebase-de-slop-and-refactoring.md`](codebase-de-slop-and-refactoring.md) | Evidence-backed behavior-preserving cleanup and refactoring. |
 | [`devops-documentation-engineering.md`](devops-documentation-engineering.md) | Evidence-backed DevOps docs-as-code/runbook/diagram behavior. |
 | [`devsecops-security-engineering.md`](devsecops-security-engineering.md) | Security analysis/hardening across DevOps/IaC/CI/CD/GitOps surfaces. |
+| [`github-actions-engineering.md`](github-actions-engineering.md) | GitHub Actions workflow design, trust boundaries, debugging and runtime qualification. |
+
+### Mobile release and monetization
+
+| Skill | Use |
+|---|---|
+| [`mobile-release-automation-orchestration.md`](mobile-release-automation-orchestration.md) | Core skill: order and verify release work across Google Play, RevenueCat and AdMob. |
+| [`mra-mcp-tool-usage.md`](mra-mcp-tool-usage.md) | Choose and call the MRA MCP tools correctly. |
+| [`google-play-release-automation.md`](google-play-release-automation.md) | Upload, promote and verify Google Play releases. |
+| [`revenuecat-monetization-automation.md`](revenuecat-monetization-automation.md) | Configure RevenueCat products, entitlements, offerings and packages. |
+| [`admob-inventory-automation.md`](admob-inventory-automation.md) | Manage AdMob apps and ad units within Google's per-account access limits. |
+| [`google-play-localized-pricing.md`](google-play-localized-pricing.md) | Plan and apply regional prices for one-time products. |
+| [`google-play-listing-localization-review.md`](google-play-listing-localization-review.md) | Review localized Play listings before they are applied. |
+| [`android-portfolio-release-orchestration.md`](android-portfolio-release-orchestration.md) | Run one release process across several Android and Wear OS apps. |
 
 ### Shutterstock stock photo intake and contributor uploads
 

@@ -39,6 +39,7 @@ import os
 import platform
 import queue
 import re
+import shlex
 import shutil
 import struct
 import subprocess
@@ -592,7 +593,7 @@ def step(ctx, line):
     elif verb == "key" and arg:
         adb("shell", "input", "keyevent", arg)
     elif verb == "link" and arg:
-        adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", arg, ctx.package, timeout=60)
+        adb("shell", "am", "start", "-W", "-a", "android.intent.action.VIEW", "-d", shlex.quote(arg), ctx.package, timeout=60)
     elif verb == "wait":
         time.sleep(min(float(arg or 2), 30))
         return line
@@ -959,6 +960,14 @@ def cmd_run(args):
                 done.append((flow["section"], locale))
                 say(f"PASS {target} {locale} {flow['path'].name} finished")
             except ERRORS as exc:
+                try:
+                    alive = attached().get(serial) == "device"
+                except ERRORS:
+                    alive = False
+                if not alive:  # a lost emulator must not use up the other emulators' locales
+                    todo[flow["section"]].put(locale)
+                    say(f"FAIL {target} stopped answering at {locale}; leaving its locales to the other emulators: {exc}")
+                    return
                 with lock:
                     tries[flow["section"], locale] = tries.get((flow["section"], locale), 0) + 1
                     again = tries[flow["section"], locale] < 2

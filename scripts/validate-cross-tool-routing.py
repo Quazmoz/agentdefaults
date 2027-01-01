@@ -98,12 +98,8 @@ def check_entrypoints(failures: list[str]) -> None:
 
     if not re.search(r"(?m)^@AGENTS\.md\s*$", claude):
         failures.append("CLAUDE.md must import shared repository rules with a standalone @AGENTS.md")
-    require_terms(
-        claude,
-        ["ENGINEERING_AGENTS_INDEX.md", *canonical_agents, *canonical_skills],
-        "CLAUDE.md",
-        failures,
-    )
+    # The import carries the routing table; a second copy in CLAUDE.md would load twice.
+    require_terms(claude, ["ENGINEERING_AGENTS_INDEX.md"], "CLAUDE.md", failures)
 
     # Editor/Gemini entrypoints must route selectively, not preload every index,
     # the README, or a token-efficiency stack on unrelated tasks.

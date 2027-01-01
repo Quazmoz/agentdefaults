@@ -53,13 +53,13 @@ Do not edit these JSON files manually when an equivalent control-plane command e
 6. Implement one coherent increment as Integration Owner.
 7. Run targeted checks, then advance the full-loop counter only for a genuine new implementation/review cycle.
 8. Run `python3 scripts/bounded-completion.py verify`. Never hide `FAIL`, `TIMEOUT`, or `UNAVAILABLE` checks.
-9. If the same failure signature repeats, stop repeating the same strategy. Request independent reviewer diagnosis and produce a discriminating test or observation.
+9. If the same failure signature repeats, stop repeating the same strategy. Request independent reviewer diagnosis and produce a discriminating test or observation. Record it with `record-review --kind diagnosis --summary "<diagnosis>" --failure-signature <last_failure_signature from status>`; without the matching signature the next identical failure can escalate the task.
 10. Request independent diff/test/security/visual review after meaningful implementation and again for the final current diff.
 11. Record every finding and explicit disposition. Fix all accepted blocking findings and attach resolution evidence.
 12. Mark acceptance criteria satisfied only with concrete evidence. A passing command alone does not automatically satisfy unrelated criteria.
 13. For visual criteria, record real artifact paths and require actual artifact inspection. Source inspection is not visual approval.
 14. Inspect the final diff and record current-fingerprint evidence.
-15. Record validation-integrity assertions only after checking the current diff: no unrelated destructive change, no validation weakening, and no unjustified test disabling.
+15. Record validation-integrity assertions only after checking the current diff: no unrelated destructive change, no validation weakening, no unjustified test disabling, and no placeholder implementation (pass all four `record-integrity --no-…` flags; an omitted flag is recorded as failed).
 16. Run canonical verification after the last implementation change.
 17. Run final independent review against the current workspace and record whether a distinct reviewer model was actually confirmed.
 18. Run `python3 scripts/bounded-completion.py gate`.

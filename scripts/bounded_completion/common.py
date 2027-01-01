@@ -144,10 +144,14 @@ def _git(root: Path, args: list[str]) -> bytes:
 
 def workspace_fingerprint(root: Path) -> str:
     head = _git(root, ["rev-parse", "HEAD"]).strip()
-    changed = _git(root, ["ls-files", "-m", "-d", "-o", "--exclude-standard", "-z"]).split(b"\0")
+    # Compare with HEAD, not the index: `git add` must not hide a change from the gate.
+    changed = (
+        _git(root, ["diff", "--name-only", "--relative", "--no-renames", "-z", "HEAD", "--"])
+        + _git(root, ["ls-files", "-o", "--exclude-standard", "-z"])
+    ).split(b"\0")
     h = hashlib.sha256()
     h.update(b"HEAD\0" + head + b"\0")
-    for raw in sorted(p for p in changed if p):
+    for raw in sorted({p for p in changed if p}):
         rel = raw.decode("utf-8", errors="surrogateescape")
         if rel == ".agent-loop" or rel.startswith(".agent-loop/"):
             continue

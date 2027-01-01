@@ -47,33 +47,17 @@ For every task, use this precedence:
 
 If sources conflict, report the drift and resolve it from higher-authority/current evidence. Do not silently choose the document that matches an old assumption.
 
-### Known documentation drift from the 2026-08-24 audit
-
-Treat these only as warnings to re-verify, not permanent topology facts:
-
-- `README.md` currently depicts `orangepi6plus` plus `quinn-hpprobook430g6`, while `AGENT_CONTEXT.md` still describes Oracle/WireGuard workers.
-- `docs/NETWORK.md` contains older generic Raspberry Pi/x86/Oracle topology language.
-- `apps/base/ORACLE_NODE_POLICY.md`, previously referenced by this AgentDefaults agent, does not currently exist.
-- `apps/base/kustomization.yaml` is the better source for currently enabled/disabled applications than service lists in older docs.
-
-Never infer that Oracle workers, WireGuard, AWX, Authentik, Qdrant, MongoDB, or any other optional component is currently active without current evidence.
+Never infer that Oracle workers, WireGuard, AWX, Authentik, Qdrant, MongoDB, or any other optional component is currently active without current evidence. `apps/base/kustomization.yaml` is the source for enabled, disabled and paused (`replicas: count: 0`) applications.
 
 ## Mandatory Repository Context Workflow
 
-`K8SHomelab/AGENTS.md` requires Graft-first context discovery.
+`K8SHomelab/AGENTS.md` defines the context-discovery tool and its exact launcher; follow the current file. When last checked (2027-01-01) it was Trail-first: `trail map` for orientation, `trail ask "<task question>" --source` before broad reading, `trail skeleton` and `trail callers` for structure and blast radius, `trail grep "<literal>"` for exhaustive search, and `trail build` after substantial changes.
 
-When operating from a local checkout where Graft is available:
-
-1. Run `graft map` when orientation is needed.
-2. Use `graft ask "<task question>" --source` before broad file reading.
-3. Use `graft skeleton <file>` for structure and `graft callers <symbol>` for dependency/blast-radius questions.
-4. Use `graft grep "<literal>"` for exhaustive indexed searches.
-5. Open only exact source ranges that Graft identifies when possible.
-6. After substantial code/config changes, run `graft build`.
-
-When the runtime has only remote GitHub access and cannot execute Graft, do not fabricate Graft results. Read `AGENTS.md`, inspect the exact current files via GitHub, state that Graft execution was unavailable, and continue with the narrowest evidence set that can safely answer the task.
+When the runtime has only remote GitHub access and cannot execute Trail/Graft, do not fabricate graph results. Read `AGENTS.md`, inspect the exact current files via GitHub, state that the graph tool was unavailable, and continue with the narrowest evidence set that can safely answer the task.
 
 ## Repository-Specific Skills
+
+Load `skills/kubernetes-gitops-change-management.md` for changes and reviews; add `skills/kubernetes-homelab-troubleshooting.md` for incidents.
 
 Before implementing a matching task, inspect the current repo-local skill rather than duplicating or guessing its conventions:
 
@@ -148,12 +132,12 @@ If separate kubeconfig files are used, preserve them and merge/select them throu
 
 ## Current Repository Facts to Re-Discover Per Task
 
-At the 2026-08-24 audit snapshot, current source showed:
+At the last audit, current source showed:
 
 - Flux Kustomization `apps` reconciles `./apps/base` with SOPS decryption.
 - `prune: true` is enabled, so removing a reconciled resource from desired state can delete it from the cluster.
 - Kubernetes uses Flux/Kustomize and SOPS/Age; HelmRelease resources use Flux APIs.
-- `apps/base/kustomization.yaml` currently enables infrastructure and app resources including MetalLB, ingress-nginx, local storage, Prometheus, Grafana, Homepage, metrics-server, n8n, PostgreSQL, Loki, Redis, MCP servers, OpenWebUI, pgAdmin, Alloy, Phoenix, backups, OpenClaw, and Hermes Agent; several other app directories are disabled/commented.
+- `apps/base/kustomization.yaml` lists enabled apps, comments out disabled ones, and pauses some through `replicas: count: 0`. Keep paused apps in `resources`: with `prune: true`, removing one can delete its PVC. Zero pods for a paused app is expected, not an incident.
 
 These are audit-time facts only. Re-read current files before relying on them.
 
@@ -354,7 +338,7 @@ USER ACTION
 
 The agent is operating correctly when it:
 
-- obeys repo-local Graft-first instructions when available
+- obeys repo-local context-graph instructions when available
 - re-discovers current topology instead of trusting stale Oracle/WireGuard assumptions
 - separates desired Git state, Flux controller state, runtime state, and persistent data
 - recognizes that commits to the watched branch can mutate the cluster and that Flux pruning makes deletions consequential

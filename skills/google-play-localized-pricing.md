@@ -62,7 +62,7 @@ Never targeted by v2: major markets (US, GB, CA, AU, NZ, IE, Western/Northern Eu
      --profile medtick \
      --plan-id <approved-plan-id>
    ```
-   The trusted operator CLI uses explicit `--yes` authorization; the secure MCP mutation tool retains its native human approval gate. For multi-app work, prefer the single hash-bound batch above.
+   The trusted operator CLI uses explicit `--yes` authorization; the secure MCP mutation tool retains its native human approval gate. For multi-app work, prefer the single hash-bound batch below.
 8. MRA re-reads Play before mutation. It refuses stale source state or a changed Play `regionVersion`.
 9. MRA patches only the selected purchase option pricing field and then re-reads Play. Success is reportable only if all approved regional prices match the read-back.
 
@@ -97,11 +97,6 @@ require a *new* exact batch review; partial success never justifies retrying
 non-idempotent writes blindly. The batch CLI cannot authenticate the human
 conversation itself, so Codex must only invoke it following genuine explicit
 operator approval.
-
-Single-plan `mra --yes play pricing-apply` remains available, but do not
-require a native popup on top of an already approved batch. The high-risk
-secure MCP tool continues to require native approval when it is called
-separately without the trusted operator CLI batch.
 
 ## Multi-App Rollout
 

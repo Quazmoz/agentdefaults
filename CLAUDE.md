@@ -10,20 +10,7 @@ Do not duplicate canonical agent behavior here.
 
 ## Engineering Routing
 
-For engineering tasks, select exactly one primary owner before loading task-specific context. Follow the shared routing rules in `AGENTS.md`; use `ENGINEERING_AGENTS_INDEX.md` for ambiguous or overlapping routes:
-
-| Primary task | Canonical agent | Required skill |
-|---|---|---|
-| GitHub Actions workflows/actions, reusable workflows, runner/token/OIDC/artifact/cache trust, Actions release automation, debugging, or qualification | `agents/github-actions-engineer.md` | `skills/github-actions-engineering.md` |
-| Google Play release automation, RevenueCat monetization configuration, or AdMob inventory: uploading bundles to testing tracks, promoting releases, products, entitlements, offerings, packages, apps, and ad units | `agents/mobile-release-automation-engineer.md` | `skills/mobile-release-automation-orchestration.md` |
-| DevOps/platform/infrastructure/CI/CD/Kubernetes/SRE outside a narrower specialist route | `agents/principal-devops-engineer.md` | `skills/production-devops-engineering.md` |
-| Cybersecurity-focused DevOps review, hardening, incident analysis, or security-sensitive release work | `agents/devsecops-security-engineer.md` | `skills/devsecops-security-engineering.md` |
-| DevOps/platform documentation, docs-as-code, runbooks, Markdown, Mermaid, diagrams | `agents/devops-documentation-engineer.md` | `skills/devops-documentation-engineering.md` |
-| Behavior-preserving codebase de-slop/refactoring, stale comments/docstrings, duplication, dead residue, abstraction inflation, brittle tests, dependency/config drift, or practical efficiency cleanup | `agents/codebase-maintenance-engineer.md` | `skills/codebase-de-slop-and-refactoring.md` |
-| AI/LLM/agent/RAG/MCP/eval/inference/prompt work | `agents/principal-ai-engineer.md` | `skills/production-ai-engineering.md` |
-| Materially cross-domain AI + platform work | `agents/principal-ai-devops-engineer.md` | `skills/production-ai-devops-engineering.md` |
-
-Preserve specialist routing from `ENGINEERING_AGENTS_INDEX.md`, including `agents/github-actions-engineer.md`, `agents/devsecops-security-engineer.md`, `agents/devops-documentation-engineer.md`, `agents/codebase-maintenance-engineer.md`, `agents/mobile-release-automation-engineer.md`, `agents/agent-architect-builder.md`, and `agents/automation-platform-selection-advisor.md`.
+Select exactly one primary owner from the routing table in the imported `AGENTS.md` before loading task-specific context. Use `ENGINEERING_AGENTS_INDEX.md` only for ambiguous or overlapping routes.
 
 ## Creative Routing
 

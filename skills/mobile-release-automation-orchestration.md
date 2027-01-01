@@ -38,14 +38,9 @@ execution surface   local CLI | first-party MCP | local MCP | browser automation
 ### 1. Assess capability before planning
 
 Never present a plan whose critical path depends on an unproven endpoint.
-For Play listing images, inspect the `google_play_images` field in `doctor` or
-`play_image_capabilities`. The dedicated foldable screenshot section has no
-public API backend and cannot be listed, dry-run, uploaded, replaced or
-verified through MRA. Route it to native capture and authorized browser
-automation in the dedicated Play Console section, then verify saved state in
-the visible UI. Only hand off manually if browser access, files, target
-identity or authorization is blocked. Do not retry unsupported calls,
-substitute other image types, or confuse local asset readiness with publication.
+For Play listing images, read `google_play_images` in `doctor` or
+`play_image_capabilities`. Dedicated foldable screenshots are Console-only:
+follow `skills/mra-mcp-tool-usage.md`.
 
 ```text
 Play        service account authenticates and the package is visible
@@ -86,7 +81,7 @@ For a new app, a new track, or a newly granted credential, use a supported dry-r
 
 State the action, its resolved target, its permission class, and its blast radius.
 
-If the current user prompt already names and authorizes that exact mutation, treat it as human approval for that scope. Record `authorization_source: explicit_user_prompt` and the exact `approved_actions`. Do not show a redundant approval popup; execute through the operator CLI with `--yes` when the equivalent MCP tool would require a native dialog.
+If the current prompt already authorizes that exact mutation, follow "Prompt-scoped preauthorization" in the owning agent.
 
 If the current prompt did not authorize the exact action, use the normal interactive approval path. An approval for the internal track does not cover closed testing, and an approval to create a product does not cover activating an offer.
 

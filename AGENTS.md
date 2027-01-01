@@ -26,13 +26,11 @@ For engineering work, select the smallest correct owning agent. Use the table be
 | Design, build, or audit another reusable agent | `agents/agent-architect-builder.md` | `skills/agent-design-and-build.md` |
 | Select which automation platform/product should own a workload | `agents/automation-platform-selection-advisor.md` | Load only its task-relevant selection skills |
 
-For GitHub Actions work, the specialist must inspect the actual event trust boundary, repository/org Actions settings when material, reusable-workflow call chains, token/secret/OIDC scope, runner trust, cache/artifact producer-consumer trust, and actual run evidence before claiming runtime correctness. It treats `pull_request_target`, privileged `workflow_run`, Dependabot restrictions, self-hosted runners, mutable `uses:` references, reusable-workflow permissions, and non-idempotent reruns as explicit risk surfaces rather than generic YAML concerns.
+Each canonical profile holds its own trust boundaries, platform limits and evidence rules. Read the selected profile before planning or mutating anything; the table above is only a router.
 
-For `Quazmoz/K8SHomelab`, the specialist must re-read that target repository's current `AGENTS.md`, use its Graft-first context workflow when available, and load only the task-relevant target-repo `.github/skills/*/SKILL.md`. Target-repo instructions and current manifests/runtime evidence outrank cached homelab assumptions.
+For `Quazmoz/K8SHomelab`, also re-read that repository's current `AGENTS.md`; its instructions and live evidence outrank cached homelab assumptions.
 
-For codebase maintenance work, the specialist must fingerprint the target repository's actual language/framework/build/test/static-analysis toolchain before editing. It preserves behavior and external contracts by default, requires evidence for risky dead-code/dependency removal, reconciles stale comments in touched code, and performs a second-pass review for fresh agent-generated slop.
-
-For mobile release and monetization work, the specialist must establish what each platform actually permits before planning. Google Play and RevenueCat support full API-driven creation; AdMob does not universally. The AdMob API accepts OAuth user credentials only and rejects service accounts entirely, and its `accounts.apps.create` and `accounts.adUnits.create` methods are limited access, gated per AdMob account by Google. The specialist probes AdMob access before promising AdMob automation, respects cross-platform dependency ordering, preserves artifact identity through track promotion, and reads platform state back before claiming any outcome.
+For AdMob, probe account access before promising automation: the API rejects service accounts, and Google gates its create methods per account.
 
 For implementation or qualification work that explicitly needs a bounded Integration Owner + independent reviewer loop, use `docs/quickstarts/bounded-completion.md` and `skills/bounded-completion-orchestration.md` after selecting the smallest correct domain owner. Bounded completion is an orchestration overlay, not a replacement owning agent; it cannot widen the selected owner's authority. Distinct-model review counts only when the operator or runtime confirms a genuinely distinct reviewer model.
 

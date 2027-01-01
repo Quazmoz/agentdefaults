@@ -60,7 +60,7 @@ class MemoryPlayManagement:
         self.fail_update = False
 
     def list_listings(self):
-        return [{"language": language} for language in self.listings]
+        return [dict(listing) for listing in self.listings.values()]
 
     def get_listing(self, language):
         if language not in self.listings:

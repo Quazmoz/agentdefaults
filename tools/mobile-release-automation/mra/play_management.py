@@ -147,7 +147,8 @@ def local_screenshot_set(image_type: str, image_paths: list[Path]) -> list[dict]
         except play_module.PlayError as error:
             raise play_module.PlayError(f"{path.name}: {error}") from None
         short, long = sorted((width, height))
-        if short < 320 or long > 3840 or long > 2 * short:
+        # Play Console Help answer 9866151 (read 2027-01-01): 320-3840 px, long side at most 2.3x.
+        if short < 320 or long > 3840 or 10 * long > 23 * short:
             raise play_module.PlayError(f"{path.name}: {width}x{height} is outside Play limits")
         if image_type == "wearScreenshots" and (width != height or width < 384):
             raise play_module.PlayError(f"{path.name}: Wear OS needs square images of at least 384 px")
@@ -473,14 +474,15 @@ class PlayManagementClient:
             base=play_module.UPLOAD_BASE,
         )
         with path.open("rb") as handle:
-            response = self.client.session.post(
+            response = self.client._send(  # noqa: SLF001
+                "POST",
                 upload_url,
+                f"upload {image_type} image {path.name}",
                 params={"uploadType": "media"},
                 headers={"Content-Type": content_type},
                 data=handle,
                 timeout=play_module.UPLOAD_TIMEOUT_SECONDS,
             )
-        play_module._raise_for_status(response, f"upload {image_type} image {path.name}")
         result = response.json() if response.content else {}
         return result.get("image", result)
 
@@ -718,14 +720,15 @@ class PlayManagementClient:
                 base=play_module.UPLOAD_BASE,
             )
             with path.open("rb") as handle:
-                response = self.client.session.post(
+                response = self.client._send(  # noqa: SLF001
+                    "POST",
                     upload_url,
+                    f"upload {file_type} symbols for {version_code}",
                     params={"uploadType": "media"},
                     headers={"Content-Type": "application/octet-stream"},
                     data=handle,
                     timeout=play_module.UPLOAD_TIMEOUT_SECONDS,
                 )
-            play_module._raise_for_status(response, f"upload {file_type} symbols for {version_code}")
             result = response.json() if response.content else {}
         return {
             "result": result,

@@ -214,7 +214,7 @@ def cmd_play_listing_update(args: argparse.Namespace) -> int:
         title=desired["title"],
         short_description=desired["shortDescription"],
         full_description=desired["fullDescription"],
-        **({"video": video} if video else {}),
+        expected_current={**expected, "video": video},
         dry_run=args.dry_run,
     )
     if args.dry_run:

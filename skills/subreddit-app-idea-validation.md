@@ -378,6 +378,14 @@ Recommendation:
 Confidence and limitations:
 ```
 
+### `solution_map.md`
+
+The Existing-Solution Map fields above, one entry per solution.
+
+### `unmet_needs.md`
+
+Repeated problems and unresolved gaps, with source links.
+
 ### `post_recommendation.md`
 
 ```text

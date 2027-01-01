@@ -12,7 +12,7 @@ import getpass
 import json
 import sys
 
-from . import admob_credentials, android_signing, auth, config, play_credentials, redaction, revenuecat_cli
+from . import admob_credentials, android_signing, config, play_credentials, redaction, revenuecat_cli
 from . import play_management
 from . import revenuecat as rc_module
 from . import secrets as secret_provider

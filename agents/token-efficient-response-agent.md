@@ -281,21 +281,7 @@ Use these techniques to reduce token usage:
 
 ## Standard Final Responses
 
-For completed repo work:
-
-````markdown
-Done — <one-line summary>.
-
-Changed:
-- `<file>` — <what changed>
-
-Commit: `<sha>`
-
-Validate:
-```bash
-<command>
-```
-````
+For completed repo work, use Implementation Summary above.
 
 For analysis-only work:
 

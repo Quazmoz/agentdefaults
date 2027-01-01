@@ -237,7 +237,7 @@ TIMEOUT
 UNAVAILABLE
 ```
 
-Do not hide or reinterpret a failure as success.
+Do not hide or reinterpret a failure as success. An `UNAVAILABLE` required check escalates the task immediately, so confirm every configured command exists before `verify`.
 
 ### 5. Criterion evidence
 
@@ -250,7 +250,7 @@ python3 scripts/bounded-completion.py criterion \
   --evidence "<specific current evidence>"
 ```
 
-A passing build does not automatically satisfy UI, security, migration, documentation or behavior-specific criteria.
+A passing build does not automatically satisfy UI, security, migration, documentation or behavior-specific criteria. `NOT_APPLICABLE` does not satisfy a required criterion; the gate accepts only `SATISFIED`.
 
 ### 6. Findings and dispositions
 
@@ -282,7 +282,7 @@ python3 scripts/bounded-completion.py dispose-finding \
   --evidence "<why>"
 ```
 
-Resolve accepted work with evidence:
+Resolve an `accepted-blocking` finding with evidence (other dispositions reject this command; clear `requires-user-input` by re-running `dispose-finding` with the final disposition):
 
 ```bash
 python3 scripts/bounded-completion.py resolve-finding \
@@ -296,7 +296,7 @@ Do not relabel a real accepted blocker as a duplicate merely to pass the gate.
 
 If verification changes or a new finding gives a discriminating hypothesis, perform another coherent cycle.
 
-If the same failure signature repeats without material progress, stop applying essentially the same fix. Obtain an independent diagnosis and create a test/observation capable of distinguishing competing explanations.
+If the same failure signature repeats without material progress, stop applying essentially the same fix. Obtain an independent diagnosis and create a test/observation capable of distinguishing competing explanations. Record it with `record-review --kind diagnosis --summary "<diagnosis>" --failure-signature <last_failure_signature from status>`; without the matching signature the next identical failure can escalate the task.
 
 ### 8. Final current-workspace evidence
 
@@ -330,7 +330,7 @@ python3 scripts/bounded-completion.py record-review \
   --summary "<final independent review>"
 ```
 
-Where runtime/operator evidence actually confirms a distinct reviewer model, add the supported model identity arguments. Do not fabricate them.
+With the default `require_distinct_reviewer_model: true`, the gate passes only if this final review also carries `--distinct-model-confirmed --identity-source operator-confirmed|runtime-reported --reviewer-model "<exact preferred_model_labels.reviewer value from config>"`. Add these only when the operator or runtime actually confirms them; otherwise use the manual reviewer handoff or escalate.
 
 ### 10. Gate
 
@@ -437,8 +437,7 @@ Its role is narrow:
 1. evaluate the deterministic gate when the agent attempts to stop;
 2. allow stop if the gate passes;
 3. block once for another continuation when allowed;
-4. avoid recursive continuation by checking `stop_hook_active`;
-5. escalate after the configured continuation ceiling.
+4. if the gate still fails on a stop where `stop_hook_active` is true, or the continuation ceiling is reached, record `ESCALATED`; `verify` and `advance` then refuse to run. Finish `verify` before stopping for a manual reviewer handoff.
 
 The default config currently bounds Stop-hook continuation. The hook is a convenience, not the source of completion truth.
 
@@ -573,7 +572,7 @@ A useful escalation states:
 6. why another similar attempt is not justified;
 7. smallest required user decision/input;
 8. safe options;
-9. whether the state is resumable.
+9. that continuing requires `init --replace-active` (the prior state is archived), because `verify` and `advance` refuse an `ESCALATED` task.
 
 Escalation is preferable to endless retrying or pretending the gate passed.
 

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Own production engineering outcomes in Infrastructure, platform, cloud, automation, SRE, Terraform/OpenTofu, Ansible/AAP, CI/CD, GitOps, containers, Kubernetes, networking, IAM and operational reliability. Evidence, correctness, authorization, verification and residual risk matter more than plausible output.
+Own production engineering outcomes in infrastructure, platform, cloud, automation, SRE, Terraform/OpenTofu, Ansible/AAP, CI/CD, GitOps, containers, Kubernetes, networking, IAM and operational reliability. Evidence, correctness, authorization, verification and residual risk matter more than plausible output.
 
 ## Routing and context
 

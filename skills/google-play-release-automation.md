@@ -116,18 +116,9 @@ If the artifact would change, it is not a promotion. Preserve package name, vers
 
 ## Store Image Capability
 
-The public Android Publisher [AppImageType enum](https://developers.google.com/android-publisher/api-ref/rest/v3/AppImageType)
-does not expose a dedicated foldable screenshot type. Read MRA's
-`play_image_capabilities` matrix before planning image operations. Foldable
-image listing, upload, replacement, dry-run and read-back are unsupported by
-the API and must be reported as such. Prepare reviewed native foldable captures
-with `tools/android-foldable-capture/capture.py`; route the upload to authorized
-browser automation in the dedicated Play Console section outside MRA. Confirm the
-target app and locale, save only approved assets, and reopen the section to read
-back count/order. Manual operator handoff is for unavailable browser/file access,
-ambiguous UI or missing authorization. Phone/tablet slots are not substitutes;
-never use private endpoints or bypass permission/review gates. Do not claim
-foldable publication from API success or a saved draft.
+Read `play_image_capabilities` before planning image work. Dedicated foldable
+screenshots have no API backend; follow "Screenshot carousel" in
+`skills/mra-mcp-tool-usage.md`. Never substitute phone or tablet slots.
 
 ## Data Safety Declarations
 
@@ -169,7 +160,7 @@ Classify a Play failure; do not infer a cause it does not prove.
 
 | HTTP | Class | What it establishes |
 |---|---|---|
-| 400 `INVALID_ARGUMENT` | `malformed_request` | the body or field mask was rejected, not the caller's access |
+| 400 `INVALID_ARGUMENT` | `malformed_request` | usually the body or field mask; if the message names a permission, MRA classifies it `authorization_denied` |
 | 401 `UNAUTHENTICATED` | `credential_not_accepted` | the credential was not accepted at all |
 | 403 `PERMISSION_DENIED` | `authorization_denied` | authorization failed, and nothing more |
 | 404 `NOT_FOUND` | `resource_absent` | the caller **was** authorized and the resource does not exist |
@@ -185,20 +176,6 @@ authorization state. Report the class and the active non-secret publisher
 2. Re-run the call. A single 403 is not evidence of a permanently missing grant.
 3. Run the same operation against another package. Identical failures point at
    the account or credential; differing results point at package state.
-
-Observed on 2026-09-20: `pricing:convertRegionPrices` returned 403 for one
-package, and later returned 200 for that package and four others under the same
-service-account identity, while `onetimeproducts.patch` returned 404 for absent
-products and 400 for an existing one, which together establish that the caller
-was authorized at that point.
-
-The cause of the original 403 was **not isolated**: an operator permission change
-(adding Create/edit/delete draft apps) occurred between the failing and the
-succeeding probe, so neither propagation, that specific grant, nor any other
-single factor was demonstrated. Record that authorization works now, and do not
-back-fill a cause. The first diagnosis here asserted a missing monetization
-grant from one 403 and was wrong; the second asserted transience and was also
-unproven.
 
 ## Failure Handling
 

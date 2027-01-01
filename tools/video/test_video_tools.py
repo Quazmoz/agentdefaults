@@ -318,6 +318,38 @@ class EdlPipeline(unittest.TestCase):
         with self.assertRaises(SystemExit):
             edl.render(plan, self.tmp / "raw/a.mp4", 18, "ultrafast")
 
+    def test_render_refuses_to_overwrite_audio_bed(self):
+        plan = edl.build_plan(self.edl_path, check_audio=False)
+        with self.assertRaisesRegex(SystemExit, "refusing to overwrite"):
+            edl.render(plan, self.tmp / "bed.wav", 18, "ultrafast")
+
+    def test_moving_redaction_covers_the_whole_interval(self):
+        moving = [{"at": 0.2, "duration": 1.0, "label": "email", "keyframes": [
+            {"at": 0.04, "box": [100, 100, 20, 20]}, {"at": 0.96, "box": [200, 100, 20, 20]}]}]
+        plan = edl.build_plan(self.write("edges.json", redactions=moving), check_audio=False)
+        slice_ = plan["redactions"][0]["slices"][0]
+        self.assertAlmostEqual(slice_["start"], 0.2)
+        self.assertAlmostEqual(slice_["end"], 1.2)
+
+    def test_late_audio_stream_keeps_its_offset(self):
+        # Audio starting 1 s after the video must not be pulled to the segment start.
+        ff("-f", "lavfi", "-i", "color=c=blue:s=640x360:r=30:d=3", "-itsoffset", "1", "-f", "lavfi", "-i",
+           "sine=f=440:d=2:sample_rate=48000", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+           str(self.tmp / "raw/late.mp4"))
+        path = self.write("late.json", overlays=[], audio=[], sources={"l": {"path": "raw/late.mp4"}},
+                          segments=[{"source": "l", "start": 0.0, "end": 2.5}])
+        out = self.tmp / "renders/late.mp4"
+        self.assertEqual(edl.main(["render", str(path), "-o", str(out), "--preset", "ultrafast"]), 0)
+        gaps = edl.silences(out, -35, 0.5)
+        self.assertTrue(any(a < 0.05 and abs(b - 1.0) < 0.06 for a, b in gaps), gaps)
+
+    def test_qc_reports_frames_it_could_not_extract(self):
+        real = edl.run
+        with patch.object(edl, "run", side_effect=lambda cmd: NS(returncode=1, stdout="", stderr="")
+                          if "-frames:v" in cmd else real(cmd)):
+            report = edl.qc(self.tmp / "raw/a.mp4", None, self.tmp / "no-frames")
+        self.assertTrue(any("no review frame" in issue for issue in report["issues"]))
+
     def test_silences_and_transcriber_audio_extraction(self):
         gaps = edl.silences(self.tmp / "raw/a.mp4", -35, 0.25)
         self.assertTrue(any(abs(a - 2.0) < 0.1 and abs(b - 3.0) < 0.1 for a, b in gaps), gaps)

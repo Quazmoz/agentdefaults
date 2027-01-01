@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import admob_credentials, android_signing, config, human_approval, play_credentials, redaction
-from . import mcp_admob_tools, mcp_play_monetization, mcp_play_mutations
+from . import mcp_admob_tools, mcp_play_management, mcp_play_monetization, mcp_play_mutations
 from . import mcp_revenuecat_mutations
 from . import play as play_module
 from . import play_management, play_reporting
@@ -246,21 +246,22 @@ def profile_update_identifiers(
 
 
 @server.tool()
-def play_list_tracks(profile: str) -> list[dict]:
+def play_list_tracks(profile: str) -> Any:
     """List Google Play tracks for a configured app profile."""
-    return redaction.redact(play_module.track_status(_package(profile)))
+    return mcp_play_management._read(lambda: play_module.track_status(_package(profile)))
 
 
 @server.tool()
 def play_list_products(profile: str) -> dict:
     """List Google Play subscriptions and one-time products for a profile."""
-    client = play_module.PlayClient(_package(profile))
-    return redaction.redact(
-        {
+    def read() -> dict:
+        client = play_module.PlayClient(_package(profile))
+        return {
             "subscriptions": client.list_subscriptions(),
             "in_app_products": client.list_in_app_products(),
         }
-    )
+
+    return mcp_play_management._read(read)
 
 
 @server.tool()

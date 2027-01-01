@@ -45,6 +45,7 @@ def manifest_entries(path):
 
 
 def review(root, inventory, manifests, previous_manifests, dependencies, previous_dependencies):
+    root = root.resolve()  # local_path() compares resolved paths; macOS temp dirs are symlinks
     findings = []
     def record(level, scope, message):
         findings.append((level, scope, message))

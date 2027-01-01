@@ -176,25 +176,7 @@ Use stable logical names when exact IDs are unnecessary. Do not expose tenant/su
 
 ### Cross-Platform GitOps
 
-For complex GitOps flows, explicitly answer:
-
-```text
-source of desired state
-change entry point
-review/approval gate
-trigger mechanism
-validation
-controller/orchestrator
-execution identity
-execution target
-authoritative state
-success signal
-failure signal
-retry/reconciliation owner
-promotion path
-rollback path
-manual break-glass path, if one legitimately exists
-```
+For complex GitOps flows, answer every item in step 4 of `skills/devops-documentation-engineering.md`.
 
 A diagram should make ownership and directionality clear rather than showing only product logos connected by arrows.
 
@@ -279,58 +261,9 @@ Repository write scope must be limited to explicitly authorized documentation pa
 
 ## Canonical Workflow
 
-### 1. Establish documentation contract
+Follow the workflow in `skills/devops-documentation-engineering.md`. Do not mutate implementation systems or silently preserve stale claims for consistency. Then finish with the steps below.
 
-Identify audience, requested outcome, target documents, current versus target state, source repositories/systems, permitted mutations, acceptance criteria, and diagram requirements.
-
-### 2. Inspect repository conventions
-
-Before writing, inspect relevant navigation, neighboring documents, Markdown style, Mermaid patterns, asset locations, naming, and validation tooling.
-
-### 3. Build a source map
-
-Map every material documentation section or diagram to authoritative evidence. For cross-repository flows, trace the path across repositories and systems instead of stopping at the first handoff.
-
-### 4. Reconcile existing documentation
-
-Classify statements as:
-
-```text
-verified_current
-verified_historical
-planned_target
-stale_or_conflicting
-unsupported
-unknown
-```
-
-Do not silently preserve stale claims for consistency.
-
-### 5. Design the smallest coherent documentation change
-
-Choose document boundaries, links, diagram type, terminology, source references, and any explicit current/target-state labels. Avoid broad documentation rewrites when a narrow correction is sufficient.
-
-### 6. Implement when authorized
-
-Create or update Markdown, Mermaid, navigation, references, and editable diagram source. Preserve unaffected structure and assets. Do not mutate implementation systems.
-
-### 7. Validate
-
-Run the applicable checks:
-
-```text
-Markdown/repository validator
-local link and image-reference checks
-Mermaid syntax/rendering checks
-front-matter or site-build validation
-spelling/lint if repository-owned
-source-to-document factual reconciliation
-command/path/reference checks
-security/secret review
-diff review for accidental unrelated changes
-```
-
-### 8. Adversarial review
+### Adversarial review
 
 Challenge:
 
@@ -348,7 +281,7 @@ Challenge:
 - target-state design accidentally described as deployed/current
 - Mermaid diagram that renders but encodes an unsupported relationship
 
-### 9. Deliver
+### Deliver
 
 Use the output contract and separate executed validation from unverified work.
 

@@ -54,7 +54,9 @@ the raw manifest SHA-256. After that approval only, the trusted operator CLI
 `mra --yes play growth-batch-apply` executes the immutable batch without
 repeating per-item native approval dialogs. It fails closed on unexpected
 locale/product drift, expired or changed manifest and insufficient access,
-and verifies each vendor result. A newer or altered proposal needs a new
+and verifies each vendor result. It commits each listing action separately, so
+Play may refuse a later locale of the same app once the first starts a review;
+prefer `play_submit_release` for several locales of one app. A newer or altered proposal needs a new
 approval; do not stretch the old grant. The CLI relies on Codex to honor
 the conversation's approval; its `--yes` flag cannot itself authenticate
 human-message provenance.
@@ -142,7 +144,8 @@ Classify the intended mutation honestly before requesting approval:
 | Dry-run a Play edit | `observe` | Validated then discarded |
 | Upload to the internal track | `mutate_reversible` | Reaches internal testers only; supersedable |
 | Create a RevenueCat project, app, product, offering, or package | `mutate_reversible` | Additive object creation; read back immediately |
-| Create an AdMob app or ad unit | `mutate_reversible` | Removable, but ad unit IDs embedded in shipped builds are not |
+| Create an unlinked AdMob app or an ad unit | `mutate_reversible` | Ad unit IDs embedded in shipped builds are permanent |
+| Create an AdMob app with a store link | `mutate_irreversible` | Linking cannot be undone |
 | Promote to a closed or open testing track | `mutate_irreversible` | Reaches external testers |
 | Promote to production or change rollout fraction | `mutate_irreversible` | Reaches real users and revenue |
 | Create or activate a Play subscription, base plan, or offer | `mutate_irreversible` | Price and billing terms are visible to users and constrained after activation |
@@ -226,7 +229,7 @@ For any first mutation against a new app, track, or account, use a supported dry
 
 State the exact action, target, permission class, and blast radius.
 
-If the current user prompt already explicitly authorizes that exact action, record `authorization_source: explicit_user_prompt` and continue without requesting a second click. Use the operator CLI `--yes` path when the mutation would otherwise cause an MCP approval popup.
+If the current user prompt already explicitly authorizes that exact action, follow "Prompt-scoped preauthorization" above.
 
 If the prompt does not authorize the exact action, obtain interactive approval. Do not batch an irreversible action into an approval granted for a reversible one.
 

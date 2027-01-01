@@ -21,7 +21,7 @@ Pair with `skills/kubernetes-gitops-change-management.md` when remediation requi
 ## Preconditions
 
 1. read `K8SHomelab/AGENTS.md`
-2. use Graft-first discovery when local Graft is available
+2. use the context-graph tool that file names (Trail when last checked), when it is available
 3. inspect the relevant current manifests and repo-local troubleshooting skill
 4. identify the exact Git branch/revision under investigation
 5. identify the exact Kubernetes context before running live commands
@@ -38,18 +38,11 @@ Use:
 4. general README/AGENT_CONTEXT/docs
 5. historical homelab assumptions
 
-Current docs conflict on whether Oracle/WireGuard workers are active. Do not start an Oracle/WireGuard diagnosis unless current node/runtime/source evidence establishes those components.
+Do not start an Oracle/WireGuard diagnosis unless current node/runtime/source evidence establishes those components.
 
 ## Cluster Context Safety
 
-Before any mutation—and preferably before diagnostics when multiple clusters are configured—verify:
-
-```bash
-kubectl config get-contexts
-kubectl config current-context
-kubectl --context <homelab-context> cluster-info
-kubectl --context <homelab-context> get nodes -o wide
-```
+Run the agent's Cluster-Identity and Kubeconfig Safety checks before any mutation, and preferably before diagnostics when multiple clusters are configured.
 
 Do not replace the operator's kubeconfig or silently switch an unrelated cluster context.
 
@@ -172,18 +165,7 @@ If a temporary runtime action fixes the symptom, identify whether a Git change, 
 
 ## Output Contract
 
-```text
-STATUS
-SYMPTOM
-EVIDENCE
-LIKELY CAUSE
-IMPLEMENTED
-VERIFIED
-UNVERIFIED
-RISKS
-ROLLBACK
-USER ACTION
-```
+Use the owning agent's Final Output Contract. Put symptom, evidence and likely cause under `DISCOVERED`.
 
 ## Completion Criteria
 

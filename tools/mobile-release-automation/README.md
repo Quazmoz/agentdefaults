@@ -623,9 +623,9 @@ delete an MRA edit. MRA reports that as `classification: edit_invalidated`.
 Nothing from that edit was committed: retry a read, but re-read live state
 before retrying a write.
 
-Listing commits (`listing-create`, `listing-update`, growth-batch listing
-actions, and the image tools) send `changesInReviewBehavior=ERROR_IF_IN_REVIEW`, so they never
-cancel a submission already in review. Play's default would cancel it and
+Every MRA commit (listings, images, releases, testers and deobfuscation files)
+sends `changesInReviewBehavior=ERROR_IF_IN_REVIEW`, unless the caller asks Play not to send the
+changes for review, so MRA never cancels a submission already in review. Play's default would cancel it and
 resubmit everything. Two related refusals have their own classifications:
 
 - `changes_in_review`: a submission is in review. Nothing was committed. Wait,

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -28,8 +29,8 @@ def verification_checks(contract: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _run_check(root: Path, argv: list[str], timeout: int) -> tuple[str, int | None, str, str]:
     try:
-        proc = subprocess.run(argv, cwd=root, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=False)
-    except FileNotFoundError as exc:
+        proc = subprocess.run(argv, cwd=root, text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=False)
+    except OSError as exc:
         return "UNAVAILABLE", None, "", str(exc)
     except subprocess.TimeoutExpired as exc:
         stdout = exc.stdout if isinstance(exc.stdout, str) else (exc.stdout or b"").decode(errors="replace")
@@ -60,7 +61,9 @@ def verify(paths: Paths) -> dict[str, Any]:
                 status, code, stdout, stderr = "UNAVAILABLE", None, "", "No executable argv configured for required check."
             else:
                 status, code, stdout, stderr = _run_check(paths.root, command, timeout)
-            digest = sha256_bytes((stdout[-4096:] + "\n" + stderr[-4096:]).encode(errors="replace"))
+            # Durations change on every run; leave them out so identical failures match.
+            text = re.sub(r"\d+(?:\.\d+)?\s*(?:ms|s|sec|seconds)\b", "<t>", stdout[-4096:] + "\n" + stderr[-4096:])
+            digest = sha256_bytes(text.encode(errors="replace"))
             result = {
                 "id": check["id"], "required": bool(check["required"]), "status": status,
                 "returncode": code, "command": command, "output_sha256": digest,

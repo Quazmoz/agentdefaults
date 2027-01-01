@@ -263,6 +263,8 @@ def _build_redactions(edl: dict[str, Any], out: dict[str, Any], duration: float,
             if any(b[0] <= a[0] for a, b in zip(parsed, parsed[1:])):
                 errors.append(f"{label}: keyframe times must be strictly increasing")
                 continue
+            # Endpoints may be up to the tolerance short; stretch them so no edge frame is uncovered.
+            parsed[0], parsed[-1] = (0.0, parsed[0][1]), (dur, parsed[-1][1])
             for (t0, box0), (t1, box1) in zip(parsed, parsed[1:]):
                 swept = _pad_box(_swept_box(box0, box1), padding, width, height)
                 slices.append({"start": at + t0, "end": at + t1, "box": swept})
@@ -502,15 +504,15 @@ def build_render_command(plan: dict[str, Any], output: Path, crf: int, preset: s
         cmd += ["-ss", f"{seg['start']:.6f}", "-t", f"{float(dur) + 0.5:.6f}", "-i", seg["path"]]
         crop = f"crop={seg['crop'][2]}:{seg['crop'][3]}:{seg['crop'][0]}:{seg['crop'][1]}," if seg["crop"] else ""
         if seg["has_video"]:
-            graph.append(f"[{n}:v:0]setpts=PTS-STARTPTS,{crop}scale={W}:{H}:force_original_aspect_ratio=decrease:"
-                         f"force_divisible_by=2,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},"
+            graph.append(f"[{n}:v:0]{crop}scale={W}:{H}:force_original_aspect_ratio=decrease:"
+                         f"force_divisible_by=2,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps}:start_time=0,"
                          # clone-pad so a segment ending at the source's last frame still yields exactly N frames
-                         f"tpad=stop_mode=clone:stop_duration=0.5,trim=end_frame={seg['frames']},format=yuv420p[v{i}]")
+                         f"tpad=stop_mode=clone:stop=-1,trim=end_frame={seg['frames']},format=yuv420p[v{i}]")
         else:
             graph.append(f"color=c=black:s={W}x{H}:r={fps},trim=end_frame={seg['frames']},format=yuv420p[v{i}]")
         d = f"{float(dur):.6f}"
         if seg["has_audio"]:
-            graph.append(f"[{n}:a:0]asetpts=PTS-STARTPTS,aresample={sr},aformat=sample_fmts=fltp:channel_layouts=stereo,"
+            graph.append(f"[{n}:a:0]aresample={sr}:async=1:first_pts=0,aformat=sample_fmts=fltp:channel_layouts=stereo,"
                          f"atrim=end={d},apad=whole_dur={d},afade=t=in:d={SEAM_FADE_S},"
                          f"afade=t=out:st={float(dur) - SEAM_FADE_S:.6f}:d={SEAM_FADE_S}[a{i}]")
         else:
@@ -592,7 +594,7 @@ def build_render_command(plan: dict[str, Any], output: Path, crf: int, preset: s
 
 
 def render(plan: dict[str, Any], output: Path, crf: int, preset: str) -> None:
-    inputs = {Path(s["path"]).resolve() for s in plan["segments"]} | {Path(o["path"]).resolve() for o in plan["overlays"]}
+    inputs = {Path(x["path"]).resolve() for x in plan["segments"] + plan["overlays"] + plan["audio"]}
     if output.resolve() in inputs:
         raise SystemExit(f"refusing to overwrite an input: {output}")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -709,7 +711,10 @@ def qc(path: Path, plan: dict[str, Any] | None, frames_dir: Path | None,
                     issues.append(f"dense privacy sweep would create {count} frames; raise review_step or split the review")
                 else:
                     times |= {min(i * privacy_step, max(info["duration"] - 0.001, 0.0)) for i in range(count)}
-        ordered = sorted(t for t in times if 0 <= t < info["duration"])
+        # Seeking past the last video frame extracts nothing when the audio runs longer.
+        video = info["video"] or {}
+        last = max((video.get("duration") or info["duration"]) - 1 / (video.get("fps") or 30), 0.0)
+        ordered = sorted({min(t, last) for t in times if 0 <= t < info["duration"]})
         if privacy_step is None and len(ordered) > MAX_QC_FRAMES:
             step = len(ordered) / MAX_QC_FRAMES
             ordered = [ordered[int(i * step)] for i in range(MAX_QC_FRAMES)]
@@ -717,10 +722,14 @@ def qc(path: Path, plan: dict[str, Any] | None, frames_dir: Path | None,
         stills = []
         for t in ordered:
             still = frames_dir / f"frame-{t:08.2f}.jpg"
+            still.unlink(missing_ok=True)  # a still left by an earlier run must not pass as this one
             run([need("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{t:.3f}", "-i", str(path),
                  "-frames:v", "1", "-vf", "scale=960:-2", "-q:v", "4", str(still)])
             if still.is_file():
                 stills.append(str(still))
+            else:
+                issues.append(f"no review frame extracted at {t:.2f}s")
+        stills = list(dict.fromkeys(stills))  # names round to 0.01 s
         report["frames"] = stills
         report["privacy_step"] = privacy_step
         report["privacy_frames_generated"] = len(stills) if privacy_step is not None else 0

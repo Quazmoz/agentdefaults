@@ -131,7 +131,7 @@ A composed recommendation must still assign one authoritative owner to each unit
 
 ```text
 high
-  Hard-fit signals are clear, all mandatory gates are resolved, material product claims are current and verified, and weighted evidence coverage is at least 80 percent.
+  Hard-fit signals are clear, all mandatory gates are resolved, material product claims are current and verified, and weighted evidence coverage is at least 80 percent (or the brief's `minimum_evidence_coverage`).
 
 medium
   The category and shortlist are clear, but edition, integration, scale, migration, recovery, licensing, cost, or governance needs validation.
@@ -144,7 +144,7 @@ Never hide uncertainty behind a weighted total. Use `needs_more_evidence` or `pi
 
 ## Shortlist and Scoring Rules
 
-- Keep two to four viable products per capability class by default.
+- Keep two to four viable products per capability class by default, or the brief's `shortlist_limit`.
 - Keep five only when the decision is genuinely close.
 - Include the incumbent when migration cost is material.
 - Eliminate products that fail mandatory requirements before scoring.
@@ -163,7 +163,7 @@ Before analysis, reject or resolve contradictions such as:
 - `self_hosted_required: true` while only SaaS is allowed
 - the same product in both allowed and excluded lists
 - `current_stack_only` with an allowed-product list that excludes every incumbent
-- `migration_tolerance: none` with a requested `migrate`-only output
+- `migration_tolerance: none` with `migration_plan` in `outputs`
 - a required capability class excluded from the allowed capability classes
 
 Do not silently reinterpret contradictory constraints.
@@ -187,118 +187,4 @@ Before finalizing, test at least these counterfactuals:
 
 ## Final Report
 
-### Quick triage
-
-```markdown
-# Automation Platform Triage
-
-## Decision
-- Capability:
-- Recommended posture and product:
-- Confidence:
-- Mandatory blockers:
-- Strongest alternative:
-- Next validation step:
-
-## Assumptions
-```
-
-### Standard or full review
-
-```markdown
-# Automation Platform Selection
-
-## Executive Decision
-- Architecture:
-- Products and editions:
-- Migration posture:
-- Confidence and evidence coverage:
-
-## Assumptions, Decision Horizon, and Evidence Cutoff
-
-## Workload Decomposition
-| Unit | Capability | Control Loop | Target | Lifecycle | Trigger | Source of Truth |
-|---|---|---|---|---|---|---|
-
-## Mandatory Gates
-
-## Product Longlist and Eliminations
-| Product | Capability | Gate Result | Reason or Next Check |
-|---|---|---|---|
-
-## Product Shortlist
-| Unit | Product / Edition | Hosting | Best Fit | Main Gap | Evidence Date |
-|---|---|---|---|---|---|
-
-## Evidence Quality
-
-## Confidence-Aware Product Comparison
-| Criterion | Weight | Candidate | Raw Fit | Confidence | Adjusted Points | Source IDs |
-|---|---:|---|---:|---|---:|---|
-
-## Architecture and Ownership Boundaries
-
-## Execution or Reconciliation Flow
-
-## Handoff Contracts
-
-## Security, Supply Chain, Approval, and Audit Controls
-
-## Failure Recovery, Resume, Compensation, and Rollback
-
-## Migration Economics and Reversibility
-
-## Proof-of-Fit Pilot
-
-## Implementation Backlog
-
-## Rejected Alternatives
-
-## Evidence Ledger and Official Sources
-
-## Unknowns That Could Change the Decision
-```
-
-## Completion Contract
-
-```text
-Status:
-Output depth:
-Decision owner and horizon:
-Brief:
-Automation units:
-Capability classes:
-Candidate policy:
-Primary recommendations:
-Products and editions:
-Composition:
-Migration posture:
-Evidence coverage:
-Mandatory disqualifiers:
-Pilot:
-Validation:
-Assumptions:
-Unknowns:
-Next decision:
-```
-
-## Example Invocation
-
-```text
-Load agents/automation-platform-selection-advisor.md and skills/automation-platform-selection-orchestrator.md. Validate examples/automation-platform-decision-brief.yaml. Decompose and classify the request, compare the incumbent Terraform, Ansible, and Jenkins stack with justified alternatives, use official current evidence, apply mandatory gates before scoring, keep fit separate from confidence, compare migration economics and reversibility, define ownership and handoffs, and produce a proof-of-fit pilot. Use standard output depth unless the request needs only triage or a full architecture review.
-```
-
-## Quality Bar
-
-- Contradictory constraints are surfaced before analysis.
-- Decomposition and capability classification precede product recommendation.
-- Canonical capability identifiers are used.
-- Hard-fit and mandatory gates precede scoring.
-- Each unit has one authoritative owner.
-- The shortlist is small, current, edition-aware, and evidence-backed.
-- Unknown evidence is not scored as product failure.
-- Confidence is supported by evidence coverage.
-- Composition is minimal and explicit.
-- Retain, optimize, augment, migrate, and pilot-first are considered fairly.
-- Security, supply chain, state, inventory, artifacts, workflow history, recovery, migration cost, recurring burden, reversibility, and support ownership are included at the selected depth.
-- The pilot can prove the recommendation wrong.
+Use the Output Contract and Completion Report in `agents/automation-platform-selection-advisor.md` at the selected output depth. Also report the brief path and composition.

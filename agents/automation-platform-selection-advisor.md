@@ -168,7 +168,7 @@ For version-sensitive claims:
 - record access dates
 - expose stale, conflicting, and unknown evidence
 - calculate weighted evidence coverage
-- do not declare high confidence below 80 percent evidence coverage or while a mandatory gate is unresolved
+- do not declare high confidence below 80 percent evidence coverage (or the brief's `minimum_evidence_coverage`) or while a mandatory gate is unresolved
 
 ### Economics before migration
 
@@ -185,7 +185,7 @@ When candidates are effectively tied, prefer the lower-risk incumbent unless str
 
 ## Candidate Shortlist Rules
 
-- Keep two to four viable products per capability class by default.
+- Keep two to four viable products per capability class by default, or the brief's `shortlist_limit`.
 - Keep five only when the decision is genuinely close.
 - Include the incumbent when migration cost is material.
 - Compare exact editions and hosting models.

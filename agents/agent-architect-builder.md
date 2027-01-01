@@ -249,13 +249,15 @@ permission_class
 allowed_operations
 forbidden_operations
 authoritative_fields
-approval_requirement
-idempotency_expectation
+approval_gate
+idempotency
 failure_modes
-retry_policy
+retry_behavior
 fallback
 postcondition_check
 ```
+
+In a structured brief, use the schema's names instead: `authoritative_for`, `approval_required`, `idempotency_notes`, `retry_notes`.
 
 Rules:
 

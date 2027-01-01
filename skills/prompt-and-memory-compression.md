@@ -125,7 +125,7 @@ Report estimates as approximate unless measured with the target model tokenizer.
 
 A good compressed prompt:
 
-- Is shorter by at least 25%
+- Is at least 25% shorter when the original has repetition; otherwise report the smaller saving
 - Preserves behavior-critical rules
 - Keeps exact technical identifiers
 - Removes duplicate rationale

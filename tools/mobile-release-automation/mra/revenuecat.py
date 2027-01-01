@@ -25,16 +25,6 @@ PRODUCT_TYPES = (
     "non_consumable",
     "non_renewing_subscription",
 )
-APP_TYPES = (
-    "play_store",
-    "app_store",
-    "amazon",
-    "mac_app_store",
-    "stripe",
-    "paddle",
-    "roku",
-    "rc_billing",
-)
 
 
 class RevenueCatError(RuntimeError):

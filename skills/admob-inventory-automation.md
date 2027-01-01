@@ -105,7 +105,8 @@ This is the expected case for most accounts. Do not attempt to work around it.
 |---|---|
 | List accounts, apps, ad units; generate reports; probe access | `observe` |
 | Create an ad unit whose id has not shipped | `mutate_reversible` |
-| Create an AdMob app | `mutate_reversible` |
+| Create an unlinked AdMob app | `mutate_reversible` |
+| Create an AdMob app with a store link (`app_store_id`) | `mutate_irreversible`; the link cannot be undone |
 | Create an ad unit intended for an imminent release | `mutate_irreversible` in practice, because the id will ship |
 
 ## Verification

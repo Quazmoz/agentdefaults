@@ -263,6 +263,30 @@ class PromoteTest(unittest.TestCase):
         body = session.body_for("PUT", "/tracks/alpha")
         self.assertEqual(body["releases"][0]["versionCodes"], ["42"])
 
+    def test_promote_skips_a_draft_unless_its_code_is_named(self) -> None:
+        track = {"track": "internal", "releases": [
+            {"status": "draft", "versionCodes": ["43"]}, {"status": "completed", "versionCodes": ["42"]}]}
+        api, _ = client(play_routes(track))
+        self.assertEqual(play.promote(PACKAGE, "internal", "alpha", client=api)["version_codes"], [42])
+        self.assertEqual(
+            play.promote(PACKAGE, "internal", "alpha", version_codes=[43], client=api)["version_codes"], [43])
+
+    def test_every_commit_refuses_to_cancel_a_review_by_default(self) -> None:
+        api, session = client(play_routes())
+        with api.edit(commit=True):
+            pass
+        commit = next(call for call in session.calls if ":commit" in call["url"])
+        self.assertEqual(commit["params"]["changesInReviewBehavior"], "ERROR_IF_IN_REVIEW")
+
+    def test_network_failure_is_a_play_error_with_unknown_outcome(self) -> None:
+        import requests
+
+        api, session = client(play_routes())
+        with patch.object(session, "request", side_effect=requests.ReadTimeout("slow")):
+            with self.assertRaises(play.PlayError) as caught:
+                api._request("POST", "/edits", "create edit")
+        self.assertEqual(caught.exception.classification, "outcome_unknown")
+
     def test_refuses_to_promote_an_empty_track(self) -> None:
         api, session = client(play_routes({"track": "internal", "releases": []}))
         with self.assertRaises(play.PlayError):

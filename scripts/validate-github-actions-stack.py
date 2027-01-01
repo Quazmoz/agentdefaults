@@ -28,7 +28,6 @@ ROUTING_FILES = [
     "INDEX.md",
     "README.md",
     "agents/README.md",
-    "CLAUDE.md",
     ".github/copilot-instructions.md",
     "docs/tool-integration-guide.md",
 ]
@@ -325,7 +324,7 @@ def check_routing(failures: list[str]) -> None:
         text = read(path)
         if agent_ref not in text:
             failures.append(f"{path}: missing GitHub Actions agent route {agent_ref}")
-        if path in {"AGENTS.md", "ENGINEERING_AGENTS_INDEX.md", "CLAUDE.md", ".github/copilot-instructions.md"} and skill_ref not in text:
+        if path in {"AGENTS.md", "ENGINEERING_AGENTS_INDEX.md", ".github/copilot-instructions.md"} and skill_ref not in text:
             failures.append(f"{path}: missing GitHub Actions skill route {skill_ref}")
 
 

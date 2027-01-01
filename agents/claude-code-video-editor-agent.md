@@ -121,7 +121,7 @@ Trigger this mode when the user requests removal/redaction of personal or geogra
 - Redactions are output-timeline EDL entries and are applied after graphics/b-roll. Use padding. For moving/scrolling data, provide keyframes spanning the entire interval; the renderer uses conservative swept rectangles between keyframes rather than optimistic point tracking.
 - If reliable redaction would destroy the useful visual or tracking cannot be bounded safely, cut the section.
 - Run dense privacy-frame extraction with `edl.py qc --frames <dir> --privacy-step 0.5` (or a stricter cadence when needed) and inspect every generated privacy frame in batches. Dense frames supplement actual playback/continuous inspection where available; they are not permission to ignore sub-cadence flashes.
-- The EDL `privacy.required` gate must remain true until final verification. Set `visual_reviewed` and `transcript_reviewed` only after those reviews actually happened, and make `privacy.reviews` cover the complete retained output. `edl.py plan` fails on coverage gaps.
+- The EDL `privacy.required` gate must remain true until final verification. Set `visual_reviewed` and `transcript_reviewed` only after those reviews actually happened, and make `privacy.reviews` cover the complete retained output. `edl.py plan` fails on coverage gaps. Review renders come from a `required=false` draft copy of the EDL (skill section 4.5.1); the deliverable always renders from the gated EDL.
 - Re-run the privacy sweep on the final composited render after overlays/graphics/redactions change. A clean rough cut does not prove a clean final render.
 - Privacy notes identify only the category and time range (for example `email address` or `location indicator`). Never copy the sensitive value into logs, prompts, filenames, or review notes.
 
@@ -139,7 +139,7 @@ A privacy-required edit is not complete while any retained interval is unreviewe
 
 A render is not good because FFmpeg exited 0. Before calling any review render ready:
 
-- `edl.py qc` reports no issues. That covers the streams present, planned duration, resolution, fps, audio/video stream lengths, black and silence ranges, and integrated loudness and true peak.
+- `edl.py qc` reports no `issues` (streams present, planned duration, resolution, fps, audio/video stream lengths), and you have read its `review` list (black and silence ranges, true peak above -1 dBFS) and compared `integrated_lufs` with the EDL target. Those do not fail `qc`.
 - The extracted stills have been viewed: hook, every overlay, a sample of seams, and the ending.
 - When privacy is required, dense privacy frames and redaction boundaries have been viewed for the complete retained output, and the final render passes the EDL privacy coverage gate.
 - Every `plan` warning for an `inside word` or `active audio` seam is resolved or listed as unverified in `work/review-notes.md`.

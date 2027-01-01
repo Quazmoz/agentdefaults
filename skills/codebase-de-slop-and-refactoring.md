@@ -649,23 +649,7 @@ Remove these before completion.
 
 ## Output Contract
 
-Return:
-
-```text
-BASELINE
-COMPATIBILITY SURFACE
-FINDINGS (P0-P3 with evidence)
-EVIDENCE / CONFIDENCE
-INVARIANTS
-CHANGES
-COMMENT / ARTIFACT RECONCILIATION
-VERIFICATION
-UNVERIFIED
-MAINTENANCE DELTA
-RISKS
-```
-
-For audit-only work, `CHANGES` must say `none`.
+Use the Output Contract in `agents/codebase-maintenance-engineer.md`. For audit-only work, `IMPLEMENTED` must say `none`.
 
 ## Completion Criteria
 

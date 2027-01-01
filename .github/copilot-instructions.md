@@ -49,13 +49,11 @@ Materially cross-domain AI + platform
 
 Preserve specialist routing to `agents/kubernetes-homelab-engineer.md`, `agents/github-actions-engineer.md`, `agents/devsecops-security-engineer.md`, `agents/devops-documentation-engineer.md`, `agents/codebase-maintenance-engineer.md`, `agents/mobile-release-automation-engineer.md`, `agents/agent-architect-builder.md`, and `agents/automation-platform-selection-advisor.md`.
 
-For GitHub Actions work, inspect the event trust boundary, repository/org Actions settings when material, reusable-workflow call chain, `GITHUB_TOKEN`/secret/OIDC scope, runner trust, cache/artifact producer-consumer trust, and actual run evidence before mutation or completion claims. Treat fork/Dependabot restrictions, `pull_request_target`, privileged `workflow_run`, mutable `uses:` references, reusable-workflow permission contracts, self-hosted runners, and consequential reruns as explicit risk surfaces.
+Each canonical profile holds its own trust boundaries, platform limits and evidence rules. Read the selected profile before planning or mutating anything.
 
-For mobile release/monetization work, establish platform capability before planning. The AdMob API accepts OAuth user credentials only and rejects service accounts, and its app and ad-unit creation methods are limited access gated per AdMob account by Google; probe before promising AdMob automation and report a 403 as a platform constraint rather than a retryable error. Respect cross-platform dependency ordering, preserve artifact identity through track promotion, require explicit authorization for each irreversible store mutation, and read platform state back before claiming an outcome.
+For AdMob, probe account access before promising automation: the API rejects service accounts, and Google gates its create methods per account.
 
-For `Quazmoz/K8SHomelab`, also read that target repo's current `AGENTS.md`, obey its Graft-first context workflow when available, and load only the task-relevant target-repo `.github/skills/*/SKILL.md` files.
-
-For codebase-maintenance work, fingerprint the target repository's actual language/framework/build/test/static-analysis toolchain before editing. Preserve behavior and external contracts by default, require evidence for risky dead-code/dependency removal, reconcile stale comments in touched code, and perform a final second-pass review for fresh agent-generated slop.
+For `Quazmoz/K8SHomelab`, also read that target repo's current `AGENTS.md`, obey the context-graph workflow it defines, and load only the task-relevant target-repo `.github/skills/*/SKILL.md` files.
 
 ## Bounded Completion Workflow
 

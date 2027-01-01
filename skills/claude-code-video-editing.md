@@ -139,7 +139,7 @@ python3 tools/video/edl.py qc "$P/renders/rough-v1.mp4" --frames "$P/renders/qc/
 
 `render` refuses to overwrite an input. It writes `<output>.json`, a timeline sidecar mapping output time to source time for that exact render.
 
-`qc` exits non-zero on hard issues: missing streams, duration, resolution, or fps not matching the plan, or audio and video stream lengths differing by more than 0.1 s. It also lists black and silence ranges and loudness for review.
+`qc` exits non-zero on hard issues: missing streams, duration, resolution, or fps not matching the plan, or audio and video stream lengths differing by more than 0.05 s. It also lists black and silence ranges and loudness for review.
 
 View the stills it writes. Rendering 4K sources at 1080p output works as a proxy review cut. Use native resolution only for the final render.
 
@@ -159,6 +159,20 @@ For moving/scrolling information, keyframe `at` values are relative to the redac
 
 Set `privacy.required=true`, keep `visual_reviewed=false` and `transcript_reviewed=false` until the corresponding reviews actually happen, and use `privacy.reviews` to record reviewed output intervals without copying sensitive values.
 
+```json
+"redactions": [
+  {"label": "email address", "mode": "blur", "at": 12.0, "duration": 4.0, "box": [x, y, w, h], "padding": 8},
+  {"label": "account id", "at": 30.0, "duration": 2.0,
+   "keyframes": [{"at": 0, "box": [x, y, w, h]}, {"at": 2.0, "box": [x, y, w, h]}]}
+],
+"privacy": {"required": true, "review_step": 0.5, "visual_reviewed": false, "transcript_reviewed": false,
+            "reviews": [{"start": 0, "end": 60, "status": "clear", "method": "0.5 s frames viewed"}]}
+```
+
+`label` and `review_step` (0.1 to 1.0) are required. `mode` defaults to `blur` and `padding` to 8.
+
+`render` and `captions` refuse to run while this gate is incomplete, the same as `plan`. To get a file to review, copy the EDL to `work/edit.privacy-draft.json`, set only `privacy.required=false` in the copy, and render that as `renders/privacy-draft-vN.mp4`. Keep the draft local and never deliver it. Record the reviews in `work/edit.json`, then render the deliverable from `work/edit.json`. If cuts, overlays, layout, or redactions change, reset both reviewed flags to `false` and repeat with a new draft.
+
 ### 4.5.2 Audit spoken content
 
 Search/read every retained transcript for the user's prohibited categories/terms plus contextual variants. A location-removal request is semantic: remove direct mentions and surrounding wording that still discloses the location.
@@ -167,11 +181,11 @@ Set `privacy.transcript_reviewed=true` only after this pass.
 
 ### 4.5.3 Audit visuals densely
 
-Render the rough cut, then:
+Render the privacy draft (4.5.1), then:
 
 ```bash
-python3 tools/video/edl.py qc "$P/renders/rough-v1.mp4" --edl "$P/work/edit.json" \
-  --frames "$P/work/privacy-frames/rough-v1" --privacy-step 0.5
+python3 tools/video/edl.py qc "$P/renders/privacy-draft-v1.mp4" --edl "$P/work/edit.json" \
+  --frames "$P/work/privacy-frames/privacy-draft-v1" --privacy-step 0.5
 ```
 
 Inspect **every generated privacy frame**, in batches. Also inspect/play intervals where notifications, scrolling, tab switching, terminal output, account menus, file paths, maps/weather/time-zone content, or other short-lived sensitive surfaces could appear. Dense cadence sampling does not prove safety for a flash shorter than the cadence.
@@ -184,7 +198,7 @@ Run `python3 tools/video/edl.py plan "$P/work/edit.json"`. The plan must fail wh
 
 ### 4.5.4 Final privacy gate
 
-After graphics, evidence b-roll, layout changes, and redactions are all present, render the final review cut and repeat the dense privacy sweep. Verify the beginning/middle/end of every redaction and every moving-redaction slice.
+After graphics, evidence b-roll, layout changes, and redactions are all present, render a new privacy draft of the full composite and repeat the dense privacy sweep. Then render the deliverable from `work/edit.json` and sweep it once more. Verify the beginning/middle/end of every redaction and every moving-redaction slice.
 
 Do not reuse a rough-cut privacy approval after compositing changed. If any user-prohibited context remains or a region cannot be conclusively cleared, redact/cut it and re-run the affected review range.
 

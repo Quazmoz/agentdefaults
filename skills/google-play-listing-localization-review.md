@@ -234,6 +234,12 @@ If the operator later approves a specific locale/version of the recommendation:
 6. read the listing back from Play, and verify Console/publication status separately;
 7. report the exact locale and resulting fields.
 
+For two or more locales of one app, avoid running `listing-update` or `listing-create`
+once per locale: the first commit can start a review, and Play may then refuse the
+next. Prefer one `play_submit_release` call with `listings` for every approved locale
+(a new locale needs `title`, `shortDescription` and `fullDescription`). Confirm in
+the dry run's live read that each new locale is still absent.
+
 Approval for one locale does not authorize another locale.
 
 ## Completion Criteria

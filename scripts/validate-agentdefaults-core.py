@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, Iterable
 import json
 import re
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -691,8 +692,14 @@ def should_check_link(target: str) -> bool:
 
 def check_links() -> int:
     failures: list[str] = []
-    for md in ROOT.rglob("*.md"):
-        if ".git" in md.parts or "node_modules" in md.parts:
+    # Ask git for the files so ignored local output (audits, caches) is never validated.
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*.md"],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+    ).stdout
+    for name in filter(None, listed.split("\0")):
+        md = ROOT / name
+        if not md.is_file():  # deleted in the worktree but still in the index
             continue
         text = md.read_text(encoding="utf-8")
         for target in re.findall(r"\[[^\]]+\]\(([^)]+)\)", text):
@@ -709,6 +716,21 @@ def check_links() -> int:
     return 0
 
 
+def check_directory_indexes() -> int:
+    """Every canonical agent and skill must be discoverable from its directory README."""
+    failures = [
+        f"{directory}/README.md does not list {path.name}"
+        for directory in ("agents", "skills")
+        for index in [(ROOT / directory / "README.md").read_text(encoding="utf-8")]
+        for path in sorted((ROOT / directory).glob("*.md"))
+        if path.name != "README.md" and f"({path.name})" not in index
+    ]
+    if failures:
+        return print_fail("directory indexes", failures)
+    print("PASS: agents/ and skills/ README indexes are complete")
+    return 0
+
+
 def main() -> int:
     print("AgentDefaults validation")
     print("========================")
@@ -720,6 +742,7 @@ def main() -> int:
         + check_agent_builder_stack()
         + check_automation_platform_stack()
         + check_links()
+        + check_directory_indexes()
     )
     if failures:
         print("\nResult: FAIL")

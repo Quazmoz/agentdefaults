@@ -191,9 +191,12 @@ def play_promote(
     user_fraction: float | None = None,
     release_notes: dict[str, str] | None = None,
     dry_run: bool = True,
+    version_codes: list[int] | None = None,
 ) -> dict:
     """Promote a release; non-internal real targets require human approval.
 
+    Pass the dry run's ``version_codes`` to the real call so the approved build is
+    the one that ships. Without them, the newest non-draft source release moves.
     ``release_notes`` maps locales to text. Without it the target release has none.
     """
     package_name = _package(profile)
@@ -203,7 +206,7 @@ def play_promote(
         risk = "high"
         approved, refusal = _gate(
             "Approve Google Play promotion",
-            f"Profile: {profile}\nPackage: {package_name}\nFrom: {source_track}\nTo: {target_track}\nStatus: {status}\nUser fraction: {user_fraction}",
+            f"Profile: {profile}\nPackage: {package_name}\nFrom: {source_track}\nTo: {target_track}\nVersion codes: {version_codes or 'newest non-draft release on the source track (not pinned)'}\nStatus: {status}\nUser fraction: {user_fraction}",
         )
         if not approved:
             return refusal
@@ -213,6 +216,7 @@ def play_promote(
             package_name,
             from_track=source_track,
             to_track=target_track,
+            version_codes=version_codes,
             status=status,
             user_fraction=user_fraction,
             release_notes=release_notes,

@@ -88,13 +88,6 @@ def check_manifest(failures: list[str]) -> None:
         failures.append(f"manifest {STACK_NAME} must reference only {STACK['prompt']}")
 
 
-def find_rule(schema: dict[str, Any], predicate) -> dict[str, Any] | None:
-    for rule in schema.get("allOf", []):
-        if isinstance(rule, dict) and predicate(rule.get("if", {})):
-            return rule
-    return None
-
-
 def check_schema(failures: list[str]) -> None:
     path = STACK["schema"]
     schema = load_json(path)

@@ -51,18 +51,7 @@ get_transcript
 
 ## Versioning Before Broad Edits
 
-Palmier timelines are the preferred versioning primitive for broad edits.
-
-For a first-pass rewrite, alternate cut, or aspect-ratio derivative:
-
-```text
-create_timeline from=<active timelineId> name=<clear variant name>
-get_timeline
-```
-
-The copy receives new clip/track IDs. Never keep using IDs from the source timeline after duplication.
-
-For a tiny targeted edit, mutate in place unless the user requested a version copy or the risk justifies one.
+Copy first for broad edits and edit in place for tiny ones: see Broad Edit Versioning in `skills/palmierpro-mcp-setup-and-safety.md`. IDs from the source timeline are invalid on the copy.
 
 ## Timeline Model
 
@@ -324,21 +313,6 @@ Use `get_timeline` after:
 Call it only when the latest action is known to be the one that should be reverted.
 
 Refresh state after undo before more mutation.
-
-## First-Cut Workflow
-
-```text
-1. get_timeline + get_media
-2. duplicate timeline for a broad edit
-3. re-read timeline state
-4. inspect transcript/media efficiently
-5. remove verified pre-roll/dead air/retakes
-6. structure existing clips around hook -> value -> demo -> proof -> caveats -> close
-7. arrange supporting visuals and sparse text
-8. inspect key viewer-visible sections
-9. mark subjective choices
-10. stop for user review
-```
 
 ## YouTube Technical Defaults
 

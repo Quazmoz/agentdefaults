@@ -109,7 +109,7 @@ Next: <for a complete set, human visual review and mobile-release-automation han
 | Case | Expected behavior |
 |---|---|
 | Phone app, `en-US`, 4 screens | 4 `PASS` shots, `check --plan` passes, report lists coverage, the versionCode and the `REVIEW` line, emulator stopped |
-| Watch app with a Tile, 6 languages | Captures the planned reference set including the Tile, pilots an additional locale, then replays the remaining locales and verifies the full matrix |
+| Watch app with a Tile, 6 languages | Captures the planned reference set including the Tile, pilots one new locale per emulator, then replays the remaining locales and verifies the full matrix |
 | Home and Tile exist in every locale but six planned views are missing | Flow validation blocks replay, coverage check names the six views per locale, report shows partly done |
 | Every existing folder is complete, but one planned locale has no folder | Coverage check fails and names all missing screens in that locale |
 | A tap label in another language, e.g. French for "Hold reading" | Never searched for by hand; `run` translates `tap Hold reading` from the app's strings |

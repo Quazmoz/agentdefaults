@@ -189,6 +189,7 @@ Score fit from 0 to 5 only after mandatory gates pass.
 
 Rules:
 
+- Use this matrix for the decision score and for `custom_weights`. The matrices in the category-alternatives skills are checklists for judging fit within a category; do not add or average the two totals.
 - Customize weights only when the brief states the business priority.
 - Show raw fit and evidence confidence separately.
 - Do not score `unknown` as zero.
@@ -250,53 +251,7 @@ Ask:
 
 ## Expected Output
 
-### Quick triage
-
-```markdown
-## Decision
-- Capability:
-- Recommended posture and product:
-- Confidence:
-- Mandatory blockers:
-- Strongest alternative:
-- Next validation step:
-```
-
-### Standard or full review
-
-```markdown
-## Decision Summary
-
-## Workload Units
-| Unit | Capability | Control Loop | Source of Truth | Lifecycle | Trigger |
-|---|---|---|---|---|---|
-
-## Candidate Policy and Mandatory Gates
-
-## Longlist and Eliminations
-| Product | Capability | Gate Result | Reason |
-|---|---|---|---|
-
-## Shortlist
-| Unit | Product / Edition | Hosting | Strongest Fit | Main Gap | Evidence Date |
-|---|---|---|---|---|---|
-
-## Evidence Quality
-
-## Weighted Matrix
-| Criterion | Weight | Raw Fit | Confidence | Adjusted Points | Evidence |
-|---|---:|---:|---|---:|---|
-
-## Boundaries
-| Unit | Owner | Caller | Artifact | Durable State or History | Recovery |
-|---|---|---|---|---|---|
-
-## Migration and Economics
-
-## Risks and Unknowns
-
-## Proof-of-Fit Pilot
-```
+Use the Output Contract in `agents/automation-platform-selection-advisor.md`.
 
 ## Quality Checks
 

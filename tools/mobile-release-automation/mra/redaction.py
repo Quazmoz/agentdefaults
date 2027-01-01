@@ -51,12 +51,13 @@ _SENSITIVE_SUFFIXES = (
 
 # Conservative string patterns for the credential formats this toolkit handles.
 _PATTERNS = (
+    re.compile(r"(?<![\w-])(?:ya29\.|GOCSPX-|1//)[A-Za-z0-9._/-]{8,}"),
     re.compile(r"(?i)(authorization\s*[:=]\s*(?:bearer|basic)\s+)[^\s,}\]]+"),
     re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"),
     re.compile(r"\bsk_[A-Za-z0-9._-]{8,}\b"),
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----.*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----", re.DOTALL),
     re.compile(
-        r'(?i)("(?:access_token|refresh_token|id_token|client_secret|private_key|signing_secret|api_key|apikey|password|authorization_header|authorizationHeader|bws_access_token|bwsAccessToken|service_account_credentials_json|serviceAccountCredentialsJson|play_service_account_credentials_json|playServiceAccountCredentialsJson|oauth_token|secret_key|secret_value|token|secret|credentials|service_account_json|clientSecret|accessToken|refreshToken|idToken|privateKey|apiKey|signingSecret)"\s*:\s*")[^"]*(")'
+        r'(?i)("(?:access_token|refresh_token|id_token|client_secret|private_key|signing_secret|api_key|apikey|password|authorization_header|authorizationHeader|bws_access_token|bwsAccessToken|service_account_credentials_json|serviceAccountCredentialsJson|play_service_account_credentials_json|playServiceAccountCredentialsJson|oauth_token|secret_key|secret_value|token|secret|credentials|service_account_json|clientSecret|accessToken|refreshToken|idToken|privateKey|apiKey|signingSecret)"\s*:\s*")(?:\\.|[^"\\])*(")'
     ),
     # Same keys as Python-repr-style single-quoted string values.
     re.compile(
