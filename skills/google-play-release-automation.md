@@ -94,6 +94,26 @@ If the artifact would change, it is not a promotion. Preserve package name, vers
 - A new offer is created in `DRAFT` and must be activated before new subscribers see it.
 - Price and billing terms are user-visible and constrained after activation. Creating or activating any of these is `mutate_irreversible`.
 
+## Play Billing reliability
+
+### Client lifecycle
+
+- Confirm the Billing Library actually resolved on the shipped variant. For a client with automatic service reconnection enabled, run `startConnection()` once on initial use and wait for its successful callback. Share the pending setup among concurrent callers. Keep the setup independent of an individual screen or caller cancellation. End the client when its owner is destroyed and create a fresh instance after `CLOSED`.
+- After the initial success, let asynchronous Billing API calls trigger automatic reconnection. `isReady` cannot prove initial setup with auto reconnect enabled, and requiring `CONNECTED` before every query prevents the query from triggering reconnect. Handle the operation's returned status, including transient failures that remain after the library retries. Clients without automatic reconnection require explicit reconnection and a readiness check. [Android Billing integration](https://developer.android.com/google/play/billing/integrate) · [Billing error handling](https://developer.android.com/google/play/billing/errors).
+- Obtain fresh eligible ProductDetails and launch checkout on the main thread with a live Activity. Recheck eligibility and the displayed price before launch. Keep one checkout attempt active until the launch fails, Play reports a result, or a bounded lifecycle recovery reconciles the attempt. Handle synchronous failures and delayed or duplicate callbacks. Successful launch only opens the Play flow.
+
+### Purchase and entitlement
+
+- Match modern `Purchase.getProductsList()` line-item IDs on Billing versions that expose them. Use the older accessor for payloads that genuinely lack modern line items. Conflicting or malformed modern line items must not become an ownership grant through legacy fallback. Require the expected package and product and a nonblank token. A structurally valid token is still subject to the app's purchase verification policy. Use server-side verification and token-based idempotency where the app has that trust boundary. [Purchase API](https://developer.android.com/reference/com/android/billingclient/api/Purchase) · [Google Play fraud and abuse guidance](https://developer.android.com/google/play/billing/security).
+- Grant and acknowledge only verified `PURCHASED` transactions. Retry failed acknowledgment idempotently. Query current inventory after setup, on foreground return, and on explicit restore as appropriate. Inventory must be successful, complete, and current before it clears pending or revokes access under the app's existing policy. An unrelated callback, timeout, or failed query cannot settle ownership. Keep cached access and separately verified lifetime or grandfathered access according to the approved offline policy.
+- Keep unknown ownership, authoritative non-ownership, previously verified ownership, and pending payment distinct. Guard against stale responses replacing newer verified results. Do not derive entitlement policy from a unit test fixture or an unsupported historical cutoff.
+- For paired devices, document which device or service owns the entitlement decision. Propagate only the reduced access state to authorized peers. Keep reconciliation on reconnect and cold start and reject delayed or out-of-order state before applying it. Never transmit purchase tokens to a companion for display.
+
+### Qualification
+
+- Exercise first use, overlapping setup, disconnect and recovery, checkout admission and cancellation, pending completion and disappearance, restore, acknowledgment, authoritative revocation, transient failure, wrong identity, legacy payloads, and recreation. Use fake clients and deterministic callbacks to exercise ordering. Add device evidence for visible paywall recovery and paired transport. Record the exact candidate SHA and the commands, test counts and artifacts that support it.
+- Keep Play-delivered license-tester evidence separate from deterministic and sideloaded checks. A production release requires the applicable real Play purchase, cancellation, decline, delayed payment, acknowledgment, restore, existing-customer and revocation scenarios. Record unavailable scenarios as release blockers. [Google Play Billing test guide](https://developer.android.com/google/play/billing/test).
+
 ## Store Image Capability
 
 The public Android Publisher [AppImageType enum](https://developers.google.com/android-publisher/api-ref/rest/v3/AppImageType)
