@@ -470,6 +470,8 @@ ignored, and Graft's generated hook shims must be re-localized after each
 \`graft init\`. Run bootstrap before using Graft or opting into native Ponytail modes in a fresh clone; ordinary agent sessions can proceed without it.
 It is convergent — a second run changes nothing.
 
+Bootstrap refuses to run in a checkout that has \`.trail/\`, because Trail replaced Graft and manages the same files. There, install only the locked dependencies for native Ponytail: \`npm ci --no-audit --no-fund --prefix .agent-tools/ponytail-graft\`.
+
 ## Canonical Graft invocation
 
 \`\`\`bash

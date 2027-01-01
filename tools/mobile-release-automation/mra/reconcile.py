@@ -7,11 +7,12 @@ rejected before any vendor call is made.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any
 
 from . import admob, auth, config, play, play_management, redaction
 from . import revenuecat as rc_module
-from . import revenuecat_management
+from . import revenuecat_cli, revenuecat_management
 
 
 class ReconcileError(RuntimeError):
@@ -82,8 +83,12 @@ def snapshot_profile(
     *,
     include_reviews: bool = False,
     platforms: set[str] | None = None,
+    account_cache: dict[Any, Any] | None = None,
 ) -> dict[str, Any]:
     """Collect authoritative current state without mutating any vendor.
+
+    ``account_cache`` shares account-wide reads between profiles in one audit run.
+    Failed reads are not cached. Never reuse a cache across mutations.
 
     With no explicit platform set, audit only vendors represented by persisted
     profile identifiers. Desired-state planning passes its requested vendors so
@@ -91,6 +96,13 @@ def snapshot_profile(
     """
     profile = config.load_profile(profile_slug)
     selected_platforms = set(platforms) if platforms is not None else _configured_platforms(profile)
+    cache = {} if account_cache is None else account_cache
+
+    def once(key: Any, read: Callable[[], Any]) -> Any:
+        if key not in cache:
+            cache[key] = read()
+        return cache[key]
+
     snapshot: dict[str, Any] = {
         "profile": config.public_profile(profile),
         "play": {"status": "not_configured"},
@@ -117,7 +129,7 @@ def snapshot_profile(
     if "revenuecat" in selected_platforms:
         def rc_state() -> dict[str, Any]:
             client = _rc_client(profile)
-            state: dict[str, Any] = {"projects": client.list_projects()}
+            state: dict[str, Any] = {"projects": once("rc_projects", client.list_projects)}
             if profile.revenuecat_project_id:
                 project_id = profile.revenuecat_project_id
                 wiring = client.inspect_wiring(project_id)
@@ -135,21 +147,26 @@ def snapshot_profile(
                 )
             return state
 
-        snapshot["revenuecat"] = _safe(rc_state)
+        def rc_reads() -> dict[str, Any]:
+            with revenuecat_cli.verified_reads():
+                return rc_state()
+
+        snapshot["revenuecat"] = _safe(rc_reads)
 
     # Desired-state setup may explicitly request AdMob discovery before IDs are
     # bound, but ordinary audits must not infer AdMob usage from a Play package.
     if "admob" in selected_platforms:
         def admob_state() -> dict[str, Any]:
             client = admob.AdMobClient(profile.admob_publisher_id)
+            apps = client.list_apps()
             return {
-                "apps": client.list_apps(),
+                "apps": apps,
                 "ad_units": client.list_ad_units(),
-                "approval": client.app_approval_summary(),
-                "capabilities": client.capability_matrix(),
+                "approval": client.app_approval_summary(apps),
+                "capabilities": client.capability_matrix(inventory_read=True),
             }
 
-        snapshot["admob"] = _safe(admob_state)
+        snapshot["admob"] = _safe(lambda: once(("admob", profile.admob_publisher_id), admob_state))
 
     return snapshot
 
@@ -695,10 +712,14 @@ def verify_profile(profile_slug: str, desired: dict[str, Any]) -> dict[str, Any]
     }
 
 
-def audit_profile(profile_slug: str) -> dict[str, Any]:
+def audit_profile(
+    profile_slug: str, *, account_cache: dict[Any, Any] | None = None
+) -> dict[str, Any]:
     """Audit one app across profile, Play, RevenueCat, and AdMob state."""
     profile = config.load_profile(profile_slug)
-    snapshot = snapshot_profile(profile_slug, include_reviews=True)
+    snapshot = snapshot_profile(
+        profile_slug, include_reviews=True, account_cache=account_cache
+    )
     findings: list[dict[str, Any]] = []
 
     def finding(severity: str, code: str, platform: str, detail: str, **extra: Any) -> None:
@@ -833,9 +854,10 @@ def audit_portfolio() -> dict[str, Any]:
     """Audit all configured MRA profiles while isolating failures per app."""
     results: dict[str, Any] = {}
     totals: dict[str, int] = {}
+    account_cache: dict[Any, Any] = {}
     for slug in sorted(config.load_profiles()):
         try:
-            result = audit_profile(slug)
+            result = audit_profile(slug, account_cache=account_cache)
         except Exception as error:  # noqa: BLE001
             result = {
                 "profile": slug,

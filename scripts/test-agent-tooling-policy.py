@@ -97,5 +97,17 @@ class ToolingTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout), [str(root / ".claude"), str(root / SIDECAR / "state/config"), None])
 
+    @unittest.skipUnless(shutil.which("node"), "Node.js unavailable; bootstrap guard unverified")
+    def test_bootstrap_refuses_a_trail_checkout_before_changing_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            shutil.copytree(ROOT / SIDECAR, root / SIDECAR, ignore=shutil.ignore_patterns("node_modules", "state"))
+            (root / ".trail").mkdir()
+            before = sorted(root.rglob("*"))
+            result = subprocess.run(["node", str(root / SIDECAR / "bootstrap.cjs")], capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("managed by Trail", result.stderr)
+            self.assertEqual(sorted(root.rglob("*")), before)
+
 if __name__ == "__main__":
     unittest.main()

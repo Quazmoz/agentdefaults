@@ -113,13 +113,11 @@ These are the parts of the repository you can execute. They are **separate** fro
 | **Video helpers** (`tools/video/`) | Transcription and FFmpeg edit/EDL/QC utilities | [Claude video workflow](docs/quickstarts/claude-video-editing.md); [video tool tests](tools/video/test_video_tools.py) |
 | **Validators** (`scripts/validate-*.py`) | Check AgentDefaults contracts, wrappers, and stacks | [Scripts and validation guide](scripts/README.md) |
 
-**Ponytail + Graft in this checkout:** install local dependencies and regenerate ignored runtime state after each fresh clone, *only if you intend to use that stack*. Requires Node.js/npm:
+**Ponytail in this checkout:** Trail replaced Graft here, so `bootstrap.cjs` refuses to run. Install the locked dependencies *only if you want the optional native Ponytail modes*. Requires Node.js/npm:
 
 ```bash
 # From the agentdefaults root:
-node .agent-tools/ponytail-graft/bootstrap.cjs
-# Use this repo-pinned launcher, not a global graft binary:
-node .agent-tools/ponytail-graft/bin/graft.cjs --help
+npm ci --no-audit --no-fund --prefix .agent-tools/ponytail-graft
 ```
 
 To install or repair Ponytail + Graft in **another repository**, use the tested [cross-repo handoff](prompts/ponytail-graft/CROSS_REPO_HANDOFF.md) and pass an explicit `TARGET_DIR`; do not blindly copy this checkout's generated hooks.

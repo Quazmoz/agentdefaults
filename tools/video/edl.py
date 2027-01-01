@@ -652,6 +652,28 @@ def srt(cues: list[tuple[float, float, str]]) -> str:
 
 # --- QC ----------------------------------------------------------------------
 
+def sweep_frames(path: Path, step: float, frames_dir: Path) -> dict[int, Path]:
+    """Extract the first frame at or after every multiple of step in one decode, keyed by multiple.
+
+    One seek per frame starts an ffmpeg process each time. Returns {} if the output cannot be
+    matched to timestamps, and omits multiples with no frame; the caller seeks those instead.
+    """
+    for old in frames_dir.glob("sweep-*.jpg"):
+        old.unlink()
+    bucket = f"floor(%s/{step}+0.000001)"
+    select = f"isnan(prev_selected_t)+gt({bucket % 't'},{bucket % 'prev_selected_t'})"
+    proc = run([need("ffmpeg"), "-hide_banner", "-nostats", "-y", "-i", str(path), "-map", "0:v:0",
+                "-vf", f"select='{select}',showinfo,scale=960:-2", "-fps_mode", "passthrough", "-q:v", "4",
+                str(frames_dir / "sweep-%06d.jpg")])
+    shown = [float(t) for t in re.findall(r"Parsed_showinfo.*?\bpts_time:\s*(-?[\d.]+)", proc.stderr)]
+    files = sorted(frames_dir.glob("sweep-*.jpg"))
+    if proc.returncode != 0 or len(shown) != len(files):
+        for file in files:
+            file.unlink()
+        return {}
+    return {int(t / step + 1e-6): file for t, file in zip(shown, files)}
+
+
 def qc(path: Path, plan: dict[str, Any] | None, frames_dir: Path | None,
        privacy_step: float | None = None) -> dict[str, Any]:
     info = probe(path)
@@ -711,24 +733,32 @@ def qc(path: Path, plan: dict[str, Any] | None, frames_dir: Path | None,
                     issues.append(f"dense privacy sweep would create {count} frames; raise review_step or split the review")
                 else:
                     times |= {min(i * privacy_step, max(info["duration"] - 0.001, 0.0)) for i in range(count)}
-        # Seeking past the last video frame extracts nothing when the audio runs longer.
+        # A seek returns the next frame, so aim half a frame before the last one; past it there is nothing.
         video = info["video"] or {}
-        last = max((video.get("duration") or info["duration"]) - 1 / (video.get("fps") or 30), 0.0)
+        last = max((video.get("duration") or info["duration"]) - 1.5 / (video.get("fps") or 30), 0.0)
         ordered = sorted({min(t, last) for t in times if 0 <= t < info["duration"]})
         if privacy_step is None and len(ordered) > MAX_QC_FRAMES:
             step = len(ordered) / MAX_QC_FRAMES
             ordered = [ordered[int(i * step)] for i in range(MAX_QC_FRAMES)]
         frames_dir.mkdir(parents=True, exist_ok=True)
         stills = []
+        sweep = sweep_frames(path, privacy_step, frames_dir) if privacy_step and len(ordered) <= MAX_PRIVACY_QC_FRAMES else {}
         for t in ordered:
             still = frames_dir / f"frame-{t:08.2f}.jpg"
             still.unlink(missing_ok=True)  # a still left by an earlier run must not pass as this one
+            multiple = round(t / privacy_step) if sweep else 0
+            if multiple in sweep and abs(t - multiple * privacy_step) < 1e-6:
+                sweep.pop(multiple).replace(still)
+                stills.append(str(still))
+                continue
             run([need("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y", "-ss", f"{t:.3f}", "-i", str(path),
                  "-frames:v", "1", "-vf", "scale=960:-2", "-q:v", "4", str(still)])
             if still.is_file():
                 stills.append(str(still))
             else:
                 issues.append(f"no review frame extracted at {t:.2f}s")
+        for unused in sweep.values():
+            unused.unlink(missing_ok=True)
         stills = list(dict.fromkeys(stills))  # names round to 0.01 s
         report["frames"] = stills
         report["privacy_step"] = privacy_step

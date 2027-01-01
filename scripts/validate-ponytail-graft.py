@@ -65,6 +65,7 @@ def main() -> int:
         "['repo', 'workspace']",
         "DO_NOT_TRACK",
         "graftHealthCheck",
+        "this checkout is managed by Trail",
         "['--help']",
         "['init', '--list-agents']",
         "runNpmCiRepair",

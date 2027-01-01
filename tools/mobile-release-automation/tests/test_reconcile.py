@@ -414,6 +414,23 @@ class ReconcilePlanTest(unittest.TestCase):
         self.assertEqual(snapshot["revenuecat"]["status"], "ready")
         self.assertEqual(snapshot["admob"]["status"], "ready")
 
+    def test_portfolio_audit_reads_each_admob_account_once(self) -> None:
+        for slug, publisher in (("one", "pub-1"), ("two", "pub-1"), ("three", "pub-3")):
+            config.save_profile(config.Profile(slug=slug, admob_publisher_id=publisher))
+        config.save_profile(config.Profile(slug="example", admob_publisher_id="pub-1"))
+        with patch.object(reconcile.admob, "AdMobClient") as client:
+            client.return_value.list_apps.return_value = []
+            client.return_value.list_ad_units.return_value = []
+            client.return_value.app_approval_summary.return_value = {}
+            client.return_value.capability_matrix.return_value = {"capabilities": {}}
+            result = reconcile.audit_portfolio()
+            self.assertEqual(client.return_value.list_apps.call_count, 2)
+            # A failed read is retried for the next profile, never cached.
+            client.return_value.list_apps.side_effect = reconcile.admob.AdMobError("down")
+            reconcile.audit_portfolio()
+            self.assertEqual(client.return_value.list_apps.call_count, 2 + 4)
+        self.assertEqual(result["summary"]["profile_count"], 4)
+
     def test_plan_requests_only_vendors_named_in_desired_state(self) -> None:
         desired = {"play": {}}
         with patch.object(

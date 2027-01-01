@@ -12,6 +12,9 @@ environment overrides are removed from the child process so a stale project-scop
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlencode
@@ -24,6 +27,7 @@ from . import config, redaction
 
 DEFAULT_TIMEOUT_SECONDS = 90
 OAUTH_METHOD = "oauth"
+_oauth_verified: ContextVar[bool] = ContextVar("mra_rc_oauth_verified", default=False)
 
 
 class RevenueCatCliError(RuntimeError):
@@ -147,6 +151,20 @@ def require_oauth() -> None:
     auth_status()
 
 
+@contextmanager
+def verified_reads() -> Iterator[None]:
+    """Check OAuth once for a group of reads instead of before each one.
+
+    Writes inside the block still check every time.
+    """
+    require_oauth()
+    token = _oauth_verified.set(True)
+    try:
+        yield
+    finally:
+        _oauth_verified.reset(token)
+
+
 def api_call(
     method: str,
     path: str,
@@ -156,7 +174,8 @@ def api_call(
     timeout: int = DEFAULT_TIMEOUT_SECONDS,
 ) -> Any:
     """Call RevenueCat API v2 through the official OAuth-authenticated CLI."""
-    require_oauth()
+    if method.upper() != "GET" or not _oauth_verified.get():
+        require_oauth()
     normalized = path if path.startswith("/") else f"/{path}"
     if params:
         encoded = urlencode(

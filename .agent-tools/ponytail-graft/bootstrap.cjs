@@ -25,6 +25,11 @@ function fail(message) {
 
 if (modeArgs.length > 1) fail('pass at most one --mode argument');
 if (!['repo', 'workspace'].includes(MODE)) fail(`unsupported mode ${JSON.stringify(MODE)}; expected repo or workspace`);
+// Trail replaced Graft. `graft init` would rewrite the hooks and instructions Trail manages.
+if (MODE === 'repo' && fs.existsSync(path.join(REPO, '.trail'))) {
+  fail('this checkout is managed by Trail, so Graft must not be initialized here. '
+    + 'For the optional native Ponytail modes only, run: npm ci --no-audit --no-fund --prefix .agent-tools/ponytail-graft');
+}
 if (!fs.existsSync(CORE)) fail(`missing generated bootstrap core: ${CORE}`);
 if (!fs.existsSync(GRAFT_LAUNCHER)) fail(`missing repo-local Graft launcher: ${GRAFT_LAUNCHER}`);
 

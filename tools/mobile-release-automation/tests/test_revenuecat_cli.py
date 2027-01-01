@@ -129,6 +129,18 @@ class RevenueCatCliOAuthTest(unittest.TestCase):
             else:
                 os.environ["REVENUECAT_V2_SECRET_KEY"] = previous_legacy
 
+    def test_verified_reads_check_oauth_once_but_writes_always_check(self) -> None:
+        with mock.patch.object(revenuecat_cli, "auth_status") as auth, \
+             mock.patch.object(revenuecat_cli, "_run", return_value=mock.Mock(stdout="{}", payload={})):
+            with revenuecat_cli.verified_reads():
+                revenuecat_cli.api_call("GET", "/projects")
+                revenuecat_cli.api_call("GET", "/projects")
+                self.assertEqual(auth.call_count, 1)
+                revenuecat_cli.api_call("POST", "/projects", body={})
+                self.assertEqual(auth.call_count, 2)
+            revenuecat_cli.api_call("GET", "/projects")
+            self.assertEqual(auth.call_count, 3)
+
     def test_api_body_uses_stdin_not_command_line(self) -> None:
         auth_payload = {"data": {"authenticated": True, "method": "oauth"}}
         created = {"id": "proj_new", "name": "WebHookDeck"}

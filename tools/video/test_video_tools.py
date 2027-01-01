@@ -343,6 +343,21 @@ class EdlPipeline(unittest.TestCase):
         gaps = edl.silences(out, -35, 0.5)
         self.assertTrue(any(a < 0.05 and abs(b - 1.0) < 0.06 for a, b in gaps), gaps)
 
+    def test_privacy_sweep_matches_seeking_each_frame(self):
+        clip, sweep_dir = self.tmp / "raw/count.mp4", self.tmp / "sweep"
+        ff("-f", "lavfi", "-i", "testsrc2=s=640x360:r=30000/1001:d=3", "-c:v", "libx264", "-g", "60",
+           "-pix_fmt", "yuv420p", str(clip))
+        frames = edl.qc(clip, None, sweep_dir, privacy_step=0.1)["frames"]
+        with patch.object(edl, "sweep_frames", return_value={}):
+            seeked = edl.qc(clip, None, self.tmp / "seeked", privacy_step=0.1)["frames"]
+        self.assertGreater(len(frames), 28)
+        report = edl.qc(clip, None, sweep_dir, privacy_step=0.1)
+        self.assertFalse([issue for issue in report["issues"] if "review frame" in issue])
+        self.assertEqual([Path(f).name for f in frames], [Path(f).name for f in seeked])
+        for one, other in zip(frames, seeked):
+            self.assertEqual(Path(one).read_bytes(), Path(other).read_bytes(), one)
+        self.assertEqual(list(sweep_dir.glob("sweep-*")), [])
+
     def test_qc_reports_frames_it_could_not_extract(self):
         real = edl.run
         with patch.object(edl, "run", side_effect=lambda cmd: NS(returncode=1, stdout="", stderr="")

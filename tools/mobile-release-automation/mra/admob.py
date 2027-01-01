@@ -237,8 +237,9 @@ class AdMobClient:
             )
         )
 
-    def app_approval_summary(self) -> dict[str, Any]:
-        apps = self.list_apps()
+    def app_approval_summary(self, apps: list[dict] | None = None) -> dict[str, Any]:
+        """Summarize approval states; pass ``apps`` when the inventory was just read."""
+        apps = self.list_apps() if apps is None else apps
         by_state: dict[str, list[dict]] = {}
         for app in apps:
             state = app.get("appApprovalState", "APP_APPROVAL_STATE_UNSPECIFIED")
@@ -472,8 +473,11 @@ class AdMobClient:
         )
         return result
 
-    def capability_matrix(self) -> dict[str, Any]:
-        """Return documented support plus non-mutating observations for this account."""
+    def capability_matrix(self, *, inventory_read: bool = False) -> dict[str, Any]:
+        """Return documented support plus non-mutating observations for this account.
+
+        ``inventory_read`` says the caller already listed this account's apps.
+        """
         capabilities: dict[str, str] = {
             "admob.inventory.read": "unknown",
             "admob.approval_state.read": "unknown",
@@ -492,7 +496,8 @@ class AdMobClient:
         observations: list[dict[str, str]] = []
 
         try:
-            self.list_apps()
+            if not inventory_read:
+                self.list_apps()
             capabilities["admob.inventory.read"] = "ready"
             capabilities["admob.approval_state.read"] = "ready"
         except AdMobError as error:
